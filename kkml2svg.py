@@ -992,6 +992,7 @@ MEGA = LayoutSpec(
     title_w=36, title_gap=10, title_spacing=30, tuning_spacing=22,
     title_fs=26, meta_fs=15, md_spacing=15,
     lyr_gap=12, lyr_inline_max_ratio=0.15,
+    lyr_blocks=2, lyr_blocks_max=5, lyr_block_gap=30,   # blocs de paroles des pages A3 dédiées : défaut 2 (même structure que les blocs de tab), accepte jusqu'à 5 via @lyr_blocks ; gap = tab_block_gap
     rep_fill=True, circle_width=0.5,   # harmonisé chindami (2026-11-28) : flèches de boucle pleines, cercles de 尺 0,5 pt
     meta_order=("genre", "author", "choshi"))   # mega : colonne titre = genre, auteur, @choshi en bas
 
@@ -4085,8 +4086,9 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
         result.append("\n".join(out))
 
     # --- Pages dédiées aux paroles (si trop larges pour la 1re page) :
-    # mêmes pages A3, même structure que la tablature : DEUX blocs
-    # horizontaux empilés de hauteur spec.cells_per_dan*cell_h, lignes verticales
+    # mêmes pages A3, même hauteur totale que les blocs de tablature : `lyr_blocks`
+    # blocs horizontaux empilés (défaut 2, max `lyr_blocks_max` via @lyr_blocks), hauteur
+    # et gap via `lyr_block_spans()` (`lyr_block_gap` = tab_block_gap), lignes verticales
     # (行) de droite à gauche (avance de ligne horizontale), repli impératif
     # en sous-lignes à la hauteur du bloc, saut d'une ligne vide entre deux
     # chansons, TITRE de chaque chanson en ligne
@@ -4094,7 +4096,13 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
     # horizontal) ; bloc du haut consommé → bloc du bas ; les deux consommés →
     # page suivante ; colonne titre verticale répétée --- #
     if lyrics_sections and not inline_lyrics:
-        blk_h = spec.cells_per_dan * cell_h
+        # Blocs de paroles : n = lyr_blocks (défaut 2 = blocs de tab), spans verticaux
+        # haut->bas couvrant la même hauteur totale que les blocs de tablature
+        blk_h_tab = spec.cells_per_dan * cell_h
+        n_lyr_blocks = _lyr_blocks_count(song, spec)
+        tab_avail_h = spec.tab_blocks * blk_h_tab + (spec.tab_blocks - 1) * spec.tab_block_gap
+        lyr_spans = spec.lyr_block_spans(spec.margin_l, spec.margin_l + tab_avail_h, n_lyr_blocks)
+        blk_h = lyr_spans[0][1] - lyr_spans[0][0]   # hauteur d'un bloc de paroles
         usable_w = spec.page_w - 2 * spec.margin_l - title_offset
         col_step = LYRICS_COL_W + LYRICS_VERSE_GAP
         max_cols = max(1, int((usable_w + LYRICS_VERSE_GAP) / col_step))
@@ -4161,17 +4169,17 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
                 if song_title:   # paroles sans ::song : pas de titre
                     ly_cols.append(("T", song_title, si))
                 ly_cols.extend(scols)
-        per_page = spec.tab_blocks * max_cols
+        per_page = len(lyr_spans) * max_cols
         ly_pages = [ly_cols[i:i + per_page]
                     for i in range(0, len(ly_cols), per_page)] or [[]]
         for lpi, page_cols in enumerate(ly_pages):
             out = _svg_open_print(spec.page_w, spec.page_h, 42, 29.7, title=title)
             _draw_frame(out, spec, opts)   # tracé seulement si frame_width > 0 (défaut 0)
-            for b in range(spec.tab_blocks):
+            for b, (by0, _by1) in enumerate(lyr_spans):
                 bcols = page_cols[b * max_cols:(b + 1) * max_cols]
                 if not bcols:
                     break
-                y0 = spec.margin_l + b * (blk_h + spec.tab_block_gap)
+                y0 = by0
                 # (Plus de chapeau horizontal : le titre de chaque chanson
                 # est rendu en ligne verticale 「…」 en gras, devant ses
                 # paroles — cf. slot «T» ci-dessous.)
