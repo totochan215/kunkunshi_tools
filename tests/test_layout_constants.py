@@ -92,6 +92,9 @@ assert k.LAYOUTS["chindami"].page_dans_cap == 16   # 1 bloc x 16 dans (plafond a
 assert k.LAYOUTS["tuto"].page_dans_cap == 7        # 1 bloc x 7 dans
 assert k.LAYOUTS["mega"].page_dans_cap == 64       # 2 blocs x 32 dans
 assert k.LAYOUTS["mega"].tab_blocks == 2 and k.LAYOUTS["mega"].tab_block_gap == 30
+assert k.LAYOUTS["mega"].lyr_blocks == 2 and k.LAYOUTS["mega"].lyr_blocks_max == 5 and k.LAYOUTS["mega"].lyr_block_gap == 30
+assert all(k.LAYOUTS[_n].lyr_blocks == 1 and k.LAYOUTS[_n].lyr_blocks_max == (3 if _n == "chindami" else 1)
+           for _n in ("vertical", "horizontal", "nomura", "chindami", "tuto"))
 for _n in ("vertical", "horizontal", "nomura", "chindami", "tuto"):
     assert k.LAYOUTS[_n].tab_blocks == 1 and k.LAYOUTS[_n].tab_block_gap == 0, _n
 assert not hasattr(k.LAYOUTS["vertical"], "blocks")   # champ renommé tab_blocks (distinct de lyr_blocks)

@@ -6,7 +6,9 @@ Implémenté le 2026-11-21 :
   (défaut 32, spec MEGA) ; la géométrie (cell_w, pagination) s'adapte ;
 - `::block` ferme le bloc courant et `::page` ferme la page courante, même
   si les colonnes prévues ne sont pas remplies (marqueurs sans contenu,
-  ignorés par les autres layouts).
+  ignorés par les autres layouts) ;
+- `@lyr_blocks N` = blocs de paroles horizontaux empilés des pages A3 dédiées
+  en mega (défaut `lyr_blocks` = 2, plafonné à `lyr_blocks_max` = 5).
 
 Usage :
     python3 tests/test_mega_breaks.py
@@ -14,6 +16,7 @@ Usage :
 import contextlib
 import io
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -83,4 +86,27 @@ with contextlib.redirect_stderr(err):
 assert "WARNING" in err.getvalue() and "@mega_dans" in err.getvalue()
 print("OK @mega_dans invalide : WARNING + défaut 32")
 
-print("\nTous les tests mega (@mega_dans, ::block/::page) passent.")
+
+# 8. lyr_blocks en mega : défaut 2 (byte-identique à l'ancien 2 blocs de tab), @lyr_blocks 5 -> 5 blocs
+LYR = "\n\n".join("\u3042" * 30 + str(i) for i in range(150))   # couplets séparés par une ligne vide
+BASE = "@title t\n@layout mega\n::tab\n" + " ".join(["\u5408"] * 24) + "\n::\n::lyrics\n" + LYR + "\n::\n"
+def r(kkml):
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        return k.render_svg(k.parse_kkml(kkml), layout="mega"), err.getvalue()
+p_def, _ = r(BASE)
+p_2, _ = r(BASE.replace("@layout mega", "@layout mega\n@lyr_blocks 2"))
+p_5, _ = r(BASE.replace("@layout mega", "@layout mega\n@lyr_blocks 5"))
+assert p_def == p_2                      # défaut 2 = byte-identique
+assert p_5 != p_def                      # 5 blocs : rendu différent
+spec = k.MEGA
+cell_h = (spec.page_h - 2 * spec.margin_t - (spec.tab_blocks - 1) * spec.tab_block_gap) / (spec.tab_blocks * spec.cells_per_dan)
+avail = spec.tab_blocks * spec.cells_per_dan * cell_h + (spec.tab_blocks - 1) * spec.tab_block_gap
+spans5 = spec.lyr_block_spans(spec.margin_l, spec.margin_l + avail, 5)
+TXT = re.compile(r'<text[^>]*y="([\d.]+)"[^>]*fill="#333"')
+ys = [float(m) for svg in p_5 for m in TXT.findall(svg)]
+used = {b for y in ys for b, (a, _z) in enumerate(spans5) if a <= y <= _z}
+assert len(used) >= 4, (len(used), spans5)   # les paroles remplissent au moins 4 des 5 blocs
+print("OK mega @lyr_blocks : défaut 2 byte-identique, @lyr_blocks 5 -> 5 blocs remplis haut->bas")
+
+print("\nTous les tests mega (@mega_dans, ::block/::page, @lyr_blocks) passent.")

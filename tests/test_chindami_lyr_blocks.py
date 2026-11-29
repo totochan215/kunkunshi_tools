@@ -54,7 +54,12 @@ n, err = count("@title t\n@lyr_blocks abc\n::tab\n\u5408\n::\n", SPEC)
 assert n == 1 and "WARNING" in err and "@lyr_blocks" in err, (n, err)
 n, err = count("@title t\n@lyr_blocks 2\n::tab\n\u5408\n::\n", k.VERTICAL)   # layout max = 1
 assert n == 1 and "WARNING" in err, (n, err)
-print("OK 1. @lyr_blocks : défaut 1, chindami accepte 1-3, clamp/WARNING hors bornes, autres layouts plafonnés à 1")
+n, err = count("@title t\n@lyr_blocks 4\n::tab\n\u5408\n::\n", k.MEGA)
+assert n == 4 and "WARNING" not in err, (n, err)
+n, err = count("@title t\n@lyr_blocks 9\n::tab\n\u5408\n::\n", k.MEGA)
+assert n == 5 and "WARNING" in err, (n, err)
+assert count("@title t\n::tab\n\u5408\n::\n", k.MEGA)[0] == 2   # d\u00e9faut mega = 2
+print("OK 1. @lyr_blocks : chindami défaut 1 max 3, mega défaut 2 max 5, clamp/WARNING hors bornes, autres layouts plafonnés à 1")
 
 # 2. spans : hauteurs égales, chaînés haut->bas, gap 0,7 cm, couvrent le kihon hanmen
 hy0, hy1 = SPEC.hanmen_rect()[1], SPEC.hanmen_rect()[3]
