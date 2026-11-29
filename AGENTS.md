@@ -114,6 +114,8 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 - ✅ (2026-11-28) **Renommage explicite `blocks` -> `tab_blocks`, `block_gap` -> `tab_block_gap`** (champs `LayoutSpec`, distincts des blocs de paroles `lyr_blocks`/`lyr_block_gap`) : champs, kwargs MEGA, usages mega (`_mega_paginate` param `tab_blocks_per_page`, `page_tab_blocks`), tests, figure mega (libellés `tab_blocks = 2` / `tab_block_gap = 30`), docs, référence vivante ci-dessus. `song.blocks` (sections KKML) et le marqueur `::block` inchangés. Renommage pur : rendus byte-identiques (110 échantillons x 6 layouts vs main), tests OK.
 
+- ✅ (2026-11-28) **Suppression des champs absolus `marker_w`/`pile_w`** : remplacés par des propriétés dérivées sur `LayoutSpec` — `marker_w = marker_ratio x cell_w`, `pile_w = cell_w x (1 + marker_ratio)`. Chindami passe à `marker_ratio = 32/65` (mesures recueil 32 px / 65 px, pas exactement 1/2) : les propriétés sont **bit-exactes** vs les anciennes valeurs absolues (32/65 x 65/2.785 == 32/2.785 ; cell_w x (1+32/65) == 97/2.785), donc rendus byte-identiques (110 échantillons x 6 layouts vs main, test_chindami_calibrage assert l'égalité exacte). Tous les usages (`spec.marker_w`/`spec.pile_w` chindami, tests, figure) marchent via les propriétés. Les layouts à `cell_w` dérivé (nomura/tuto/mega) calculaient déjà marker_w localement au rendu.
+
 ## 1. Validations en attente (bloquantes ou quasi)
 
 - ✅ (2026-11-01, PR #12) marqueur de couplet en début de ligne dans `::lyrics` force le changement de couplet (même sans ligne vide) → saut de colonne en layout vertical. Cas jukunoharu. `_split_verses` modifié.
@@ -361,8 +363,9 @@ exact pour nos valeurs). Champs : marges (`margin_t/b/l/r`), cadre
 `title_gap`, `title_spacing`, `tuning_spacing`, `title_fs`, `meta_fs`),
 `gap_header`, `header_h`/`header_h_title`, `cell_w/cell_h` (0 = dérivé de la
 page), `fs` (0 = `max(fs_min, fs_ratio × cell_h)`), `cells_per_dan`
-(ex-`rows_per_col`/`cols_per_row`), `marker_ratio` (+ `marker_w` absolu si
-> 0, chindami), `pile_w`, `lyr_gap`, `lyr_size` (ex-`lyrics_size`),
+(ex-`rows_per_col`/`cols_per_row`), `marker_ratio` (chindami 32/65 ; `marker_w` et `pile_w` sont des PROPRIÉTÉS dérivées
+= `marker_ratio x cell_w` et `cell_w x (1 + marker_ratio)`, bit-exact), `lyr_gap`,
+`lyr_size` (ex-`lyrics_size`),
 `lyr_fs` (fs paroles ABSOLUE en pt, 0 = dérivée de `lyr_size` × `fs` ;
 chindami 10,8), ratios paroles (`lyr_sp_ratio`, `lyr_col_w_ratio`,
 `lyr_verse_gap_ratio`), ratios syllabes

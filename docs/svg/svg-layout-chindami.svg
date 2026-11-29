@@ -55,7 +55,7 @@
 <line x1="469.743" y1="118" x2="469.743" y2="75" stroke="#1a56db" stroke-width="0.5"/>
 <line x1="504.573" y1="118" x2="504.573" y2="75" stroke="#1a56db" stroke-width="0.5"/>
 <line x1="469.743" y1="72" x2="504.573" y2="72" stroke="#1a56db" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/>
-<text x="487.158" y="68" text-anchor="middle" font-family="monospace" font-size="10" fill="#1a56db">pile_w = cell_w + marker_w = 34.8</text>
+<text x="487.158" y="68" text-anchor="middle" font-family="monospace" font-size="10" fill="#1a56db">pile_w = cell_w x (1+marker_ratio) = 34.8</text>
 <line x1="678.72" y1="118" x2="678.72" y2="91" stroke="#1a56db" stroke-width="0.5"/>
 <line x1="688.72" y1="118" x2="688.72" y2="91" stroke="#1a56db" stroke-width="0.5"/>
 <line x1="678.72" y1="88" x2="688.72" y2="88" stroke="#1a56db" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/>
