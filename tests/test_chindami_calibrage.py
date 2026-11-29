@@ -74,7 +74,8 @@ assert spec.dans_per_block == 16 and spec.page_dans_cap == 16 and spec.cells_per
 # 16 = plafond absolu par bloc (page non extensible ; atteint seulement sans titre/méta sur la page)
 assert spec.dan_gap == 0
 assert abs(spec.cell_w - 65 / 2.785) < 1e-9 and abs(spec.cell_h - 83 / 2.785) < 1e-9
-assert abs(spec.pile_w - 97 / 2.785) < 1e-9 and abs(spec.marker_w - 32 / 2.785) < 1e-9
+assert spec.pile_w == 97 / 2.785 and spec.marker_w == 32 / 2.785   # propriétés dérivées, bit-exact (32/65 x 65/2.785 ; cell_w x (1+32/65))
+assert isinstance(k.LayoutSpec.marker_w, property) and isinstance(k.LayoutSpec.pile_w, property)   # champs absolus supprimés
 assert spec.title_fs == 17.5 and spec.title_spacing == 17.5   # fs choshi = fs titre
 assert abs(spec.title_w - 0.6 * CM) < 1e-9            # pitch colonne titre = 6 mm hors ruby (1,5+6,0+7,5 = 15 mm au total, recueil 2026-11-25)
 assert abs(spec.title_gap - 0.15 * CM) < 1e-9         # gap bloc tab -> colonne titre = 1,5 mm

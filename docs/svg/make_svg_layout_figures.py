@@ -442,7 +442,7 @@ def fig_chindami():
     y = -64
     for x1, x2, label in [
         (FMX, FMX + LYR_SEP, f"lyr_gap = {LYR_SEP:g}"),
-        (pile_x[-1], pile_x[-1] + PILE_W, f"pile_w = cell_w + marker_w = {PILE_W:.1f}"),
+        (pile_x[-1], pile_x[-1] + PILE_W, f"pile_w = cell_w x (1+marker_ratio) = {PILE_W:.1f}"),
         (pile_x[0] + PILE_W, pile_x[0] + PILE_W + TITLE_GAP, f"title_gap = {TITLE_GAP:g}"),
         (tx, tx + TITLE_W, f"title_w = {TITLE_W:.1f}"),
         (PW - FMX, PW, f"marge = {FMX:.1f}"),

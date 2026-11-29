@@ -768,8 +768,8 @@ def parse_kkml(text):
 # le cadre est écarté du bord de la feuille par les marges (margin_*) ; à
 # l'intérieur, le padding (pad_*) définit le hanmen réel. frame_width = 0 ->
 # cadre non tracé : le cadre virtuel se confond avec le hanmen (padding = 0).
-# cell_w/cell_h = 0 -> dérivés de la page (tuto). marker_w > 0
-# -> largeur marker absolue (chindami), sinon marker_ratio x cell.
+# cell_w/cell_h = 0 -> dérivés de la page (tuto). marker_w et pile_w sont
+# des PROPRIÉTÉS dérivées : marker_ratio x cell_w et cell_w x (1 + marker_ratio).
 # --------------------------------------------------------------------------- #
 PX = 0.75          # 1 px (96 dpi) = 0,75 pt
 CM = 28.3465       # 1 cm en points (1 pt = 1/72 in, universel PDF/CSS/SVG)
@@ -821,9 +821,7 @@ class LayoutSpec:
                                      # plafond absolu, atteint seulement si aucun titre/méta sur
                                      # la page — sinon dérivé de la largeur du bloc ancré) ;
                                      # tuto 7 ; mega 32
-    marker_ratio: float = 0.5        # marker = ratio x cell (0 = pas de marker)
-    marker_w: float = 0              # absolu (pt) si > 0 (chindami)
-    pile_w: float = 0                # chindami : pas de pile absolu si > 0
+    marker_ratio: float = 0.5        # marker = ratio x cell_w (0 = pas de marker) ; chindami 32/65 (mesuré 32 px / case 65 px)
     lyr_gap: float = 0               # gap paroles <-> grille
     lyr_size: dict = field(default_factory=lambda: {"small": 0.5, "medium": 0.75, "big": 1.0})
     lyr_fs: float = 0                # fs paroles ABSOLUE en pt (0 = dérivée : lyr_size x fs ; chindami : 10,8)
@@ -893,6 +891,17 @@ class LayoutSpec:
         h = (y1 - y0 - (n - 1) * gap) / n
         return [(y0 + b * (h + gap), y0 + b * (h + gap) + h) for b in range(n)]
 
+    @property
+    def marker_w(self):
+        """Largeur de la colonne marker, DÉRIVÉE : marker_ratio x cell_w
+        (cell_w fixe > 0 ; les layouts à cell_w dérivé calculent au rendu)."""
+        return self.marker_ratio * self.cell_w
+
+    @property
+    def pile_w(self):
+        """Pas de pile (case + marker), DÉRIVÉ : cell_w x (1 + marker_ratio)."""
+        return self.cell_w * (1 + self.marker_ratio)
+
 
 VERTICAL = LayoutSpec(
     name="vertical", unit="px",
@@ -945,7 +954,7 @@ CHINDAMI = LayoutSpec(
     # occupe tout le hanmen (padding 0, pas de gap entre piles, dan_gap = 0).
     margin_l=1.5 * CM, margin_r=1.5 * CM,
     margin_t=1 * CM, margin_b=1.3 * CM,
-    cell_w=65 / 2.785, cell_h=83 / 2.785, pile_w=97 / 2.785, marker_w=32 / 2.785,
+    cell_w=65 / 2.785, cell_h=83 / 2.785, marker_ratio=32 / 65,   # mesures recueil : case 65 px, marker 32 px (ratio 32/65, pas exactement 1/2) ; pile_w dérivé = cell_w x (1+marker_ratio) = 97 px
     dan_gap=0, cells_per_dan=12, dans_per_block=16, fs=12,  # 16 = plafond absolu (page non extensible ; seulement sans titre/méta sur la page, sinon dérivé de la largeur du bloc ancré)
     title_w=6 * CM / 10, title_gap=0.15 * CM, genre_w=0.4 * CM, genre_gap=0.1 * CM,  # mesures recueil 2026-11-25 : 1,5 + 6,0 + 7,5 = 15 mm au total (hors ruby) : pitch titre 6 mm ancré à 0,75 cm du bord droit, gap tab->titre 1,5 mm ; genre : 1 mm + pitch 4 mm + 1 mm
     title_fs=17.5, title_spacing=17.5,  # fs titre = fs @choshi (4,3 cm / 7 car. pour てぃんさぐぬ花)
