@@ -120,6 +120,8 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 - ✅ (2026-11-28) **`lyr_blocks` consommé en mega** : `MEGA.lyr_blocks=2, lyr_blocks_max=5, lyr_block_gap=30` (= tab_block_gap). Les pages A3 dédiées aux paroles utilisent désormais `lyr_block_spans()` sur la même hauteur totale que les blocs de tab (`tab_blocks × cells_per_dan × cell_h + gaps`) : défaut 2 blocs = rendu **byte-identique** (vérifié bit-exact : h == blk_h_tab, y0 identiques ; 110 échantillons x 6 layouts vs HEAD), `@lyr_blocks N` jusqu'à 5 (clamp + WARNING via `_lyr_blocks_count`), capacité `per_page = lyr_blocks × max_cols`. Tests `test_mega_breaks.py` §8 + `test_chindami_lyr_blocks.py` §1 + `test_layout_constants.py`. Docs `docs/svg-layout.md` (section mega), `docs/kkml-format.md` (`@lyr_blocks`).
 
+- ✅ (2026-11-28) **Renommage `@tuto_block` -> `@tuto_page_size`** (c'est la TAILLE DE PAGE LxH du layout tuto, pas un nombre de blocs — cohérent avec `tab_blocks`/`lyr_blocks`) : alias `@tuto_block` accepté au parsing (INFO variante, forme collée comprise via META_KEYS) et rectifié par kkml_clean (`META_ALIASES`), fonction `_tuto_page_size()`, commentaires, docs (`kkml-format.md`, `svg-layout.md`), figure tuto (libellés), test `test_clean_meta.py` §11. Rendus byte-identiques (110 échantillons x 6 layouts vs HEAD ; aucun sample n'utilise @tuto_block).
+
 ## 1. Validations en attente (bloquantes ou quasi)
 
 - ✅ (2026-11-01, PR #12) marqueur de couplet en début de ligne dans `::lyrics` force le changement de couplet (même sans ligne vide) → saut de colonne en layout vertical. Cas jukunoharu. `_split_verses` modifié.
