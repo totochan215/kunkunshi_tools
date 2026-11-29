@@ -68,7 +68,7 @@ assert "WARNING" not in err.getvalue(), err.getvalue()
 mhs = re.findall(r'<text x="([0-9.]+)" y="([0-9.]+)"[^>]*font-size="(\d+)"[^>]*>六</text>', svgh)
 assert mhs, "straddle de tête 六 absent du SVG horizontal"
 mh = min(mhs, key=lambda t: float(t[0]))  # le plus à gauche = le straddle de tête
-first_cell_x = float(re.search(r'<rect x="([0-9.]+)" y="[0-9.]+"[^>]*stroke="#999999"', svgh).group(1))
+first_cell_x = float(re.search(r'<rect x="([0-9.]+)" y="[0-9.]+"[^>]*stroke="#bbbbbb"', svgh).group(1))
 assert float(mh[0]) <= first_cell_x + 0.01, (mh[0], first_cell_x)
 print("OK horizontal : /六 sur le bord gauche de la 1re case (x=%s, case x=%s)"
       % (mh[0], first_cell_x))

@@ -41,20 +41,22 @@ def render(kkml, layout):
 # 1. Défauts du design de chaque mise en page (champs LayoutSpec)
 assert k.VERTICAL.cell_color == "#bbbbbb" and k.VERTICAL.cell_width == 0.75
 assert k.VERTICAL.arrow_color == "#bbbbbb" and k.VERTICAL.arrow_width == 0.75
-assert k.HORIZONTAL.cell_color == "#999999" and k.HORIZONTAL.arrow_color == "#999999"
+assert k.HORIZONTAL.cell_color == "#bbbbbb" and k.HORIZONTAL.arrow_color == "#bbbbbb"   # harmonisé vertical (2026-11-28)
 assert k.NOMURA.cell_color == "#333333" and k.NOMURA.cell_width == 0.6
 assert k.NOMURA.frame_color == "#333333" and k.NOMURA.frame_width == 1.5
 assert k.NOMURA.arrow_color == "#333333" and k.NOMURA.arrow_width == 0.6
 assert k.CHINDAMI.cell_color == "#000000" and k.CHINDAMI.cell_width == 0.4   # recueil : noir unique, filets 0,4 pt (essai 2026-11-25)
 assert k.CHINDAMI.arrow_color == "#000000" and k.CHINDAMI.arrow_width == 0.4
-assert k.TUTO.cell_color == "#999999" and k.TUTO.cell_width == 0.75
+assert k.TUTO.cell_color == "#bbbbbb" and k.TUTO.cell_width == 0.75   # harmonisé vertical (2026-11-28)
 assert k.MEGA.cell_color == "#bbbbbb" and k.MEGA.cell_width == 0.75
 assert all(not s.vrep_fill for s in k.LAYOUTS.values())
 assert all(s.text_color == "#000000" for s in k.LAYOUTS.values())
 assert k.CHINDAMI.rep_fill is True   # recueil chindami : flèches instrumentales pleines
-assert all(not s.rep_fill for n, s in k.LAYOUTS.items() if n != "chindami")
+assert k.MEGA.rep_fill is True   # harmonisé chindami (2026-11-28) : flèches pleines en mega
+assert all(not s.rep_fill for n, s in k.LAYOUTS.items() if n not in ("chindami", "mega"))
 assert k.CHINDAMI.circle_width == 0.5   # cercles de 尺 : 0,5 pt en chindami (recueil)
-assert all(s.circle_width == 1.0 for n, s in k.LAYOUTS.items() if n != "chindami")
+assert k.MEGA.circle_width == 0.5   # harmonisé chindami (2026-11-28)
+assert all(s.circle_width == 1.0 for n, s in k.LAYOUTS.items() if n not in ("chindami", "mega"))
 print("OK LayoutSpec : défauts de design des 6 mises en page")
 
 # 2. Sans métadonnée : rendu historique (couleurs/épaisseurs littérales du layout)
@@ -63,7 +65,7 @@ assert 'stroke="#bbbbbb" stroke-width="0.75"' in svg          # grille
 assert 'fill="none" stroke="#bbbbbb" stroke-width="0.75"' in svg  # tête de flèche creuse
 assert 'fill="black"' in svg and '<svg fill=' not in svg     # texte noir, pas de fill racine
 svg_h, _ = render("@title t\n" + TAB, "horizontal")
-assert 'stroke="#999999" stroke-width="0.75"' in svg_h
+assert 'stroke="#bbbbbb" stroke-width="0.75"' in svg_h   # harmonisé vertical (2026-11-28)
 svg_n, _ = render("@title t\n" + TAB, "nomura")
 assert 'stroke="#333333" stroke-width="1.5"' in svg_n           # cadre
 assert 'stroke="#333333" stroke-width="0.6"' in svg_n           # grille
@@ -112,11 +114,11 @@ assert 'stroke="#bbbbbb" stroke-width="0.75"' in svg
 assert 'fill="none" stroke="#bbbbbb" stroke-width="0.75"' in svg
 print("OK valeurs invalides : 5 WARNING, défauts du layout appliqués")
 
-# 8. Horizontal : défauts #999999, surcharge par @cell_color (les flèches gardent
-#    @arrow_color, donc #999999 tant que @arrow_color n'est pas renseigné)
+# 8. Horizontal : défauts #bbbbbb (harmonisé 2026-11-28), surcharge par @cell_color
+#    (les flèches gardent @arrow_color, donc #bbbbbb tant que @arrow_color n'est pas renseigné)
 svg, _ = render("@title t\n@cell_color teal\n" + TAB, "horizontal")
 assert 'fill="none" stroke="teal" stroke-width="0.75"' in svg   # grille
-assert 'fill="none" stroke="#999999" stroke-width="0.75"' in svg   # flèches inchangées
+assert 'fill="none" stroke="#bbbbbb" stroke-width="0.75"' in svg   # flèches inchangées
 print("OK horizontal : surcharge @cell_color, flèches sur @arrow_color")
 
 # 9. Cleaner : les 8 métadonnées sont reconnues et conservées (idempotent)
@@ -186,7 +188,7 @@ assert 'class="repeat-arrow" fill="none"' in svg and 'class="vocal-rep" fill="#b
 svg, _ = render("@title t\n@rep_fill on\n@vrep_fill on\n" + TAB_V, "vertical")
 assert 'class="repeat-arrow" fill="#bbbbbb"' in svg and 'class="vocal-rep" fill="#bbbbbb"' in svg
 svg, _ = render("@title t\n@vrep_fill on\n" + TAB_V, "horizontal")
-assert 'class="vocal-rep" fill="#999999"' in svg and 'class="repeat-arrow" fill="none"' in svg
+assert 'class="vocal-rep" fill="#bbbbbb"' in svg and 'class="repeat-arrow" fill="none"' in svg
 svg, _ = render("@title t\n" + TAB_V, "chindami")
 assert 'class="repeat-arrow" fill="#000000"' in svg and 'class="vocal-rep" fill="none"' in svg  # défaut chindami : flèches pleines noires, disques creux
 print("OK split rep_fill/vrep_fill : flèches instrumentales vs disques vocaux, tous layouts ; chindami flèches pleines par défaut")
