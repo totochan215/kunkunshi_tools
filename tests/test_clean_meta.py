@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 
+import kkml2svg as k
 import kkml_clean as c
 
 
@@ -111,5 +112,18 @@ out = c.clean("@tuning二揚げ\n::tab\n合\n::\n")
 assert "@choshi 二揚げ" in meta_lines(out), meta_lines(out)
 assert c.clean(out) == out
 print("OK alias @tuning rectifié en @choshi (info stderr), forme collée comprise, idempotent")
+
+# 11. alias @tuto_block -> @tuto_page_size : accepté au parsing (info), rectifié par le cleaner
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    song = k.parse_kkml("@tuto_block 800x600\n::tab\n\u5408\n::\n")
+assert song.meta.get("tuto_page_size") == "800x600" and "tuto_block" not in song.meta
+assert "@tuto_block" in err.getvalue() and "@tuto_page_size" in err.getvalue()
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    out = c.clean("@tuto_block 800x600\n@title t\n::tab\n\u5408\n::\n")
+assert "@tuto_page_size 800x600" in meta_lines(out) and not any("tuto_block" in l for l in meta_lines(out))
+assert "renommé en @tuto_page_size" in err.getvalue(), err.getvalue()
+print("OK alias @tuto_block rectifié en @tuto_page_size (info stderr, parsing + cleaner)")
 
 print("\nTous les tests d'ordre des métadonnées passent.")

@@ -469,7 +469,7 @@ def fig_chindami():
 
 
 # --------------------------------------------------------------------------- #
-# tuto (bloc WxH fixe en px, @tuto_block 1280x720 défaut)
+# tuto (page WxH fixe en px, @tuto_page_size 1280x720 défaut)
 # --------------------------------------------------------------------------- #
 def fig_tuto():
     W0, H0 = (int(k.TUTO.page_w / k.PX), int(k.TUTO.page_h / k.PX))          # 1280 x 720
@@ -485,7 +485,7 @@ def fig_tuto():
     ox, oy = 110, 130
     W, H = 640, 420
     f = Fig("tuto", W, H, sc=sc, ox=ox, oy=oy,
-            title="Mise en page tutoriel vidéo — constantes (layout « tuto », px, bloc @tuto_block)")
+            title="Mise en page tutoriel vidéo — constantes (layout « tuto », px, page @tuto_page_size)")
     f.rect(0, 0, W0, H0, fill=PAGE_FILL, stroke=GRAY, sw=2)
     f.text(W0 - 16, 14, "titre de section", fs=12, anchor="end", fill="#999", mono=False)
     ROWS_DRAWN, COLS_DRAWN = 2, 8
@@ -509,7 +509,7 @@ def fig_tuto():
     ]:
         f.dim_h(x1, x2, y, label, ext_y=-2)
         y += 18
-    f.dim_h(0, W0, y, f"@tuto_block = {W0} × {H0} px (défaut 1280×720)", ext_y=-2)
+    f.dim_h(0, W0, y, f"@tuto_page_size = {W0} × {H0} px (défaut 1280×720)", ext_y=-2)
 
     f.dim_v(0, MT, -16, f"mt = {MT}", ext_x=-2)
     f.dim_v(MT, MT + CELL_H, -32, f"cell_h = {CELL_H:.1f}", ext_x=-2)

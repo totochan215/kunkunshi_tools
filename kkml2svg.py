@@ -494,7 +494,8 @@ SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
 
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
-META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill"}  # @arrow_fill = ancien nom de @rep_fill
+META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
+                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
@@ -502,7 +503,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
              "origin", "source", "shaku_circled", "shaku_sharp", "speed", "font_style",
              "mega_dans",
-             "page_dans", "dans_per_page", "tuto_block", "kinsoku", "page_base",
+             "page_dans", "dans_per_page", "tuto_block", "tuto_page_size", "kinsoku", "page_base",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
@@ -970,7 +971,7 @@ CHINDAMI = LayoutSpec(
 
 TUTO = LayoutSpec(
     name="tuto", unit="px", writing_mode="horizontal",
-    page_w=1280 * PX, page_h=720 * PX,          # @tuto_block, défaut 1280x720
+    page_w=1280 * PX, page_h=720 * PX,          # @tuto_page_size, défaut 1280x720
     margin_t=16 * PX, margin_b=16 * PX, margin_l=16 * PX, margin_r=16 * PX,
     cell_w=0, cell_h=0, fs=0, fs_ratio=0.38,    # dérivés du bloc (voir _render_tuto)
     cells_per_dan=8, dans_per_block=7,  # 8 cases/dan, 7 dans/bloc (= 7 dans/page : bloc unique)
@@ -3463,7 +3464,7 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
 # https://www.youtube.com/watch?v=GvcZoeCbIPQ, calibre sur la video :
 # 8 cases/dan, 7 dans/page. Page 1 = titre/accordage/infos seuls ; pages
 # suivantes = tablature horizontale (gauche->droite, haut->bas), canvas
-# exactement WxH (@tuto_block, defaut 1280x720).
+# exactement WxH (@tuto_page_size, defaut 1280x720).
 
 
 def _draw_vocal_cell(out, elements, x, y, cell_w, cell_h, syl_fs, syl_pad, show_dots=False):
@@ -3553,8 +3554,8 @@ def _vocal_paren_slots(tok):
     return slots, n
 
 
-def _tuto_block_size(song):
-    raw = (song.meta.get("tuto_block") or "").strip().lower()
+def _tuto_page_size(song):
+    raw = (song.meta.get("tuto_page_size") or "").strip().lower()
     if raw:
         parts = raw.split("x")
         if len(parts) == 2:
@@ -3564,7 +3565,7 @@ def _tuto_block_size(song):
                     return w, h
             except ValueError:
                 pass
-        _warn_once("@tuto_block '%s' illisible, defaut %dx%d" % (raw, *(int(TUTO.page_w / PX), int(TUTO.page_h / PX))))
+        _warn_once("@tuto_page_size '%s' illisible, defaut %dx%d" % (raw, *(int(TUTO.page_w / PX), int(TUTO.page_h / PX))))
     return (int(TUTO.page_w / PX), int(TUTO.page_h / PX))
 
 
@@ -3722,11 +3723,11 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
 
 
 def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None):
-    # Layout tuto : horizontal, canvas WxH fixe (@tuto_block), 8 cases/dan et
+    # Layout tuto : horizontal, canvas WxH fixe (@tuto_page_size), 8 cases/dan et
     # 7 dans/page par défaut (calibré sur la vidéo exemple). Page 1 = titre/
     # accordage/infos seuls ; pages suivantes = tablature. Le bloc ::lyrics
     # n'est PAS rendu en tuto.
-    W, H = _tuto_block_size(song)
+    W, H = _tuto_page_size(song)
     spec = spec or TUTO
     if cols is None:
         cols = spec.cells_per_dan
