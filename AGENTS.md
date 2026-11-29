@@ -116,6 +116,8 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 - ✅ (2026-11-28) **Suppression des champs absolus `marker_w`/`pile_w`** : remplacés par des propriétés dérivées sur `LayoutSpec` — `marker_w = marker_ratio x cell_w`, `pile_w = cell_w x (1 + marker_ratio)`. Chindami passe à `marker_ratio = 32/65` (mesures recueil 32 px / 65 px, pas exactement 1/2) : les propriétés sont **bit-exactes** vs les anciennes valeurs absolues (32/65 x 65/2.785 == 32/2.785 ; cell_w x (1+32/65) == 97/2.785), donc rendus byte-identiques (110 échantillons x 6 layouts vs main, test_chindami_calibrage assert l'égalité exacte). Tous les usages (`spec.marker_w`/`spec.pile_w` chindami, tests, figure) marchent via les propriétés. Les layouts à `cell_w` dérivé (nomura/tuto/mega) calculaient déjà marker_w localement au rendu.
 
+- ✅ (2026-11-28) **Harmonisation des constantes de design** : `cell_color`/`arrow_color` passent à `#bbbbbb` en `horizontal` et `tuto` (comme vertical/mega) ; `mega` adopte `rep_fill=True` et `circle_width=0.5` (comme chindami). Changement de rendu volontaire : seuls les SVG horizontal/tuto/mega des échantillons changent, et uniquement sur ces attributs (couleurs `#999999`->`#bbbbbb`, remplissage des têtes de flèches mega, épaisseur des cercles de 尺 mega). Tests `test_layout_attrs.py`/`test_lead_straddle.py` ajustés. Docs `docs/svg-layout.md`.
+
 ## 1. Validations en attente (bloquantes ou quasi)
 
 - ✅ (2026-11-01, PR #12) marqueur de couplet en début de ligne dans `::lyrics` force le changement de couplet (même sans ligne vide) → saut de colonne en layout vertical. Cas jukunoharu. `_split_verses` modifié.

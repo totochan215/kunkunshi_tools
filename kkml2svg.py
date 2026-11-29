@@ -923,7 +923,7 @@ HORIZONTAL = LayoutSpec(
     title_fs=26 * PX, meta_fs=12 * PX,
     md_spacing=20 * PX,
     lyr_gap=12 * PX,
-    cell_color="#999999", arrow_color="#999999")
+    cell_color="#bbbbbb", arrow_color="#bbbbbb")   # harmonisé avec vertical (2026-11-28)
 
 NOMURA = LayoutSpec(
     name="nomura", unit="pt",
@@ -976,7 +976,7 @@ TUTO = LayoutSpec(
     cells_per_dan=8, dans_per_block=7,  # 8 cases/dan, 7 dans/bloc (= 7 dans/page : bloc unique)
     marker_ratio=0,                              # pas de bande marker en tuto
     md_spacing=43.2 * PX,                        # gap entre blocs de la page de titre (H*0.06 à H=720)
-    cell_color="#999999",
+    cell_color="#bbbbbb",   # harmonisé avec vertical (2026-11-28)
     # tuto : tablature + vocal en cellule (::lyrics exclu), pas de ◯/□ ni de
     # yubii (collision avec la ligne vocale en bas de case) ; page de titre :
     # genre, auteur, compositeur, parolier, origine, puis @choshi sous le tempo
@@ -992,6 +992,7 @@ MEGA = LayoutSpec(
     title_w=36, title_gap=10, title_spacing=30, tuning_spacing=22,
     title_fs=26, meta_fs=15, md_spacing=15,
     lyr_gap=12, lyr_inline_max_ratio=0.15,
+    rep_fill=True, circle_width=0.5,   # harmonisé chindami (2026-11-28) : flèches de boucle pleines, cercles de 尺 0,5 pt
     meta_order=("genre", "author", "choshi"))   # mega : colonne titre = genre, auteur, @choshi en bas
 
 LAYOUTS = {"vertical": VERTICAL, "horizontal": HORIZONTAL, "nomura": NOMURA,
