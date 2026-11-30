@@ -151,9 +151,13 @@ fx, fy, fw, fh = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(
 cell_w = (1280 - 32) / 8.25
 bord_droite_case2 = 16 + 2 * cell_w          # gobu B centré sur la bordure droite
 ss = int(int((720 - 32) / 7 * 0.38) * k.STRADDLE_RATIO)
-assert abs(fx - (bord_droite_case2 - ss / 2 - 0.15 * ss)) < 1e-3, (fx, bord_droite_case2)
+pad = (k.FOCUS_MARGIN_RATIO + k.FOCUS_EXTEND_RATIO / 2) * ss   # marge uniforme 0,45 fs
+assert abs(fx - (bord_droite_case2 - ss / 2 - pad)) < 1e-3, (fx, bord_droite_case2)
+assert abs(fw - (ss + 2 * pad)) < 1e-3, fw                     # même taille qu'avant, mais centrée
+# CENTRAGE : le centre du rectangle = le centre du glyphe (note à cheval B sur la bordure)
+assert abs((fx + fw / 2) - bord_droite_case2) < 1e-3, (fx, fw, bord_droite_case2)
+assert abs((fy + fh / 2) - (16 + (720 - 32) / 7 / 2 + ss * 0.318 - 0.38 * ss)) < 1e-3
 assert fx + fw > bord_droite_case2, "le rectangle doit couvrir la note à cheval (bordure droite)"
-assert abs(fw - (ss + 2 * 0.15 * ss + 0.6 * ss)) < 1e-3, fw   # marge 0,15 fs + extension 0,6 fs
 # z-order : après la grille de la case, avant les textes (le texte reste au-dessus)
 i_focus = page.find('stroke="#e63946"')
 assert page.find('<rect x="16" y="16"') < i_focus < page.find(">五<"), "z-order grille < rect < texte"
@@ -165,9 +169,12 @@ with contextlib.redirect_stderr(io.StringIO()):
 mA = re.search(r'stroke="#00ff00" stroke-width="[^"]*" rx="[^"]*"', svgsA[1])
 xA = float(re.search(r'<rect x="([0-9.]+)"[^>]*stroke="#00ff00"', svgsA[1]).group(1))
 cx = 16 + cell_w + cell_w / 2
-assert abs(xA - (cx - 37 / 2 - 0.15 * 37)) < 1e-3 and xA < fx, (xA, fx)
-print("OK rectangle de focus : bbox du glyphe (gobu B sur la bordure droite, "
-      "A au centre), marge 0,15 fs + extension 0,6 fs, z-order grille < rect < texte")
+assert abs(xA - (cx - 37 / 2 - 0.45 * 37)) < 1e-3 and xA < fx, (xA, fx)
+# partie A : rectangle centré sur la note principale (centre de case)
+mA2 = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)"[^>]*stroke="#00ff00"', svgsA[1])
+assert abs(float(mA2.group(1)) + float(mA2.group(3)) / 2 - cx) < 1e-3, "centré sur la note A"
+print("OK rectangle de focus : CENTRÉ sur le glyphe (marge uniforme 0,45 fs), "
+      "gobu B sur la bordure droite / A au centre, z-order grille < rect < texte")
 
 # Accord empilé : bbox de l'empilement ; hayabiki : bbox de la sous-note seule
 with contextlib.redirect_stderr(io.StringIO()):
@@ -180,7 +187,8 @@ cx5 = 16 + 4 * cell_w + cell_w / 2
 small = int(37 * k.CHORD_RATIO)
 step = 37 * 0.82
 top = (98.285714 - step / 2) + small / 3 - small     # membre haut (n=2), cy = 16 + cell_h/2
-assert abs(float(mC.group(1)) - (cx5 - small / 2 - 0.15 * small)) < 1e-3
+assert abs(float(mC.group(1)) - (cx5 - small / 2 - 0.45 * small)) < 1e-3
+assert abs(float(mC.group(1)) + float(mC.group(3)) / 2 - cx5) < 1e-3, "accord : centré sur l'empilement"
 assert float(mC.group(4)) > 2 * small, "bbox de tout l'empilement"
 with contextlib.redirect_stderr(io.StringIO()):
     svgsH = k.render_svg(k.parse_kkml(SRC), layout="tuto",
@@ -190,7 +198,8 @@ mH = re.search(r'<rect x="([0-9.]+)"[^>]*stroke="#123456"', svgsH[1])
 sh = min(37 * k.SHUFFLE_RATIO, cell_w / 2.9)
 x_left = 16 + 5 * cell_w
 x_lower = x_left + cell_w - (cell_w - 2 * sh) / 3 - sh / 2
-assert abs(float(mH.group(1)) - (x_lower - sh / 2 - 0.15 * sh)) < 1e-3, mH.group(1)
+assert abs(float(mH.group(1)) - (x_lower - sh / 2 - 0.45 * sh)) < 1e-3, mH.group(1)
+assert abs(float(mH.group(1)) + sh / 2 + 0.45 * sh - x_lower) < 1e-3, "hayabiki B : centré sur la sous-note"
 print("OK accord empilé (bbox de l'empilement) et hayabiki B (bbox de la sous-note seule)")
 
 # Non-régression : render_svg sans focus inchangé (le focus ne touche que tuto)

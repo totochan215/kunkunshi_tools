@@ -3798,8 +3798,8 @@ EVENT_GRID = (0.0, 0.25, 0.5, 0.75)
 FOCUS_DEFAULT_COLOR = "#e63946"   # couleur du rectangle de focus
 FOCUS_STROKE_PT = 2.5              # épaisseur du trait (pt)
 FOCUS_RADIUS_PT = 2                # coins arrondis (pt)
-FOCUS_MARGIN_RATIO = 0.15          # marge autour du glyphe, x fs de la note
-FOCUS_EXTEND_RATIO = 0.6           # extension droite/haut (zone des ornements), x fs
+FOCUS_MARGIN_RATIO = 0.15          # marge de base autour du glyphe, x fs de la note
+FOCUS_EXTEND_RATIO = 0.6           # extension zone des ornements, x fs (moitié répartie sur chaque côté : le rectangle reste centré sur la note)
 FOCUS_SNAP = 0.25                  # tolérance de résolution d'une adresse t: (temps)
 
 
@@ -4069,17 +4069,17 @@ def _focus_note_box(tok, part, cx, cy, cell_w, cell_h, fs, opts=None):
 
 
 def _focus_rect_svg(box, color, spec):
-    """Rectangle de focus autour de la note : bbox du glyphe + marge
-    FOCUS_MARGIN_RATIO x fs, etendue de FOCUS_EXTEND_RATIO x fs vers la
-    droite et le haut (zone des ornements uchi ｀ kaki ⌝ nuchi ゜).
+    """Rectangle de focus CENTRÉ sur la note : bbox du glyphe + marge uniforme
+    (FOCUS_MARGIN_RATIO + FOCUS_EXTEND_RATIO/2) x fs de chaque côté — la note
+    est au centre du rectangle ; la marge uniforme atteint aussi la zone des
+    ornements haut-droite (uchi ｀ kaki ⌝ nuchi ゜).
     Sans remplissage, stroke FOCUS_STROKE_PT, coins arrondis FOCUS_RADIUS_PT."""
     bx, by, bw, bh, nfs = box
-    m = FOCUS_MARGIN_RATIO * nfs
-    e = FOCUS_EXTEND_RATIO * nfs
-    x = bx - m
-    y = by - m - e
-    w = bw + m + m + e
-    h = bh + m + m + e
+    pad = (FOCUS_MARGIN_RATIO + FOCUS_EXTEND_RATIO / 2) * nfs
+    x = bx - pad
+    y = by - pad
+    w = bw + 2 * pad
+    h = bh + 2 * pad
     sw = spec.u(FOCUS_STROKE_PT)
     rx = spec.u(FOCUS_RADIUS_PT)
     return (f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" '
