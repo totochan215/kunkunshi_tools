@@ -3706,10 +3706,6 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
     cs = o.get('cell_color') or '#999999'
     csw = o.get('cell_width') or 0.75
     y0 = mt
-    if sec_title:
-        out.append(f'<text x="{W - 16:g}" y="14" text-anchor="end" font-family="serif" '
-                   f'font-size="12" fill="#999">{escape(_unescape(sec_title))}</text>')
-        y0 += 10
     syl_fs = int(fs * 0.6)
     syl_pad = max(2, int(syl_fs * 0.28))  # marge sous la baseline (ne touche pas la bordure)
     for r, row in enumerate(rows):
