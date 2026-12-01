@@ -6393,6 +6393,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
   <button id="countinBtn" title="♩ on/off">♩ on</button>
+  <button id="soundBtn" title="🔊 on/off">🔊 on</button>
   <span id="pos"></span>
 </div>
 <script>
@@ -6405,11 +6406,14 @@ const stage = document.getElementById("stage"), posEl = document.getElementById(
 const led = document.getElementById("led"), playBtn = document.getElementById("play");
 const speedIn = document.getElementById("speed");
 const countinBtn = document.getElementById("countinBtn");
+const soundBtn = document.getElementById("soundBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
 let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
+let soundOn = true;     // B8 : son du métronome on par défaut (bouton "🔊 on/off" du HUD)
 let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
+let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
@@ -6433,15 +6437,25 @@ function render() {
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
+function click(accent) {                              // clic métronome — Web Audio, SANS fichier son
+  if (!soundOn) return;
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume();
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // temps fort plus aigu
+  g.gain.setValueAtTime(accent ? 0.5 : 0.3, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);              // décroissance ~50 ms (claves)
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.06);
+}
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
 function metroStart(startT) {                        // métronome calé sur les TEMPS (beats) :
   if (metroTimer) clearTimeout(metroTimer);          // même horloge absolue t0/at() que les notes :
   t0 = performance.now() - startT * beatMs();         // LED à chaque temps entier, sans décalage
   metroBeat = Math.floor(startT) + 1;                 // ni dérive (pas d'intervalle cumulatif)
-  ledBlink();                                         // clic au départ
+  ledBlink(); click(true);                            // LED + clic au départ (accentué)
   metroTimer = setTimeout(function metroStep() {
-    ledBlink();
+    ledBlink(); click(false);
     metroBeat++;
     metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
   }, Math.max(0, at(metroBeat) - performance.now()));
@@ -6473,11 +6487,11 @@ playBtn.onclick = function () {
     // (t=0,1,2... via metroStart), pas sur les onsets des notes
     if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
-    ledBlink();
+    ledBlink(); click(true);                          // 1er clic de count-in (accentué)
     countin = setInterval(function () {
       c++;
       if (c >= 2) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); tick(); }
-      else ledBlink();
+      else { ledBlink(); click(false); }              // 2e clic de count-in
     }, 60000 / SPEED);
   } else { metroStart(startT); tick(); }
 };
@@ -6493,6 +6507,10 @@ speedIn.onchange = function () {                              // B6 : vitesse à
 countinBtn.onclick = function () {                            // B8 : count-in on/off (défaut on)
   countinOn = !countinOn;
   countinBtn.textContent = "♩ " + (countinOn ? "on" : "off");
+};
+soundBtn.onclick = function () {                              // B8 : son du métronome on/off (défaut on)
+  soundOn = !soundOn;
+  soundBtn.textContent = "🔊 " + (soundOn ? "on" : "off");
 };
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }

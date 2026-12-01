@@ -104,8 +104,13 @@ for needle in ("countin", "c >= 2", "ledBlink", "metroStart", "metroStep", "metr
                "function at(t) { return t0 + t * beatMs(); }",
                "t0 = performance.now() - startT * beatMs();",
                'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
-               'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {"):
+               'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {",
+               'id="soundBtn"', "let soundOn = true;", "soundBtn.onclick",
+               'title="🔊 on/off">🔊 on</button>', '"🔊 " + (soundOn ? "on" : "off")',
+               "function click(accent)", "AudioContext", "if (!soundOn) return;"):
     assert needle in html, needle
+assert "ledBlink(); click(true);" in html             # clic accentué au départ et au 1er count-in
+assert "ledBlink(); click(false);" in html            # clic normal à chaque temps et au 2e count-in
 assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
 assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
 assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille
