@@ -22,8 +22,9 @@ CLI : --focus 0 = page de titre seule ; --focus n / n:<n> ; --focus t:<x>
 (snap ±0,25 temps) ; toujours UN seul fichier (mono-page, pas de multi-page,
 pas de suffixe -N) : <base>-focus-<n>.svg avec n = numéro de focus résolu
 (ex. -F t:1.5 -> focus-3.svg), -o = nom exact ; aucune correspondance = aucun
-fichier + ERROR + exit 1 ; n > dernier = INFO + dernière page sans rectangle +
-exit 0 ; layout non tuto = WARNING + rendu normal byte-identique + exit 0.
+fichier + ERROR + exit 1 ; n > dernier = INFO + page de fin
+(ご清聴ありがとうございました, dernière page tuto) sans rectangle + exit 0 ;
+layout non tuto = WARNING + rendu normal byte-identique + exit 0.
 
 Usage :
     python3 tests/test_focus.py
@@ -136,7 +137,29 @@ print("OK résolution d'adresses : n (défaut), n:, t: (snap ±0,25), 0=titre, "
 # --------------------------------------------------------------------------- #
 with contextlib.redirect_stderr(io.StringIO()):
     plain = k.render_svg(k.parse_kkml(SRC), layout="tuto")
-assert len(plain) == 2 and "e63946" not in plain[1]
+assert len(plain) == 3 and all("e63946" not in s for s in plain)
+# Page de fin virtuelle (A3) : dernière page de l'export tuto, ご清聴ありがとうございました
+# centrée, seule sur la page, même fonte et fs que les métadonnées @choshi du titre
+end = plain[-1]
+assert end.count("<text") == 1 and "ご清聴ありがとうございました" in end
+mE = re.search(r'<text x="([0-9.]+)" y="([0-9.]+)" text-anchor="middle" font-family="([^"]+)" '
+               r'font-size="(\d+)" fill="#555">ご清聴ありがとうございました</text>', end)
+assert mE, end
+assert abs(float(mE.group(1)) - 1280 / 2) < 1e-9                       # centrée en x
+assert abs(float(mE.group(2)) - (720 / 2 + 25 * 0.318)) < 1e-9          # centrée en y (baseline = centre + 0,318 fs)
+assert mE.group(4) == "25"    # fs = max(10, int(720*0.035)) = fs de la ligne @choshi
+# même fonte et même fs que la ligne @choshi de la page de titre
+with contextlib.redirect_stderr(io.StringIO()):
+    pages_c = k.render_svg(k.parse_kkml("@title t\n@choshi 本調子\n::tab\n中\n::\n"), layout="tuto")
+mC = re.search(r'<text x="[0-9.]+" y="[0-9.]+" text-anchor="middle" font-family="([^"]+)" '
+               r'font-size="(\d+)" fill="#555">本調子</text>', pages_c[0])
+assert mC and mC.group(1) == mE.group(3) and mC.group(2) == mE.group(4), (mC and mC.groups(), mE.groups())
+assert all("ご清聴ありがとうございました" not in s for s in pages_c[:-1]), "page de fin = dernière page seule"
+# tuto uniquement : aucun autre layout ne rend la page de fin
+with contextlib.redirect_stderr(io.StringIO()):
+    for lay in ("vertical", "horizontal", "nomura", "chindami", "mega"):
+        assert "ご清聴ありがとうございました" not in "".join(k.render_svg(k.parse_kkml(SRC), layout=lay)), lay
+print("OK page de fin (A3) : dernière page tuto, centrée, seule, même fonte/fs que @choshi ; tuto uniquement")
 with contextlib.redirect_stderr(io.StringIO()):
     svgs = k.render_svg(k.parse_kkml(SRC), layout="tuto",
                         focus={"page": 2, "dan": 1, "case": 2, "part": "B",
@@ -279,11 +302,12 @@ with tempfile.TemporaryDirectory() as td:
             target.unlink()
         r = run_cli([str(src), "-l", "tuto", "-F", bad, "-o", str(target)], td)
         assert r.returncode == 1 and "kkml2svg: ERROR:" in r.stderr and not target.exists(), (bad, r.stderr)
-    # n > dernier événement : INFO + dernière page sans rectangle + exit 0
+    # n > dernier événement : INFO + page de fin (ご清聴ありがとうございました) sans rectangle + exit 0
     r = run_cli([str(src), "-l", "tuto", "-F", "11", "-o", str(td / "fin.svg")], td)
     assert r.returncode == 0 and "kkml2svg: INFO:" in r.stderr and "page de fin" in r.stderr
-    assert (td / "fin.svg").read_text(encoding="utf-8") == ref[-1] and "e63946" not in (td / "fin.svg").read_text(encoding="utf-8")
-    print("OK aucune correspondance = exit 1 sans fichier (ERROR) ; n>dernier = INFO + exit 0, dernière page sans rectangle")
+    fin = (td / "fin.svg").read_text(encoding="utf-8")
+    assert fin == ref[-1] and "e63946" not in fin and "ご清聴ありがとうございました" in fin
+    print("OK aucune correspondance = exit 1 sans fichier (ERROR) ; n>dernier = INFO + exit 0, page de fin sans rectangle")
 
     # layout non supporté : WARNING + rendu normal byte-identique + exit 0
     r0 = run_cli([str(src), "-l", "vertical", "-o", str(td / "v0.svg")], td)

@@ -3690,6 +3690,25 @@ def _tuto_title_page(song, W, H, opts=None, spec=None):
     return "\n".join(out)
 
 
+TUTO_END_TEXT = "ご清聴ありがとうございました"   # texte de la page de fin virtuelle (tuto)
+
+
+def _tuto_end_page(song, W, H, opts=None, spec=None):
+    """Page de fin du layout tuto : ご清聴ありがとうございました, centrée, seule sur
+    la page, même fonte et fs que les métadonnées @choshi de la page de titre
+    (font-family="serif" -> @font_style, fs = max(10, int(H*0.035)), #555).
+    Dernière page de l'export multipage ; affichée pour tout --focus avec
+    n > dernier événement (sans rectangle). Position virtuelle : hors carte
+    d'événements (le mapping n reste stable)."""
+    out = _tuto_svg_open(W, H)
+    _draw_frame(out, spec, opts)   # tracé seulement si frame_width > 0 (défaut 0)
+    fs = max(10, int(H * 0.035))   # même fs que la ligne @choshi de la page de titre
+    out.append(f'<text x="{W / 2:g}" y="{H / 2 + fs * 0.318:g}" text-anchor="middle" '
+               f'font-family="serif" font-size="{fs}" fill="#555">{escape(TUTO_END_TEXT)}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, sec_title,
                    spec=None, focus=None):
     # Une page = jusqu'à page_dans rows (dans) de cols cases, pleine largeur.
@@ -3743,8 +3762,9 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
 def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus=None):
     # Layout tuto : horizontal, canvas WxH fixe (@tuto_page_size), 8 cases/dan et
     # 7 dans/page par défaut (calibré sur la vidéo exemple). Page 1 = titre/
-    # accordage/infos seuls ; pages suivantes = tablature. Le bloc ::lyrics
-    # n'est PAS rendu en tuto.
+    # accordage/infos seuls ; pages suivantes = tablature ; dernière page =
+    # page de fin (ご清聴ありがとうございました, position virtuelle réservée par le
+    # mapping n > dernier événement). Le bloc ::lyrics n'est PAS rendu en tuto.
     # focus = {"page", "dan", "case", "part", "token", "color"} : rectangle de
     # focus sur la page concernée (événement de la carte d'événements).
     W, H = _tuto_page_size(song)
@@ -3773,6 +3793,7 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
                      "color": focus.get("color")}
         pages.append(_tuto_tab_page(rows_c, vrows_c, W, H, ml, mt, cols, cell_w, cell_h,
                                     fs, opts, sec_title, spec, focus=fcell))
+    pages.append(_tuto_end_page(song, W, H, opts, spec))   # page de fin (dernière)
     return pages
 
 
@@ -3953,7 +3974,7 @@ def resolve_focus_address(addr, events):
     Retourne ("title", None) pour 0 / n:0 (page de titre),
     ("event", ev) pour un n existant ou un t: snapé a +/-FOCUS_SNAP,
     ("end", None) pour un n strictement supérieur au dernier événement
-    (position virtuelle page de fin, réservée par le mapping).
+    (page de fin du layout tuto, position virtuelle réservée par le mapping).
     Lève FocusAddressError si l'adresse est invalide ou sans correspondance
     (aucun fichier ne doit alors être écrit)."""
     a = (addr or "").strip()
@@ -6145,7 +6166,7 @@ def main():
                     help="focus (layout tuto) : 0 = page de titre seule ; <n> ou n:<n> = événement n de la "
                          "carte ; t:<x> = adresse temporelle (snap ±0,25 temps). Toujours UN seul fichier "
                          "SVG (mono-page, pas de multi-page) : <base>-focus-<n>.svg, ou nom exact avec -o ; "
-                         "rectangle autour de la note")
+                         "n > dernier événement = page de fin sans rectangle ; rectangle autour de la note")
     ap.add_argument("--focus-color", metavar="COULEUR", default=FOCUS_DEFAULT_COLOR,
                     help=f"couleur du rectangle de focus (défaut {FOCUS_DEFAULT_COLOR})")
     ap.add_argument("--events-map", metavar="FICHIER.json", default=None,
@@ -6195,8 +6216,8 @@ def main():
             rest = rest[2:] if rest.startswith("n:") else rest
             focus_num = int(rest)
             print(f"kkml2svg: INFO: --focus {args.focus!r} : n supérieur au dernier événement "
-                  f"(n={len(events)}) — position virtuelle « page de fin » (non implémentée), "
-                  f"rendu de la dernière page sans rectangle",
+                  f"(n={len(events)}) — page de fin « {TUTO_END_TEXT} » "
+                  f"(dernière page tuto), rendue sans rectangle",
                   file=sys.stderr)
             mono_page = "last"
         else:

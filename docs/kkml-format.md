@@ -384,7 +384,7 @@ Options CLI (layout `tuto` uniquement pour l'instant) :
   - sans `-o` : `<base>-focus-<n>.svg`, où **n est le numéro de focus résolu** (seul le numéro compte dans le nom, jamais de n° de page — ex. `--focus t:7.5` se résout en n=9 et donne `…-focus-9.svg`) ; `-o` explicite = nom exact ;
   - `--focus-color COULEUR` : couleur du rectangle (défaut `#e63946`) ;
   - aucune correspondance (n hors bornes, t sans onset dans la tolérance) : **aucun fichier écrit**, `kkml2svg: ERROR: …` sur stderr, exit 1 ;
-  - n strictement supérieur au dernier événement : position virtuelle « page de fin » (ご清聴ありがとうございました, non implémentée pour l'instant) — rendu de la dernière page sans rectangle + INFO stderr, exit 0 (le mapping n restera stable quand la page de fin existera) ;
+  - n strictement supérieur au dernier événement : la **page de fin** est rendue sans rectangle + INFO stderr, exit 0 — en layout `tuto`, c'est la dernière page de l'export multipage : `ご清聴ありがとうございました` centrée, seule sur la page (voir [svg-layout.md](svg-layout.md#mise-en-page-pour-tutoriel-vidéo-layout-tuto)) ; la position reste virtuelle dans la carte d'événements (hors carte, le mapping n est inchangé) ;
   - sur un layout non supporté (autre que `tuto`) : `kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle` sur stderr + rendu normal complet, exit 0.
 
 ## Bonnes pratiques
