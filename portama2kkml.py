@@ -8,9 +8,14 @@ Usage :
 Le format KKML produit est compatible avec le convertisseur kkml2svg.py.
 """
 
-import json
-import sys
 import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import kkml2svg as _k
 
 # ---------------------------------------------------------------------------
 # Correspondance PUA → kanji (confirmée sur 3 fichiers Portama, tous 本調子)
@@ -46,12 +51,13 @@ PUA_TO_KANJI = {
     0xE030: "○",            # silence (repos) — normalisé en ◯ par kkml2svg
 }
 
-# Accordages Portama → KKML
+# Codes d'accordage Portama (main.js V2.55, choshiOptions) → KKML
 CHOSHI_MAP = {
     "hon": "本調子",
-    "ni": "二調子",
-    "san": "三調子",
-    # À compléter selon les fichiers futurs
+    "niage": "二揚げ",
+    "sansage": "三下げ",
+    "ichiage": "一揚げ",
+    "ichiniage": "一二揚げ",
 }
 
 def portama_title_to_kkml(title):
@@ -319,6 +325,13 @@ def portama_fields_from_meta(meta):
             except ValueError:
                 pass  # valeur non entière : on garde la chaîne brute
         out[field] = val
+    # @chogen est maître côté Portama ; déduit de @base_note (esclave) si absent
+    # (chogen = MIDI − 55 ; 5 <=> C3 = 60)
+    if "chogen" not in out and (meta.get("base_note") or "").strip():
+        try:
+            out["chogen"] = str(_k.base_note_midi({"base_note": meta["base_note"]}) - 55)
+        except Exception:
+            pass
     return out
 
 

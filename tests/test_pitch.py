@@ -85,7 +85,7 @@ assert k.base_note_midi({"base_note": "F#3"}) == 66
 assert k.base_note_midi({"base_note": "Bb3"}) == 70
 assert k.base_note_midi({"chogen": "7"}) == 62
 assert k.base_note_midi({"chogen": "abc"}) == 60
-assert k.base_note_midi({"base_note": "C3", "chogen": "9"}) == 60
+assert k.base_note_midi({"base_note": "C3", "chogen": "9"}) == 64   # C2 : @chogen maître (conflit -> chogen gagne, WARNING)
 assert k.kandokoro_midi(KO, None, "\u4e8c\u63da\u3052", 60) == (72, 2)   # choshi inconnu -> offsets 本調子
 # accordages calibrés 2026-12-01 (règle : « N » = corde N, 揚げ = +2, 下げ = −2)
 assert k.base_note_midi({"choshi": "\u4e00\u63da\u3052"}) == 60   # plus de shift : offsets dans CHOSHI_OFFSETS
@@ -154,3 +154,86 @@ assert played > 200, played                                   # la grande majori
 
 print("OK hauteurs kandokoro -> MIDI (échelle calibrée 2026-12-01, shaku U+5C3A, kō U+5DE5, "
       "marqueurs |: :| ignorés) + notes embarquées + pluck + sample sans trou")
+
+# ---------------------------------------------------------------------------
+# C2 (2026-12-01) : recoupement avec main.js V2.55 + audio.js Portama (fournis
+# par l'utilisateur ; fixture tests/fixtures/portama/puaAudioMap.json) :
+# puaAudioMap, 5 codes choshi, règle générale des accordages, chogen maître.
+# ---------------------------------------------------------------------------
+import portama2kkml as p2
+
+fix = json.loads((ROOT / "tests/fixtures/portama/puaAudioMap.json").read_text(encoding="utf-8"))
+
+# 1. choshi_offsets : table calibrée + règle générale « N揚げ/下げ »
+assert k.choshi_offsets("本調子") == (0, 5, 12) and k.choshi_offsets("") == (0, 5, 12)
+for name, off in k.CHOSHI_OFFSETS.items():
+    assert k.choshi_offsets(name) == off
+# codes Portama (main.js choshiOptions) -> kanji -> offsets identiques à la table
+assert p2.CHOSHI_MAP == {"hon": "本調子", "niage": "二揚げ", "sansage": "三下げ",
+                         "ichiage": "一揚げ", "ichiniage": "一二揚げ"}
+for code, mm in fix["choshiCodes"].items():
+    assert k.choshi_offsets(p2.CHOSHI_MAP[code]) == (mm["C"], 5 + mm["B"], 12 + mm["A"]), code
+# règle générale (combinaisons hors spec : probabilité infinitésimale mais gérées)
+assert k.choshi_offsets("一下げ") == (-2, 5, 12)      # 一下げ (一下げ)
+assert k.choshi_offsets("三揚げ") == (0, 5, 14)       # 三揚げ
+assert k.choshi_offsets("一三揚げ") == (2, 5, 14)  # 一三揚げ
+assert k.choshi_offsets("二三下げ") == (0, 3, 10)  # 二三下げ
+assert k.choshi_offsets("12揚げ") == (2, 7, 12)          # chiffres arabes acceptés
+assert k.choshi_offsets("四揚げ") is None             # hors spec -> None (WARNING appelant)
+assert k.kandokoro_midi(GO, None, "一下げ") == (58, 0)
+
+# 2. recoupement puaAudioMap (main.js) vs table calibrée : pitch absolue en demi-tons
+#    au-dessus de 合 (60) ; corde selon gen (C/B/A) ; offsets de corde 0/+5/+12 ;
+#    ouvert par corde = C01/B01/A03
+STR = {"C": 0, "B": 5, "A": 12}
+OPEN = {"C": 1, "B": 1, "A": 3}     # scaleNum de l'ouvert
+# divergences connues de Portama (échelle diatonique des samples : pas de position
+# en 6/10, le degré suivant 尺(5) est 7) vs notre règle (下=+1, ロ=identique, イ=+12 ;
+# calibration utilisateur : 下尺 = si3 = 71) : les 3 composites en 尺 sont joués +1
+PUA_DIFF = {0xE006: 1, 0xE014: 1, 0xE026: 1}     # ロ尺, 下尺, イ尺 : +1 chez Portama
+for key, sample in fix["puaAudioMap"].items():
+    cp = int(key[2:], 16)
+    if cp == 0xE030:
+        continue                                  # silence '000'
+    gen, nn = sample[0], int(sample[1:3])
+    abs_p = STR[gen] + (nn - 5) - (OPEN[gen] - 5)   # demi-tons au-dessus de 合
+    tok = p2.PUA_TO_KANJI[cp]
+    abs_k = k.kandokoro_midi(tok)[0] - 60
+    assert abs_p - abs_k == PUA_DIFF.get(cp, 0), (key, tok, abs_p, abs_k)
+
+# 3. chogen MAÎTRE (main.js : seul champ, maleBaseNote = 48 + (chogen-5)) ; base_note
+#    esclave ; formule validée 2026-12-01 : midi = 55 + chogen, chogen 5 <=> C3 = 60
+assert k.base_note_midi({}) == 60
+assert k.base_note_midi({"chogen": "9"}) == 64
+assert k.base_note_midi({"base_note": "A2"}) == 57
+k._WARNED_MISC.clear()   # _warn_once dédoublonne : on veut les WARNING de cette section
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    assert k.base_note_midi({"base_note": "C3", "chogen": "5"}) == 60    # cohérents : pas d'alerte
+    assert "WARNING" not in err.getvalue()
+    assert k.base_note_midi({"base_note": "C3", "chogen": "9"}) == 64    # conflit : @chogen gagne
+    assert "WARNING" in err.getvalue() and "@chogen" in err.getvalue()
+    assert k.base_note_midi({"chogen": "abc"}) == 60                    # invalide -> défaut + WARNING
+    assert "WARNING" in err.getvalue()
+assert k.base_note_name(60) == "C3" and k.base_note_name(57) == "A2"
+assert k.chogen_of_base(60) == 5 and k.chogen_of_base(57) == 2
+# export Portama : @chogen déduit de @base_note si absent (base_note esclave)
+assert p2.portama_fields_from_meta({"base_note": "A2"})["chogen"] == "2"
+assert p2.portama_fields_from_meta({"chogen": "7"})["chogen"] == "7"
+assert p2.portama_fields_from_meta({"base_note": "C3", "chogen": "9"})["chogen"] == "9"
+
+# 4. player : accordage spec/règle -> OK ; inconnu -> WARNING + 本調子
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    song = k.parse_kkml("@title t\n@choshi 一下げ\n::tab\n合 四\n::\n")
+    html = k.build_player_html(song)
+assert "WARNING" not in err.getvalue(), err.getvalue()
+data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
+assert data["notes"]["1"] == [58, 0] and data["notes"]["2"] == [65, 1]
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    song = k.parse_kkml("@title t\n@choshi 四揚げ\n::tab\n合\n::\n")
+    html = k.build_player_html(song)
+assert "WARNING" in err.getvalue() and "本調子" in err.getvalue()
+
+print("OK C2 : recoupement puaAudioMap (main.js/audio.js), codes choshi, règle générale, chogen maître")
