@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 """Tests du rendu de @speed en \u2669=120 (horizontal, fs 12, sans espace), tous layouts.
 
+B1 (2026-12-01) : sémantique @speed = BPM, 1 temps = 1 beat (les t de la carte
+d'événements sont en beats ; secondes = t * 60 / speed) ; défaut 104 si absent
+(helper speed_bpm, non rendu à l'image), exporté dans le JSON --events-map
+(champ "speed"). Valeur invalide = WARNING + défaut.
+
 R\u00e8gle (2026-11-22) : @speed est rendu \u2669=valeur, texte horizontal NON pivot\u00e9,
 fs 12 (10 en chindami ; 25 px en tuto), sans espace apr\u00e8s \u2669 :
 - layouts horizontaux sauf tuto : dans le flux des m\u00e9tadonn\u00e9es, \u00e0 droite du titre,
@@ -16,9 +21,11 @@ Usage :
 """
 import contextlib
 import io
+import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,4 +162,41 @@ with contextlib.redirect_stderr(err):
 assert "WARNING" not in err.getvalue(), err.getvalue()
 print("OK aucun WARNING avec @speed")
 
-print("OK tests @speed -> \u2669=120 (6 layouts)")
+# 11. B1 : sémantique BPM + défaut 104 (speed_bpm)
+assert k.DEFAULT_SPEED == 104
+with contextlib.redirect_stderr(io.StringIO()):
+    assert k.speed_bpm(k.parse_kkml("::tab\n" + GO + "\n::\n")) == 104          # défaut si absent
+    assert k.speed_bpm(k.parse_kkml("@speed 120\n::tab\n" + GO + "\n::\n")) == 120
+    assert k.speed_bpm(k.parse_kkml("@speed120\n::tab\n" + GO + "\n::\n")) == 120
+    assert k.speed_bpm(k.parse_kkml("@speed 68.5\n::tab\n" + GO + "\n::\n")) == 68.5
+    assert k.speed_bpm(k.parse_kkml("@speed 104.0\n::tab\n" + GO + "\n::\n")) == 104   # entier
+    # invalides -> WARNING + défaut 104
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    for bad in ("abc", "-5", "0", "1e2"):
+        assert k.speed_bpm(k.parse_kkml(f"@speed {bad}\n::tab\n{GO}\n::\n")) == 104, bad
+assert err.getvalue().count("kkml2svg: WARNING:") == 4 and "@speed" in err.getvalue(), err.getvalue()
+err2 = io.StringIO()
+with contextlib.redirect_stderr(err2):
+    assert k.speed_bpm(k.parse_kkml("@speed abc\n::tab\n" + GO + "\n::\n")) == 104
+assert "WARNING" not in err2.getvalue(), err2.getvalue()   # _warn_once : déjà émis
+# le rendu ♩= reste inchangé : uniquement si @speed présent (pas de ♩=104 par défaut)
+with contextlib.redirect_stderr(io.StringIO()):
+    for layout in LAYOUTS:
+        for page in k.render_svg(k.parse_kkml("@title t\n::tab\n" + GO + "\n::\n"), layout=layout):
+            assert not speed_els(page), "♩= rendu sans @speed en " + layout
+print("OK speed_bpm : défaut 104, entier/décimal, invalides = WARNING (une fois) + 104 ; ♩= inchangé")
+
+# 12. B1 : tempo effectif exporté dans le JSON --events-map (champ "speed", BPM)
+with tempfile.TemporaryDirectory() as td:
+    p = Path(td) / "map.json"
+    with contextlib.redirect_stderr(io.StringIO()):
+        song = k.parse_kkml(SRC)                       # SRC a @speed 120
+        k.write_events_map(str(p), k.build_events_map(song), song)
+        assert json.loads(p.read_text(encoding="utf-8"))["speed"] == 120
+        song2 = k.parse_kkml("::tab\n" + GO + "\n::\n")   # sans @speed -> défaut
+        k.write_events_map(str(p), k.build_events_map(song2), song2)
+        assert json.loads(p.read_text(encoding="utf-8"))["speed"] == 104
+print("OK --events-map : tempo effectif exporté (\"speed\" en BPM, défaut 104)")
+
+print("OK tests @speed -> ♩=120 (6 layouts) + B1 tempo BPM (défaut 104)")
