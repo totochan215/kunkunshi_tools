@@ -3798,6 +3798,28 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
     return "\n".join(out)
 
 
+def _tuto_geom(song, cols=None, page_dans=None, spec=None):
+    """Géométrie de la grille tuto, partagée entre le rendu (_render_tuto) et
+    la carte/player (build_player_html) : retourne
+    (W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs)."""
+    spec = spec or TUTO
+    W, H = _tuto_page_size(song)
+    if cols is None:
+        cols = spec.cells_per_dan
+    if page_dans is None:
+        page_dans = spec.dans_per_block
+    elif spec.page_dans_cap:            # @dans_per_page déprécié = simple plafond de la
+        page_dans = min(page_dans, spec.page_dans_cap)   # capacité dérivée (blocs x dans_per_block)
+    ml = mt = mb = spec.u(spec.margin_l)
+    # Marge droite renforcée (16 + 1/4 de case) : les vocals placés sous le
+    # straddle de la dernière colonne ne doivent pas toucher la bordure droite
+    # du SVG. Marges haute/basse/gauche inchangées.
+    cell_w = (W - ml - 16) / (cols + 0.25)   # car mr = 16 + cell_w/4
+    cell_h = (H - mt - mb) / page_dans
+    fs = max(spec.fs_min, int(cell_h * spec.fs_ratio))  # ratio fs/case ~0,38 (calibrage Portama)
+    return W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs
+
+
 def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus=None):
     # Layout tuto : horizontal, canvas WxH fixe (@tuto_page_size), 8 cases/dan et
     # 7 dans/page par défaut (calibré sur la vidéo exemple). Page 1 = titre/
@@ -3806,22 +3828,9 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
     # mapping n > dernier événement). Le bloc ::lyrics n'est PAS rendu en tuto.
     # focus = {"page", "dan", "case", "part", "token", "color"} : rectangle de
     # focus sur la page concernée (événement de la carte d'événements).
-    W, H = _tuto_page_size(song)
     spec = spec or TUTO
-    if cols is None:
-        cols = spec.cells_per_dan
-    if page_dans is None:
-        page_dans = spec.dans_per_block
-    elif spec.page_dans_cap:            # @dans_per_page déprécié = simple plafond de la
-        page_dans = min(page_dans, spec.page_dans_cap)   # capacité dérivée (blocs x dans_per_block)
-    ml = mt = mb = spec.u(spec.margin_l)
-    # Marge droite renforée (16 + 1/4 de case) : les vocals placés sous le
-    # straddle de la dernière colonne ne doivent pas toucher la bordure droite
-    # du SVG. Marges haute/basse/gauche inchangées.
-    cell_w = (W - ml - 16) / (cols + 0.25)   # car mr = 16 + cell_w/4
+    W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs = _tuto_geom(song, cols, page_dans, spec)
     mr = 16 + cell_w / 4
-    cell_h = (H - mt - mb) / page_dans
-    fs = max(spec.fs_min, int(cell_h * spec.fs_ratio))  # ratio fs/case ~0,38 (calibrage Portama)
 
     pages = [_tuto_title_page(song, W, H, opts, spec)]
     for page, sec_title, rows_c, vrows_c, dan0 in _tuto_tab_pages(sections, cols, page_dans, spec):
@@ -4064,10 +4073,61 @@ def build_control_map(song, cols=None, page_dans=None):
     return controls
 
 
+def expand_playback(events, controls):
+    """Séquence de lecture EXPANSÉE (moteur de navigation B2 -> B3/C1/D1) :
+    liste de {"n", "t"} — n = numéro d'événement (répété selon les passes des
+    boucles), t = onset absolu en beats (temps) dans la lecture expansée.
+    Une boucle [t_start, t_end] de passes p joue son corps (événements
+    t_start <= t <= t_end) p fois EN TOUT, puis la lecture continue après
+    t_end. Appariement start/end par pile (boucles imbriquées gérées)."""
+    def _tj(v):
+        v = float(v)
+        return int(v) if v.is_integer() else v
+    evs = sorted(events, key=lambda e: (float(e["t"]), e["n"]))
+    starts = {}
+    stack = []
+    for c in sorted(controls, key=lambda c: float(c["t"])):
+        if c["kind"] in ("loop_start", "vocal_loop_start"):
+            stack.append([float(c["t"]), None, c.get("passes", 1)])
+        elif c["kind"] in ("loop_end", "vocal_loop_end") and stack:
+            st = stack.pop()
+            st[1] = float(c["t"])
+            starts[st[0]] = (st[1], st[2])
+    seq = []
+
+    def play(lo, hi, base, skip=frozenset()):
+        # émet les événements de [lo, hi] (temps source) avec l'offset base ;
+        # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie)
+        t = lo
+        while t <= hi:
+            if t in starts and t not in skip:
+                end_t, passes = starts[t]
+                end_t = min(end_t, hi)
+                passes = max(1, passes)
+                dur = end_t - t + 1
+                for p in range(passes):
+                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t})
+                base += (passes - 1) * dur
+                t = end_t + 1.0
+            else:
+                for e in evs:
+                    if float(e["t"]) == t:
+                        seq.append({"n": e["n"], "t": _tj(base + (t - lo))})
+                nxt = [float(e["t"]) for e in evs if t < float(e["t"]) <= hi]
+                nxt += [s for s in starts if t < s <= hi]
+                t = min(nxt) if nxt else hi + 1.0
+
+    if not evs:
+        return []
+    play(0.0, max(float(e["t"]) for e in evs), 0.0)
+    return seq
+
+
 def write_events_map(path, events, song, cols=None, page_dans=None):
     """Export JSON complet de la carte d'événements (triée par n) + contrôles
     (B2). Retourne le dict écrit."""
     cols_r, pd_r = _events_map_params(song, cols, page_dans)
+    controls = build_control_map(song, cols, page_dans)
     data = {
         "format": "kkml-events-map",
         "version": 1,
@@ -4077,7 +4137,8 @@ def write_events_map(path, events, song, cols=None, page_dans=None):
         "speed": speed_bpm(song),      # tempo effectif en BPM (1 temps = 1 beat)
         "count": len(events),
         "events": events,
-        "controls": build_control_map(song, cols, page_dans),
+        "controls": controls,
+        "sequence": expand_playback(events, controls),
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -6266,6 +6327,144 @@ def _render_horizontal_text(out, text, x, y, fs, fill, family="serif", links=Fal
     return _render_horizontal_ruby(out, segments, x, y, fs, fill, family)
 
 
+
+# --------------------------------------------------------------------------- #
+# 3c-ter. Lecteur HTML autonome (--player, layout tuto) — B3
+# --------------------------------------------------------------------------- #
+
+_PLAYER_HTML = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #222; color: #eee;
+               font: 14px/1.4 sans-serif; }
+  #stage { position: relative; width: 100vw; height: 100vh; }
+  #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
+         padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
+  #hud button { font: inherit; }
+  #pos { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud">
+  <button id="prev" title="précédent (←)">◀</button>
+  <button id="play" title="lecture au tempo">▶</button>
+  <button id="next" title="suivant (→)">▶</button>
+  <span id="pos"></span>
+</div>
+<script>
+"use strict";
+const DATA = __DATA__;
+const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects;
+const W = DATA.W, H = DATA.H, SPEED = DATA.speed;
+const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
+let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
+let playing = false, timer = null;
+function pageIdx(p) {
+  if (p <= 0) return 0;                       // page de titre
+  if (p > SEQ.length) return P.length - 1;    // page de fin
+  return EV[SEQ[p - 1].n - 1].page - 1;       // bascule de page automatique
+}
+function render() {
+  const pg = pageIdx(pos);
+  let ovl = "";
+  if (pos >= 1 && pos <= SEQ.length) {
+    const r = R[String(SEQ[pos - 1].n)];
+    if (r) ovl = '<svg viewBox="0 0 ' + W + " " + H + '"><rect x="' + r[0] + '" y="' + r[1] +
+      '" width="' + r[2] + '" height="' + r[3] + '" fill="none" stroke="' + DATA.color +
+      '" stroke-width="' + DATA.stroke + '" rx="' + DATA.rx + '"/></svg>';
+  }
+  stage.innerHTML = P[pg] + ovl;
+  const n = pos === 0 ? 0 : (pos > SEQ.length ? "fin" : SEQ[pos - 1].n);
+  const t = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1].t : null;
+  posEl.textContent = "position " + pos + " / " + (SEQ.length + 1) +
+    " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)") +
+    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED;
+}
+function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") { go(1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { go(-1); e.preventDefault(); }
+});
+document.addEventListener("wheel", function (e) { e.preventDefault(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+document.getElementById("prev").onclick = function () { go(-1); };
+document.getElementById("next").onclick = function () { go(1); };
+document.getElementById("play").onclick = function () {
+  const btn = this;
+  if (playing) { playing = false; clearTimeout(timer); btn.textContent = "▶"; return; }
+  playing = true; btn.textContent = "⏸";
+  if (pos >= SEQ.length + 1) pos = 0;
+  render();
+  (function tick() {
+    if (!playing) return;
+    if (pos > SEQ.length) { playing = false; btn.textContent = "▶"; render(); return; }
+    pos++; render();
+    if (pos > SEQ.length) { playing = false; btn.textContent = "▶"; return; }
+    const k = pos - 1;
+    const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
+    timer = setTimeout(tick, Math.max(60, (tNext - tCur) * 60000 / SPEED));
+  })();
+};
+render();
+</script>
+</body>
+</html>
+"""
+
+
+def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR):
+    """Lecteur HTML autonome (B3, --player, layout tuto) : pages SVG + carte
+    d'événements + contrôles + séquence expansée (expand_playback) embarquées
+    en JSON. Navigation en n : position 0 = page de titre, n > dernier
+    événement = page de fin (dernière page tuto) ; clavier <-/-> et molette ;
+    lecture au tempo (speed BPM, t en beats). Rectangle de focus superposé
+    sur la note (même géométrie que _focus_rect_svg)."""
+    if page_dans is None:
+        page_dans = song.page_dans
+    events = build_events_map(song, cols=cols, page_dans=page_dans)
+    controls = build_control_map(song, cols=cols, page_dans=page_dans)
+    svgs = render_svg(song, cols=cols, layout="tuto", page_dans=page_dans)
+    W, H, ml, mt, cols_r, pd_r, cell_w, cell_h, fs = _tuto_geom(song, cols, page_dans)
+    sections = _build_sections(song, TUTO)
+    cellpos = {}
+    for page, _sec, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols_r, pd_r, TUTO):
+        for r, row in enumerate(rows):
+            for idx in range(len(row)):
+                cellpos[(page, dan0 + r, idx + 1)] = (ml + idx * cell_w + cell_w / 2,
+                                                       mt + r * cell_h + cell_h / 2)
+    rects = {}
+    for e in events:
+        key = (e["page"], e["dan"], e["case"])
+        if key not in cellpos:
+            continue
+        box = _focus_note_box(e["token"], e.get("part"), *cellpos[key], cell_w, cell_h, fs, {})
+        if box is None:
+            continue
+        bx, by, bw, bh, nfs = box
+        pad = (FOCUS_MARGIN_RATIO + FOCUS_EXTEND_RATIO / 2) * nfs
+        rects[e["n"]] = [round(bx - pad, 4), round(by - pad, 4),
+                         round(bw + 2 * pad, 4), round(bh + 2 * pad, 4)]
+    data = {
+        "title": _title_plain(song.meta.get("title", "") or "kunkunshi"),
+        "pages": svgs,
+        "events": events,
+        "controls": controls,
+        "sequence": expand_playback(events, controls),
+        "rects": {str(n): r for n, r in rects.items()},
+        "speed": speed_bpm(song),
+        "W": W, "H": H,
+        "color": color,
+        "stroke": TUTO.u(FOCUS_STROKE_PT),
+        "rx": TUTO.u(FOCUS_RADIUS_PT),
+    }
+    js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return _PLAYER_HTML.replace("__TITLE__", escape(data["title"])).replace("__DATA__", js)
+
+
 # --------------------------------------------------------------------------- #
 # 4. CLI
 # --------------------------------------------------------------------------- #
@@ -6291,6 +6490,10 @@ def main():
                     help=f"couleur du rectangle de focus (défaut {FOCUS_DEFAULT_COLOR})")
     ap.add_argument("--events-map", metavar="FICHIER.json", default=None,
                     help="exporte la carte d'événements (ordre de lecture tuto, n <-> t) en JSON")
+    ap.add_argument("--player", metavar="FICHIER.html", nargs="?", const="", default=None,
+                    help="lecteur HTML autonome (layout tuto) : pages SVG + carte d'événements embarquées, "
+                         "navigation en n (0 = page de titre, n > dernier = page de fin), clavier <-/-> et "
+                         "molette, lecture au tempo (@speed BPM) ; sans valeur : <base>-player.html")
     args = ap.parse_args()
 
     if args.input == "-":
@@ -6311,7 +6514,11 @@ def main():
     mono_page = None    # n° de page à rendre seul (mono-page), ou "last"
     focus_num = 0       # numéro de focus résolu (seul compte dans le nom du fichier)
     focus_active = args.focus is not None and layout == "tuto"
-    if args.events_map is not None or args.focus is not None:
+    player_active = args.player is not None and layout == "tuto"
+    if args.player is not None and not player_active:
+        print("kkml2svg: WARNING: --player non supporté pour ce layout, rendu SVG normal",
+              file=sys.stderr)
+    if args.events_map is not None or args.focus is not None or args.player is not None:
         events = build_events_map(song, cols=args.cols, page_dans=args.page_dans)
     if args.focus is not None and not focus_active:
         print(f"kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle",
@@ -6350,6 +6557,22 @@ def main():
         data = write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
         print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s), "
               f"{len(data['controls'])} contrôle(s)) écrite dans {args.events_map}", file=sys.stderr)
+
+    if player_active:
+        player_path = args.player or (("output" if args.input == "-" else args.input.rsplit(".", 1)[0])
+                                      + "-player.html")
+        pcolor = (args.focus_color or "").strip() or FOCUS_DEFAULT_COLOR
+        if not _COLOR_RE.fullmatch(pcolor):
+            print(f"kkml2svg: WARNING: --focus-color {args.focus_color!r} n'est pas une couleur HTML "
+                  f"valide (#rgb, #rrggbb ou nom CSS), défaut {FOCUS_DEFAULT_COLOR} appliqué",
+                  file=sys.stderr)
+            pcolor = FOCUS_DEFAULT_COLOR
+        html = build_player_html(song, cols=args.cols, page_dans=args.page_dans, color=pcolor)
+        with open(player_path, "w", encoding="utf-8") as f:
+            f.write(html)
+        print(f"OK: {player_path}  ({len(html)} octets, {html.count(chr(60) + 'svg xmlns')} pages SVG embarquées, "
+              f"{len(events)} événements)", file=sys.stderr)
+        return 0
 
     svgs = render_svg(song, cols=args.cols, layout=args.layout,
                       page_dans=args.page_dans, kinsoku=args.kinsoku, focus=focus)
