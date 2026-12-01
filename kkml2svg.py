@@ -6515,8 +6515,8 @@ playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) pos = 0;
   playing = true; playBtn.textContent = "⏸"; render();
-  const startT = SEQ.length ? SEQ[Math.min(pos, SEQ.length - 1)].t : 0;   // temps du 1er événement affiché
   const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;     // note courante : rejouée au départ (reprise)
+  const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);   // grille at(t) ancrée sur la note de départ
   if (countinOn) {
     // B8 : count-in de 4 temps (LED clignotante, t=-4..-1, tous accentués) avant le départ ; depuis
     // la page de titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page
@@ -6527,10 +6527,10 @@ playBtn.onclick = function () {
     ledBlink(); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
-      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) pluckAt(cur); tick(); }
+      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
       else { ledBlink(); click(true); }
     }, 60000 / SPEED);
-  } else { metroStart(startT); if (cur) pluckAt(cur); tick(); }
+  } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
 document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀

@@ -117,7 +117,10 @@ assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" i
 assert "if (metroTimer) clearTimeout(metroTimer); metroTimer = null;" in html
 assert "metroStart(startT);" in html   # count-in (4 clics) puis métronome
 assert "const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;" in html
-assert html.count("if (cur) pluckAt(cur); tick();") == 2   # note courante rejouée au départ (avec et sans count-in)
+assert "const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);" in html   # grille ancrée sur la note de départ
+assert html.count("if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null;") == 2   # reprise : cur plucké, 1er tick à l'onset suivant
+assert "timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }" in html
+assert "pos++; render();" in html   # le rect passe à la note suivante à son onset, pas avant
                            # count-in (2 clics) puis métronome
 # count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
 # page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page
