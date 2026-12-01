@@ -6515,8 +6515,8 @@ playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) pos = 0;
   playing = true; playBtn.textContent = "⏸"; render();
-  const startT = SEQ.length ? SEQ[Math.min(pos, SEQ.length - 1)].t : 0;   // temps du 1er événement affiché
   const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;     // note courante : rejouée au départ (reprise)
+  const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);   // grille at(t) ancrée sur la note de départ
   if (countinOn) {
     // B8 : count-in de 4 temps (LED clignotante, t=-4..-1, tous accentués) avant le départ ; depuis
     // la page de titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page
