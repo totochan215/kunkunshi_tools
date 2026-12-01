@@ -516,7 +516,7 @@ SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
 META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
-                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
+                "tuto_block": "tuto_page_size", "trackCount": "track_count"}   # @trackCount = nom Portama (champ JSON trackCount), accepté (alias)   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
@@ -525,6 +525,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "origin", "source", "shaku_circled", "shaku_sharp", "speed", "font_style",
              "mega_dans",
              "page_dans", "dans_per_page", "tuto_block", "tuto_page_size", "kinsoku", "page_base",
+             "track_count", "vocal_track_count", "trackCount",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
@@ -1071,6 +1072,24 @@ def _meta_page_base(meta):
         print(f"kkml2svg: WARNING: @page_base {v!r} doit être un entier >= 1, "
               f"défaut 1 appliqué", file=sys.stderr)
         return 1
+    return n
+
+
+def _meta_pos_int(meta, key):
+    """Métadonnée entier >= 1 (ex. @track_count) ; None si absente,
+    WARNING + None si invalide."""
+    v = meta.get(key, "").strip()
+    if not v:
+        return None
+    if not re.fullmatch(r"\d+", v):
+        print(f"kkml2svg: WARNING: @{key} {v!r} doit être un entier >= 1, "
+              f"valeur ignorée (défaut appliqué)", file=sys.stderr)
+        return None
+    n = int(v)
+    if n < 1:
+        print(f"kkml2svg: WARNING: @{key} {v!r} doit être un entier >= 1, "
+              f"valeur ignorée (défaut appliqué)", file=sys.stderr)
+        return None
     return n
 
 
@@ -3838,6 +3857,7 @@ FOCUS_RADIUS_PT = 2                # coins arrondis (pt)
 FOCUS_MARGIN_RATIO = 0.15          # marge de base autour du glyphe, x fs de la note
 FOCUS_EXTEND_RATIO = 0.6           # extension zone des ornements, x fs (moitié répartie sur chaque côté : le rectangle reste centré sur la note)
 FOCUS_SNAP = 0.25                  # tolérance de résolution d'une adresse t: (temps)
+DEFAULT_LOOP_PASSES = 2            # boucle instrumentale |: :| : 2 passages en tout par défaut (arbitrage 2026-12-01)
 
 
 def _events_map_params(song, cols=None, page_dans=None):
@@ -3885,7 +3905,7 @@ def _classify_token(tok):
     if base in ("", EMPTY_TOKEN):
         if tok and tok != EMPTY_TOKEN:
             # |: :| (: :) seuls : case non vide = 1 temps, mais PAS d'événement
-            # (réservé à la phase B ; compte dans le temps seulement)
+            # (contrôles B2 dans build_control_map ; compte dans le temps seulement)
             return "marqueur", [(None, base)]
         return None, None
     if base == SUSTAIN_TOKEN:
@@ -3968,8 +3988,85 @@ def build_events_map(song, cols=None, page_dans=None):
     return events
 
 
+def _verse_counts(song):
+    """Nombre de couplets par section (clé = titre ::part/::song, None sinon) :
+    découpage canonique _split_verses des lignes ::lyrics (ligne vide OU
+    marqueur de couplet en début de ligne) ; une unité hayashi (ligne
+    entièrement entre parenthèses) ne compte pas."""
+    counts = {}
+    cur = None
+    for blk in song.blocks:
+        if blk.kind == "part":
+            cur = blk.label
+        elif blk.kind == "lyrics":
+            counts[cur] = counts.get(cur, 0) + sum(
+                1 for v in _split_verses(blk.lines) if not _is_hayashi(v[0]))
+    return counts
+
+
+def build_control_map(song, cols=None, page_dans=None):
+    """Carte des événements de CONTRÔLE (B2), ordre de lecture tuto, LINÉAIRE :
+    boucles |: :| et (: :) + fins de morceau. Pas de n (les événements restent
+    exclusivement des notes/silences — cf. build_events_map) : un moteur de
+    navigation expansionne les boucles à partir de ces marques.
+    Entrée : {kind, t, dan, case, page, section, token} (+ "passes" sur les
+    *_start) ; kind = loop_start | loop_end | vocal_loop_start |
+    vocal_loop_end | song_end.
+    passes par défaut (arbitrage 2026-12-01) : boucle instrumentale = 2
+    passages en tout, puis le reste de la chanson ; boucle vocale = nombre de
+    couplets de la section (hors hayashi), et 1 seul passage (lecture simple)
+    si aucun couplet n'est renseigné. Defaults SURCHARGEABLES par métadonnées
+    inspirées de Portama (champ JSON trackCount) : @track_count N (boucle
+    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias)."""
+    def _tj(v):
+        v = float(v)
+        return int(v) if v.is_integer() else v
+    cols, page_dans = _events_map_params(song, cols, page_dans)
+    sections = _build_sections(song, TUTO)
+    verses = _verse_counts(song)
+    loop_passes = _meta_pos_int(song.meta, "track_count") or DEFAULT_LOOP_PASSES
+    vocal_override = _meta_pos_int(song.meta, "vocal_track_count")
+    controls = []
+    t = 0.0
+    prev_sec = None
+    last_filled = None      # (dan, case, page, section) de la dernière case non vide
+    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+        if sec_title != prev_sec and last_filled is not None and last_filled[3] == prev_sec:
+            # fin de morceau implicite à la fin de chaque section ::part/::song
+            controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
+                             "case": last_filled[1], "page": last_filled[2],
+                             "section": prev_sec, "token": None})
+        prev_sec = sec_title
+        for r, row in enumerate(rows):
+            dan = dan0 + r
+            for idx, tok in enumerate(row):
+                nature, _parts = _classify_token(tok)
+                if nature is None:
+                    continue                  # case vide : ni temps ni contrôle
+                entry = {"t": _tj(t), "dan": dan, "case": idx + 1, "page": page,
+                         "section": sec_title, "token": tok}
+                rs, _base, re_, vs, ve, _koe = _strip_repeat_marks(tok)
+                if rs:
+                    controls.append({**entry, "kind": "loop_start", "passes": loop_passes})
+                if re_:
+                    controls.append({**entry, "kind": "loop_end"})
+                if vs:
+                    controls.append({**entry, "kind": "vocal_loop_start",
+                                     "passes": vocal_override or max(verses.get(sec_title, 0), 1)})
+                if ve:
+                    controls.append({**entry, "kind": "vocal_loop_end"})
+                last_filled = (dan, idx + 1, page, sec_title)
+                t += 1.0
+    if last_filled is not None:
+        controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
+                         "case": last_filled[1], "page": last_filled[2],
+                         "section": last_filled[3], "token": None})
+    return controls
+
+
 def write_events_map(path, events, song, cols=None, page_dans=None):
-    """Export JSON complet de la carte d'événements (triée par n)."""
+    """Export JSON complet de la carte d'événements (triée par n) + contrôles
+    (B2). Retourne le dict écrit."""
     cols_r, pd_r = _events_map_params(song, cols, page_dans)
     data = {
         "format": "kkml-events-map",
@@ -3980,10 +4077,12 @@ def write_events_map(path, events, song, cols=None, page_dans=None):
         "speed": speed_bpm(song),      # tempo effectif en BPM (1 temps = 1 beat)
         "count": len(events),
         "events": events,
+        "controls": build_control_map(song, cols, page_dans),
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
+    return data
 
 
 class FocusAddressError(ValueError):
@@ -6248,9 +6347,9 @@ def main():
             focus_num = ev["n"]
 
     if args.events_map is not None:
-        write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
-        print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s)) écrite dans "
-              f"{args.events_map}", file=sys.stderr)
+        data = write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
+        print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s), "
+              f"{len(data['controls'])} contrôle(s)) écrite dans {args.events_map}", file=sys.stderr)
 
     svgs = render_svg(song, cols=args.cols, layout=args.layout,
                       page_dans=args.page_dans, kinsoku=args.kinsoku, focus=focus)
