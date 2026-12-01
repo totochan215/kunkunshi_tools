@@ -198,6 +198,8 @@ FULLWIDTH_MAP = {
     # s'écrit 尺 U+5C3A (confusions fréquentes 尻/尖/尺) — alias normalisés ici.
     '尻': '尺',
     '尖': '尺',
+    # Jamais de 左 (U+5DE6) en KKML : le kandokoro kō s'écrit 工 U+5DE5 — alias normalisé ici.
+    '左': '工',
 }
 
 # Variantes de saisie de la case vide : uniquement en token ISOLÉ.
@@ -6567,17 +6569,17 @@ render();
 # 14 positions de base : corde (0=grave, 1=milieu, 2=aiguë) et demi-tons RELATIFS
 # à la corde à vide. Échelle calibrée 2026-12-01 (do3 =合= note de base) :
 #   grave  合=do3 乙=ré3 老=mi3 (下老=fa3)          -> +0, +2, +4
-#   milieu 四=fa3 上=sol3 中=la3 尻=sib3 (下尻=si3)   -> +0, +2, +4, +5
-#   aiguë  左=do4 五=ré4 六=mi4 七=fa4 八=sol4 九=la4 十=si4 -> +0, +2, +4, +5, +7, +9, +11
+#   milieu 四=fa3 上=sol3 中=la3 尺=sib3 (下尺=si3)   -> +0, +2, +4, +5
+#   aiguë  工=do4 五=ré4 六=mi4 七=fa4 八=sol4 九=la4 十=si4 -> +0, +2, +4, +5, +7, +9, +11
 # NB : le kandokoro shaku s'écrit 尺 U+5C3A (jamais U+5C3B/U+5C16,
 # normalisés en U+5C3A au parsing).
 KANDOKORO_STRING = {"合": 0, "乙": 0, "老": 0,
                     "四": 1, "上": 1, "中": 1, "尺": 1,
-                    "左": 2, "五": 2, "六": 2, "七": 2,
+                    "工": 2, "五": 2, "六": 2, "七": 2,
                     "八": 2, "九": 2, "十": 2}
 KANDOKORO_SEMITONE = {"合": 0, "乙": 2, "老": 4,
                       "四": 0, "上": 2, "中": 4, "尺": 5,
-                      "左": 0, "五": 2, "六": 4, "七": 5,
+                      "工": 0, "五": 2, "六": 4, "七": 5,
                       "八": 7, "九": 9, "十": 11}
 # Accordages : décalage (grave, milieu, aiguë) en demi-tons / note de base (合).
 # 本調子 : grave=do3, milieu=fa3, aiguë=do4 = (0, 5, 12). Autres choshi : calibration C2 en attente.
@@ -6614,7 +6616,7 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     corde) ; suffixes d'ornement ignorés."""
     if not token:
         return None
-    tok = token
+    tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")  # marqueurs de boucle collés au token
     if "/" in tok:
         sides = tok.split("/")
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
