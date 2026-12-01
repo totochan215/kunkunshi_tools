@@ -231,7 +231,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 ### Phase C — MIDI
 
-- ⬜ C1 kkml2midi.py : carte → pistes MIDI (hauteur par kandokoro via `kandokoro_midi`, silences, tempo, boucles expansionnées par le moteur B2, ornements en vélocité/notes brèves) ; **program change GM 111 (Shamisen)** par piste (décision validée 2026-12-01) ;
+- ✅ (2026-12-01) C1 kkml2midi.py : KKML → **SMF format 1, 2 pistes** — piste 0 tempo (méta 60e6/BPM de @speed, défaut 104, 1 temps = 1 beat = 1 noire) + mesure 4/4, piste 1 notes avec **program change 110 = GM 111 (Shamisen)** canal 0 (décision validée 2026-12-01) ; carte d'événements tuto (pivot n↔t) + `expand_playback` (boucles développées, moteur B2) ; hauteur par `kandokoro_midi` avec `@choshi`/`@base_note` embarqués (accordage inconnu = WARNING + 本調子) ; PPQ 480 (`--ppq`), tick = round(t·PPQ), anacrose t<0 décalée (1er onset à tick 0), durées = écart inter-onset (1 temps pour la dernière), silences ignorées (temps consommé), accords = note-on multiples au même tick, ornements (suffixes ' ⌝ ゜ u) = vélocité 112 (vs 100) ; CLI `-o` (défaut `<base>.mid`, stdin `-` → stdout), `-c`/`-p`, `--ppq`/`--program`/`--channel`/`--speed`, stderr `kkml2midi: LEVEL:` ; tests `tests/test_midi.py` (parseur SMF ; échantillon かぎやで風節 : 257 ev, 264 onsets, 251 notes) ; docs README.md + docs/kkml-format.md.
 - 🚧 C2 Calibration des hauteurs : les 5 accordages connus sont calibrés 2026-12-01 (règle « N »=corde N, 揚げ=+2, 下げ=−2 — CHOSHI_OFFSETS dans kkml2svg.py, tests test_pitch.py) ; reste : autres accordages + recoupement tables Portama (puaAudioMap, chogen) ;
 - ⬜ C3 Pilotage MIDI → n via la carte (déjà arbitré : le MIDI traduit ses temps en n, puis déclenche).
 

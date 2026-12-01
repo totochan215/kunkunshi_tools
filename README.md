@@ -78,6 +78,18 @@ optionnelles (hors stdlib) : un moteur SVG→PDF détecté automatiquement
 (`pypdf`, `pdfunite` ou `gs`) — l'embed des polices CJK est du ressort du moteur.
 Préférer rsvg-convert sur Mac.
 
+### kkml2midi.py
+
+Convertit un fichier KKML en **fichier MIDI standard (SMF, format 1)** : la carte d'événements de `kkml2svg.py` (layout `tuto`) sert de pivot — les boucles sont expansées (moteur B2) et chaque événement devient une note dont la hauteur vient de l'accordage du KKML (`@choshi`, `@base_note`/`@chogen`, calibration 2026-12-01).
+
+    python3 kkml2midi.py chanson.kkml -o chanson.mid
+    python3 kkml2midi.py chanson.kkml                  # -> chanson.mid
+    cat chanson.kkml | python3 kkml2midi.py - > chanson.mid   # stdin -> stdout
+
+Fichier produit : 2 pistes — tempo (`@speed` BPM, défaut 104, 1 temps = 1 beat = 1 noire, mesure 4/4) et notes avec **program change GM 111 (Shamisen)** canal 0. PPQ 480 ticks/noire, durées = écart entre onsets (1 temps pour la dernière note), anacrose (`/B` en tête de bloc `::tab`, t négatif) décalée pour que le 1er onset soit à tick 0, silences ignorées, accords = plusieurs note-on au même tick, ornements = vélocité 112.
+
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq N` (défaut 480), `--program N` (0-based, défaut 110 = GM 111 Shamisen), `--channel N` (défaut 0), `--speed BPM` (surcharge `@speed`).
+
 ### kkml2portama.py
 
 Conversion KKML → JSON Portama : script non écrit à ce jour.
