@@ -143,6 +143,22 @@ assert loops_tj[1]["t"] == ev_tj[-1]["t"] and (loops_tj[1]["dan"], loops_tj[1]["
 print("OK fixture Portama テンヨー節 : boucle sur tout le morceau (t=0..63, 64 temps) "
       "-> morceau rendu intégralement 2 fois (passes=2), song_end t=64")
 
+# 3c. 安波節 (échantillon du dépôt) : boucle instrumentale |:…:| t=0..7 (passes=2)
+#     puis boucle vocale (:…:) — 6 couplets 一、…六、 dans ::lyrics -> passes=6,
+#     et NON le trackCount=1 de l'export Portama (qui ne lit la boucle vocale qu'1 fois)
+with contextlib.redirect_stderr(io.StringIO()):
+    song_ah = k.parse_kkml((ROOT / "samples" / "kkml" / "安波節.kkml").read_text(encoding="utf-8"))
+    assert k._verse_counts(song_ah) == {None: 6}, k._verse_counts(song_ah)
+    c_ah = k.build_control_map(song_ah)
+assert [(c["kind"], c["t"], c.get("passes")) for c in c_ah if c["kind"] == "loop_start"] == \
+    [("loop_start", 0, 2)], c_ah
+voc = [c for c in c_ah if "vocal" in c["kind"]]
+assert [(c["kind"], c["t"], c.get("passes")) for c in voc] == \
+    [("vocal_loop_start", 9, 6), ("vocal_loop_end", 52, None)], voc
+assert c_ah[-1]["kind"] == "song_end" and c_ah[-1]["t"] == 53
+print("OK 安波節 : boucle instrumentale passes=2 (t=0..7, puis on continue), "
+      "boucle vocale passes=6 (6 couplets 一、…六、 hors hayashi) — et non trackCount=1")
+
 # --------------------------------------------------------------------------- #
 # 4. CLI : --events-map exporte aussi "controls"
 # --------------------------------------------------------------------------- #

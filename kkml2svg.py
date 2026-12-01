@@ -3971,25 +3971,17 @@ def build_events_map(song, cols=None, page_dans=None):
 
 def _verse_counts(song):
     """Nombre de couplets par section (clé = titre ::part/::song, None sinon) :
-    groupes de lignes ::lyrics séparés par des lignes vides ; une ligne
-    entièrement entre parenthèses (hayashi, _is_hayashi) n'ouvre pas de
-    couplet et ne compte pas."""
+    découpage canonique _split_verses des lignes ::lyrics (ligne vide OU
+    marqueur de couplet en début de ligne) ; une unité hayashi (ligne
+    entièrement entre parenthèses) ne compte pas."""
     counts = {}
     cur = None
     for blk in song.blocks:
         if blk.kind == "part":
             cur = blk.label
         elif blk.kind == "lyrics":
-            groups, g = [], []
-            for ln in blk.lines:
-                if ln.strip():
-                    g.append(ln)
-                elif g:
-                    groups.append(g)
-                    g = []
-            if g:
-                groups.append(g)
-            counts[cur] = counts.get(cur, 0) + sum(1 for g in groups if not _is_hayashi(g[0]))
+            counts[cur] = counts.get(cur, 0) + sum(
+                1 for v in _split_verses(blk.lines) if not _is_hayashi(v[0]))
     return counts
 
 
