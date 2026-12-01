@@ -86,9 +86,16 @@ assert k.base_note_midi({"base_note": "Bb3"}) == 70
 assert k.base_note_midi({"chogen": "7"}) == 62
 assert k.base_note_midi({"chogen": "abc"}) == 60
 assert k.base_note_midi({"base_note": "C3", "chogen": "9"}) == 60
-assert k.base_note_midi({"choshi": "\u4e00\u63da\u3052"}) == 58
-assert k.base_note_midi({"choshi": "\u4e00\u4e8c\u63da\u3052"}) == 58
 assert k.kandokoro_midi(KO, None, "\u4e8c\u63da\u3052", 60) == (72, 2)   # choshi inconnu -> offsets 本調子
+# accordages calibrés 2026-12-01 (règle : « N » = corde N, 揚げ = +2, 下げ = −2)
+assert k.base_note_midi({"choshi": "\u4e00\u63da\u3052"}) == 60   # plus de shift : offsets dans CHOSHI_OFFSETS
+assert k.kandokoro_midi(SHI, None, "\u672c\u8abf\u5b50", 60) == (65, 1)   # 本調子 : milieu fa3
+assert k.kandokoro_midi(SHI, None, "\u4e8c\u63da\u3052", 60) == (67, 1)   # 二揚げ : milieu +2 (sol3)
+assert k.kandokoro_midi(KO,  None, "\u4e09\u4e0b\u3052", 60) == (70, 2)   # 三下げ : aiguë −2 (sib3)
+assert k.kandokoro_midi(GO,  None, "\u4e00\u63da\u3052", 60) == (62, 0)   # 一揚げ : grave +2
+assert k.kandokoro_midi(GO,  None, "\u4e00\u4e8c\u63da\u3052", 60) == (62, 0)   # 一二揚げ : grave +2
+assert k.kandokoro_midi(SHI, None, "\u4e00\u4e8c\u63da\u3052", 60) == (67, 1)   # 一二揚げ : milieu +2
+assert k.kandokoro_midi(KO,  None, "\u4e8c\u63da\u3052", 60) == (72, 2)   # 二揚げ : aiguë inchangée
 
 # --- player : "notes" embarquées + pluck Karplus-Strong dans le JS ---
 with contextlib.redirect_stderr(io.StringIO()):
@@ -99,6 +106,27 @@ assert data["notes"]["1"] == [60, 0], data["notes"]
 assert data["notes"]["2"] == [74, 2]
 assert data["notes"]["3"] == [70, 1]
 assert data["notes"]["4"] is None
+# le player récupère l'accordage du KKML (défaut 本調子) et l'affiche dans le HUD
+assert data["choshi"] == "\u672c\u8abf\u5b50" and data["base"] == 60, (data["choshi"], data["base"])
+for needle in ("CHOSHI = DATA.choshi", "noteName(BASEN)", "function noteName("):
+    assert needle in html, needle
+with contextlib.redirect_stderr(io.StringIO()):
+    song_n = k.parse_kkml("@title t\n@choshi \u4e8c\u63da\u3052\n@base_note C3\n::tab\n\u56db\n::\n")
+    html_n = k.build_player_html(song_n)
+data_n = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_n, re.S).group(1))
+assert data_n["choshi"] == "\u4e8c\u63da\u3052" and data_n["base"] == 60
+assert data_n["notes"]["1"] == [67, 1], data_n["notes"]   # 二揚げ : 四 = milieu +2 = sol3 = 67
+# base_note récupérée elle aussi : @base_note A2 -> base 57, notes décalées de -3
+with contextlib.redirect_stderr(io.StringIO()):
+    song_b = k.parse_kkml("@title t\n@base_note A2\n::tab\n\u5408\n::\n")
+    html_b = k.build_player_html(song_b)
+data_b = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_b, re.S).group(1))
+assert data_b["base"] == 57 and data_b["notes"]["1"] == [57, 0], (data_b["base"], data_b["notes"])
+# idem via @chogen (55 + chogen) si pas de @base_note
+with contextlib.redirect_stderr(io.StringIO()):
+    song_c = k.parse_kkml("@title t\n@chogen 9\n::tab\n\u5408\n::\n")
+    data_c = json.loads(re.search(r"const DATA = (\{.*?\});\n", k.build_player_html(song_c), re.S).group(1))
+assert data_c["base"] == 64 and data_c["notes"]["1"] == [64, 0], (data_c["base"], data_c["notes"])
 for needle in ("NOTES = DATA.notes", "function ksBuffer(", "function pluck(",
                "createBuffer", "playbackRate", "pluckAt(SEQ[pos - 1]);"):
     assert needle in html, needle
