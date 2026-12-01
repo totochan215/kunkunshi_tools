@@ -88,12 +88,16 @@ assert data["controls"][-1]["kind"] == "song_end"
 # JS : navigation clavier/molette, position 0 = titre, page de fin, lecture au tempo
 for needle in ("ArrowRight", "ArrowLeft", "wheel", "SEQ.length + 1", "60000 / SPEED", "page de fin"):
     assert needle in html, needle
-# B9 : barre de transport ⏮ << / ◀| / ▶ / ▶| / ⏭ >> + symbole métronome ♩ avec la LED
-for needle in ('id="begin"', 'id="prev"', '◀|', '▶|', 'id="end"', "⏭", 'id="led"', 'id="metro"', "♩"):
+# B9 : barre de transport ⏮ << / |◀ / ▶ / ▶| / ⏭ >> ; ♩ reste dans le HUD (champ ♩=), retiré du coin métronome
+for needle in ('id="begin"', 'id="prev"', '|◀', '▶|', 'id="end"', "⏭", 'id="led"', 'id="metro"', "♩="):
     assert needle in html, needle
-# B8 : count-in de 2 temps (LED clignotante) avant la 1re note si pos==0, puis 1 clic/temps
-for needle in ("countin", "c >= 2", "ledBlink", "ledStart", "setInterval(ledBlink, 60000 / SPEED)"):
+assert '◀|' not in html
+assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
+# B8 : count-in de 2 temps (LED clignotante) avant la 1re note si pos==0 ; LED synchronisée
+# sur l'apparition du rectangle (blink à chaque onset dans tick(), plus d'intervalle libre)
+for needle in ("countin", "c >= 2", "ledBlink", "pos++; ledBlink(); render();"):
     assert needle in html, needle
+assert "ledStart" not in html and "ledTimer" not in html
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle

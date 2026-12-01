@@ -6383,11 +6383,11 @@ _PLAYER_HTML = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div id="metro"><span id="led"></span>♩</div>
+<div id="metro"><span id="led"></span></div>
 <div id="stage"></div>
 <div id="hud">
   <button id="begin" title="retour au début (⏮ <<)">⏮</button>
-  <button id="prev" title="one step backward (◀|)">◀|</button>
+  <button id="prev" title="one step backward (|◀)">|◀</button>
   <button id="play" title="lecture continue (▶)">▶</button>
   <button id="next" title="one step forward (▶|)">▶|</button>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
@@ -6405,7 +6405,7 @@ const led = document.getElementById("led"), playBtn = document.getElementById("p
 const speedIn = document.getElementById("speed");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
-let playing = false, timer = null, ledTimer = null, countin = null;
+let playing = false, timer = null, countin = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
@@ -6429,9 +6429,7 @@ function render() {
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
-function ledStart() { ledStop(); ledBlink(); ledTimer = setInterval(ledBlink, 60000 / SPEED); }  // 1 clic/temps
 function ledStop() {
-  if (ledTimer) clearInterval(ledTimer); ledTimer = null;
   if (countin) clearInterval(countin); countin = null;
   led.classList.remove("on");
 }
@@ -6439,7 +6437,7 @@ function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = n
 function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
-  pos++; render();
+  pos++; ledBlink(); render();   // LED rouge exactement à l'apparition du rectangle de la note
   if (pos > SEQ.length) { stopPlay(); return; }
   const k = pos - 1;
   const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
@@ -6455,18 +6453,18 @@ playBtn.onclick = function () {
     ledBlink();
     countin = setInterval(function () {
       c++;
-      if (c >= 2) { clearInterval(countin); countin = null; ledStart(); tick(); }
+      if (c >= 2) { clearInterval(countin); countin = null; tick(); }
       else ledBlink();
     }, 60000 / SPEED);
-  } else { ledStart(); tick(); }
+  } else { tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
-document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // ◀|
+document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀
 document.getElementById("next").onclick = function () { stopPlay(); go(1); };                      // ▶|
 document.getElementById("end").onclick = function () { stopPlay(); pos = SEQ.length + 1; render(); }; // ⏭ >>
 speedIn.onchange = function () {                              // B6 : vitesse à la volée
   const v = parseFloat(speedIn.value);
-  if (v > 0) { SPEED = v; if (playing) ledStart(); render(); }
+  if (v > 0) { SPEED = v; render(); }
   else speedIn.value = SPEED;
 };
 document.addEventListener("keydown", function (e) {
