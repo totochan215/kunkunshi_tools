@@ -376,6 +376,8 @@ Chaque entrée de la carte : `{n, t, dan, case, page, section, token, nature, pa
 
 **Tempo** : `@speed` en BPM, **défaut 104** si absent, exporté dans le JSON de la carte (champ `"speed"`). Les `t` sont en **temps = beats** (1 temps = 1 beat) : `secondes = t × 60 / speed`.
 
+**Événements de contrôle (B2)** : la carte reste **linéaire** — les boucles et fins de morceau sont exportées à part, dans le champ `"controls"` du JSON (pas de `n` : les événements restent exclusivement des notes/silences). Entrée : `{kind, t, dan, case, page, section, token}` (+ `passes` sur les `*_start`) ; `kind` = `loop_start` (`|:`) | `loop_end` (`:|`) | `vocal_loop_start` (`(:`) | `vocal_loop_end` (`:)`) | `song_end` (fin de morceau de chaque section `::part`/`::song`, y compris en medley). Un moteur de navigation (lecteur/MIDI/vidéo) expansionne les boucles à partir de ces marques, comme Portama (`trackCount`/`currentTrack`). **Passages par défaut** (arbitrage 2026-12-01) : boucle instrumentale `|: :|` = **2 passages en tout**, puis le reste de la chanson et arrêt ; boucle vocale `(: :)` = **nombre de couplets de la section, hors hayashi** (ligne `::lyrics` entièrement entre parenthèses), repli 2 si la section n'a pas de paroles.
+
 Options CLI (layout `tuto` uniquement pour l'instant) :
 
 - `--events-map FICHIER.json` : exporte la carte complète (triée par n) en JSON ;

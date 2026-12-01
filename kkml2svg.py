@@ -3838,6 +3838,7 @@ FOCUS_RADIUS_PT = 2                # coins arrondis (pt)
 FOCUS_MARGIN_RATIO = 0.15          # marge de base autour du glyphe, x fs de la note
 FOCUS_EXTEND_RATIO = 0.6           # extension zone des ornements, x fs (moitié répartie sur chaque côté : le rectangle reste centré sur la note)
 FOCUS_SNAP = 0.25                  # tolérance de résolution d'une adresse t: (temps)
+DEFAULT_LOOP_PASSES = 2            # boucle instrumentale |: :| : 2 passages en tout par défaut (arbitrage 2026-12-01)
 
 
 def _events_map_params(song, cols=None, page_dans=None):
@@ -3885,7 +3886,7 @@ def _classify_token(tok):
     if base in ("", EMPTY_TOKEN):
         if tok and tok != EMPTY_TOKEN:
             # |: :| (: :) seuls : case non vide = 1 temps, mais PAS d'événement
-            # (réservé à la phase B ; compte dans le temps seulement)
+            # (contrôles B2 dans build_control_map ; compte dans le temps seulement)
             return "marqueur", [(None, base)]
         return None, None
     if base == SUSTAIN_TOKEN:
@@ -3968,8 +3969,89 @@ def build_events_map(song, cols=None, page_dans=None):
     return events
 
 
+def _verse_counts(song):
+    """Nombre de couplets par section (clé = titre ::part/::song, None sinon) :
+    groupes de lignes ::lyrics séparés par des lignes vides ; une ligne
+    entièrement entre parenthèses (hayashi, _is_hayashi) n'ouvre pas de
+    couplet et ne compte pas."""
+    counts = {}
+    cur = None
+    for blk in song.blocks:
+        if blk.kind == "part":
+            cur = blk.label
+        elif blk.kind == "lyrics":
+            groups, g = [], []
+            for ln in blk.lines:
+                if ln.strip():
+                    g.append(ln)
+                elif g:
+                    groups.append(g)
+                    g = []
+            if g:
+                groups.append(g)
+            counts[cur] = counts.get(cur, 0) + sum(1 for g in groups if not _is_hayashi(g[0]))
+    return counts
+
+
+def build_control_map(song, cols=None, page_dans=None):
+    """Carte des événements de CONTRÔLE (B2), ordre de lecture tuto, LINÉAIRE :
+    boucles |: :| et (: :) + fins de morceau. Pas de n (les événements restent
+    exclusivement des notes/silences — cf. build_events_map) : un moteur de
+    navigation expansionne les boucles à partir de ces marques.
+    Entrée : {kind, t, dan, case, page, section, token} (+ "passes" sur les
+    *_start) ; kind = loop_start | loop_end | vocal_loop_start |
+    vocal_loop_end | song_end.
+    passes par défaut (arbitrage 2026-12-01) : boucle instrumentale = 2
+    passages en tout, puis le reste de la chanson ; boucle vocale = nombre de
+    couplets de la section (hors hayashi), repli DEFAULT_LOOP_PASSES si la
+    section n'a pas de paroles."""
+    def _tj(v):
+        v = float(v)
+        return int(v) if v.is_integer() else v
+    cols, page_dans = _events_map_params(song, cols, page_dans)
+    sections = _build_sections(song, TUTO)
+    verses = _verse_counts(song)
+    controls = []
+    t = 0.0
+    prev_sec = None
+    last_filled = None      # (dan, case, page, section) de la dernière case non vide
+    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+        if sec_title != prev_sec and last_filled is not None and last_filled[3] == prev_sec:
+            # fin de morceau implicite à la fin de chaque section ::part/::song
+            controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
+                             "case": last_filled[1], "page": last_filled[2],
+                             "section": prev_sec, "token": None})
+        prev_sec = sec_title
+        for r, row in enumerate(rows):
+            dan = dan0 + r
+            for idx, tok in enumerate(row):
+                nature, _parts = _classify_token(tok)
+                if nature is None:
+                    continue                  # case vide : ni temps ni contrôle
+                entry = {"t": _tj(t), "dan": dan, "case": idx + 1, "page": page,
+                         "section": sec_title, "token": tok}
+                rs, _base, re_, vs, ve, _koe = _strip_repeat_marks(tok)
+                if rs:
+                    controls.append({**entry, "kind": "loop_start", "passes": DEFAULT_LOOP_PASSES})
+                if re_:
+                    controls.append({**entry, "kind": "loop_end"})
+                if vs:
+                    controls.append({**entry, "kind": "vocal_loop_start",
+                                     "passes": verses.get(sec_title, 0) or DEFAULT_LOOP_PASSES})
+                if ve:
+                    controls.append({**entry, "kind": "vocal_loop_end"})
+                last_filled = (dan, idx + 1, page, sec_title)
+                t += 1.0
+    if last_filled is not None:
+        controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
+                         "case": last_filled[1], "page": last_filled[2],
+                         "section": last_filled[3], "token": None})
+    return controls
+
+
 def write_events_map(path, events, song, cols=None, page_dans=None):
-    """Export JSON complet de la carte d'événements (triée par n)."""
+    """Export JSON complet de la carte d'événements (triée par n) + contrôles
+    (B2). Retourne le dict écrit."""
     cols_r, pd_r = _events_map_params(song, cols, page_dans)
     data = {
         "format": "kkml-events-map",
@@ -3980,10 +4062,12 @@ def write_events_map(path, events, song, cols=None, page_dans=None):
         "speed": speed_bpm(song),      # tempo effectif en BPM (1 temps = 1 beat)
         "count": len(events),
         "events": events,
+        "controls": build_control_map(song, cols, page_dans),
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
+    return data
 
 
 class FocusAddressError(ValueError):
@@ -6248,9 +6332,9 @@ def main():
             focus_num = ev["n"]
 
     if args.events_map is not None:
-        write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
-        print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s)) écrite dans "
-              f"{args.events_map}", file=sys.stderr)
+        data = write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
+        print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s), "
+              f"{len(data['controls'])} contrôle(s)) écrite dans {args.events_map}", file=sys.stderr)
 
     svgs = render_svg(song, cols=args.cols, layout=args.layout,
                       page_dans=args.page_dans, kinsoku=args.kinsoku, focus=focus)

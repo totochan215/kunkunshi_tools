@@ -1,0 +1,137 @@
+# -*- coding: utf-8 -*-
+"""Tests B2 : événements de contrôle dans la carte (build_control_map, --events-map).
+
+La carte reste LINÉAIRE : les contrôles (boucles |: :| et (: :), fins de morceau)
+sont exportés à part, sans n (les événements = notes/silences seules, cf.
+tests/test_focus.py). Un moteur de navigation (B3/C1/D1) expansionne les
+boucles à partir de ces marques, comme Portama (trackCount/currentTrack).
+
+passes par défaut (arbitrage 2026-12-01) : boucle instrumentale |: :| = 2
+passages en tout, puis le reste de la chanson et arrêt ; boucle vocale (: :)
+= nombre de couplets de la section (hors hayashi = ligne ::lyrics entièrement
+entre parenthèses), repli 2 si la section n'a pas de paroles.
+
+Usage :
+    python3 tests/test_controls.py
+"""
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+os.chdir(ROOT)
+sys.path.insert(0, str(ROOT))
+
+import kkml2svg as k
+import portama2kkml as p2k
+
+KKML2SVG = ROOT / "kkml2svg.py"
+PORTAMA_DJ = ROOT / "tests" / "fixtures" / "portama" / "danjukari-yushi.json"
+
+GO = "合"   # 合
+
+# --------------------------------------------------------------------------- #
+# 1. Boucles attachées aux notes, marqueurs purs, boucle vocale, couplets/hayashi
+# --------------------------------------------------------------------------- #
+SRC = ("@title t\n::tab\n"
+       "|:" + GO + " " + GO + " " + GO + ":| (:中 " + GO + ":) |: :|\n"
+       "::\n"
+       "::lyrics\n"
+       "一、あいうえお\nかきくけこ\n"
+       "\n"
+       "(はやし)\n"
+       "\n"
+       "さしすせそ\n"
+       "::\n")
+with contextlib.redirect_stderr(io.StringIO()):
+    song = k.parse_kkml(SRC)
+    controls = k.build_control_map(song)
+    events = k.build_events_map(song)
+got = [(c["kind"], c["t"], c["case"], c.get("passes")) for c in controls]
+assert got == [
+    ("loop_start", 0, 1, 2),        # |:合 — boucle instrumentale, 2 passages en tout
+    ("loop_end", 2, 3, None),       # 合:|
+    ("vocal_loop_start", 3, 4, 2),  # (:中 — boucle vocale = 2 couplets (hayashi exclu)
+    ("vocal_loop_end", 4, 5, None), # 合:)
+    ("loop_start", 5, 6, 2),        # |: pur : 1 temps, contrôle, pas d'événement
+    ("loop_end", 6, 7, None),       # :| pur
+    ("song_end", 7, 7, None),       # fin de morceau (section unique, titre None)
+], got
+# les contrôles ne créent PAS d'événements : n reste réservé aux notes/silences
+assert [e["n"] for e in events] == [1, 2, 3, 4, 5], events
+assert [e["t"] for e in events] == [0, 1, 2, 3, 4], events   # marqueurs purs t=5,6 sans n
+# champs complets
+for c in controls:
+    assert set(c) - {"passes"} == {"kind", "t", "dan", "case", "page", "section", "token"}, c
+    assert c["dan"] == 1 and c["page"] == 2, c
+assert controls[0]["token"] == "|:" + GO and controls[-1]["token"] is None
+print("OK contrôles : boucles sur notes + marqueurs purs, passes=2 (instr.) / "
+      "2 couplets hors hayashi (vocal), song_end, temps consommés, pas de n")
+
+# --------------------------------------------------------------------------- #
+# 2. Medley : fin de morceau par section ::part ; cases vides hors temps
+# --------------------------------------------------------------------------- #
+SRC2 = "@title m\n::part A\n::tab\n" + GO + " " + GO + "\n::\n::part B\n::tab\n- 五\n::\n"
+with contextlib.redirect_stderr(io.StringIO()):
+    song2 = k.parse_kkml(SRC2)
+    c2 = k.build_control_map(song2)
+    e2 = k.build_events_map(song2)
+assert [(c["kind"], c["t"], c["dan"], c["case"], c["section"]) for c in c2] == [
+    ("song_end", 2, 1, 2, "A"),     # fin du morceau A (après ses 2 temps)
+    ("song_end", 3, 2, 2, "B"),     # B : case vide '-' hors temps, 五 à t=2, fin à t=3
+], c2
+assert [(e["n"], e["t"], e["section"]) for e in e2] == [(1, 0, "A"), (2, 1, "A"), (3, 2, "B")], e2
+print("OK medley : song_end par section ::part, case vide entre morceaux hors temps")
+
+# 2b. Boucle vocale sans paroles : repli à DEFAULT_LOOP_PASSES
+with contextlib.redirect_stderr(io.StringIO()):
+    c3 = k.build_control_map(k.parse_kkml("@title t\n::tab\n(:合 合:)\n::\n"))
+assert [(c["kind"], c.get("passes")) for c in c3 if "vocal" in c["kind"]] == \
+    [("vocal_loop_start", 2), ("vocal_loop_end", None)], c3
+print("OK boucle vocale sans ::lyrics : repli passes=2")
+
+# --------------------------------------------------------------------------- #
+# 3. Exemple réel Portama (だんじゅかりゆし) : portama2kkml -> KKML -> carte
+#    boucle instrumentale |:中 … 巭:| (dan 1, cases 1..8) : 2 passages en tout,
+#    puis le reste de la chanson (73 temps) et arrêt (song_end à t=73)
+# --------------------------------------------------------------------------- #
+data = json.loads(PORTAMA_DJ.read_text(encoding="utf-8"))
+with contextlib.redirect_stderr(io.StringIO()):
+    kkml_text = p2k.convert_portama_to_kkml(data)
+    song_dj = k.parse_kkml(kkml_text)
+    c_dj = k.build_control_map(song_dj)
+loops = [c for c in c_dj if c["kind"].startswith("loop")]
+assert [(c["kind"], c["t"], c["dan"], c["case"], c.get("passes")) for c in loops] == \
+    [("loop_start", 0, 1, 1, 2), ("loop_end", 7, 1, 8, None)], loops
+assert c_dj[-1]["kind"] == "song_end" and c_dj[-1]["t"] == 73, c_dj[-1]
+with contextlib.redirect_stderr(io.StringIO()):
+    ev_dj = k.build_events_map(song_dj)
+assert len(ev_dj) == 73 and ev_dj[0]["token"] == "|:中"
+assert ev_dj[7]["token"].endswith(":|") and ev_dj[7]["t"] == 7, ev_dj[7]
+print("OK fixture Portama だんじゅかりゆし : loop_start t=0 case 1 (passes=2), "
+      "loop_end t=7 case 8, song_end t=73 — 2 passages de la boucle puis le reste")
+
+# --------------------------------------------------------------------------- #
+# 4. CLI : --events-map exporte aussi "controls"
+# --------------------------------------------------------------------------- #
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td)
+    src = td / "m.kkml"
+    src.write_text(SRC, encoding="utf-8")
+    r = subprocess.run([sys.executable, str(KKML2SVG), str(src), "-l", "tuto",
+                        "--events-map", str(td / "map.json")],
+                       capture_output=True, text=True, cwd=td)
+    assert r.returncode == 0 and "contrôle(s)" in r.stderr, r.stderr
+    data = json.loads((td / "map.json").read_text(encoding="utf-8"))
+    assert data["count"] == 5 and len(data["controls"]) == 7
+    assert data["controls"][0]["kind"] == "loop_start" and data["controls"][0]["passes"] == 2
+    assert data["controls"][2]["kind"] == "vocal_loop_start" and data["controls"][2]["passes"] == 2
+    assert data["controls"][-1]["kind"] == "song_end"
+print("OK CLI --events-map : champ \"controls\" (7 contrôles, passes par défaut)")
+
+print("\nTous les tests B2 (contrôles) passent.")
