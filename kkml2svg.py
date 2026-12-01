@@ -194,12 +194,8 @@ FULLWIDTH_MAP = {
     '＝': '=',    # accord (variante pleine chasse de = ; + reste canonique)
     '（': '(',    # koe-dashi 声だし
     '）': ')',    # koe-kiri 声切り
-    # Jamais de 尻 (U+5C3B) ni de 尖 (U+5C16) en KKML : le kandokoro shaku
-    # s'écrit 尺 U+5C3A (confusions fréquentes 尻/尖/尺) — alias normalisés ici.
-    '尻': '尺',
-    '尖': '尺',
-    # Jamais de 左 (U+5DE6) en KKML : le kandokoro kō s'écrit 工 U+5DE5 — alias normalisé ici.
-    '左': '工',
+    # Jamais de 尻 (U+5C3B), 尖 (U+5C16) ni 左 (U+5DE6) en KKML : le kandokoro shaku
+    # s'écrit 尺 (U+5C3A), kō s'écrit 工 (U+5DE5) — NON reconnus, aucun alias (retiré 2026-12-01).
 }
 
 # Variantes de saisie de la case vide : uniquement en token ISOLÉ.

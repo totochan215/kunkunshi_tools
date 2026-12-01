@@ -73,10 +73,11 @@ assert k.kandokoro_midi("-/" + GO, "B") == (60, 0)   # straddle -/ : part B
 # suffixes d'ornement ignorés
 assert k.kandokoro_midi(GO5 + "^") == (74, 2)
 assert k.kandokoro_midi(GO5 + "'") == (74, 2)
-# alias de saisie : 左 -> 工 au parsing
+# plus d'alias de saisie : 左 (U+5DE6) reste tel quel et n'est pas reconnu
 with contextlib.redirect_stderr(io.StringIO()):
     ev_alias = k.build_events_map(k.parse_kkml("@title t\n::tab\n\u5de6\n::\n"))
-assert ev_alias[0]["token"] == KO, ev_alias[0]["token"]
+assert ev_alias[0]["token"] == "\u5de6", ev_alias[0]["token"]   # pas de normalisation
+assert k.kandokoro_midi("\u5de6") is None
 # base_note / chogen / shift d'accordage
 assert k.base_note_midi({}) == 60
 assert k.base_note_midi({"base_note": "A2"}) == 57

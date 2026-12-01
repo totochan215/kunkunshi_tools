@@ -119,8 +119,8 @@ print("OK correction manuelle = convertisseur à l'identique après normalisatio
 # --- 6. Variantes de saisie normalisées au parsing ---------------------------
 song = k.parse_kkml(f"::tab\n合# 合b {KOU}上 　{REST_WHITE} {SHI_SHARP} {chr(0x5C3B)} {chr(0x5C16)}♯\n::\n")
 toks = tab_lines(song)[0]
-assert toks == [f"合{SHARP}", f"合{FLAT}", f"{RO}上", REST, SHI_SHARP, SHI, f"{SHI}{SHARP}"], toks
-print("OK variantes : # -> ♯, b -> ♭, 口上 -> ロ上, ⚪︎ -> ◯, 尺♯ intact, 尻/尖 -> 尺 (jamais de 尻 ni 尖 en KKML)")
+assert toks == [f"\u5408{SHARP}", f"\u5408{FLAT}", f"{RO}\u4e0a", REST, SHI_SHARP, chr(0x5C3B), chr(0x5C16) + SHARP], toks   # 尻/尖 NON normalisés (aucun alias)
+print("OK variantes : # -> ♯, b -> ♭, 召上 -> ロ上, ⇪︎ -> ◯ ; 尻 U+5C3B / 尖 U+5C16 / 左 U+5DE6 non reconnus, aucun alias (shaku = 尺 U+5C3A, kō = 工 U+5DE5)")
 
 # --- 7. 尺♯ décomposé au rendu comme toute note altérée (2026-11-23) ------------
 # @shaku_sharp off (défaut) : le ♯ est masqué, rendu en 尺 simple
