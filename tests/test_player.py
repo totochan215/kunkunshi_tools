@@ -94,16 +94,22 @@ for needle in ('id="begin"', 'id="prev"', '|◀', '▶|', 'id="end"', "⏭", 'id
 assert '◀|' not in html
 assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
 # B8 : bouton ♩ on/off (défaut on) ; count-in de 2 temps (t=-2, t=-1) avant le départ
-# quand il est actif ; puis MÉTRONOME calé sur les temps (beats) : LED à t=0,1,2... tous
-# les 60000/SPEED ms via metroStart/metroStep — PAS sur les onsets des notes
+# quand il est actif ; puis MÉTRONOME calé sur les temps (beats), PAS sur les onsets :
+# horloge ABSOLUE commune notes/métronome (t0 = performance.now() - startT*beatMs(),
+# at(t) = t0 + t*60000/SPEED) -> LED et rectangles sur la même grille, sans décalage
+# ni dérive (plus de setTimeout cumulatif indépendant)
 for needle in ("countin", "c >= 2", "ledBlink", "metroStart", "metroStep", "metroTimer",
-               "pos++; render();", 'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
+               "pos++; render();", "function beatMs() { return 60000 / SPEED; }",
+               "function at(t) { return t0 + t * beatMs(); }",
+               "t0 = performance.now() - startT * beatMs();",
+               'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
                'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {"):
     assert needle in html, needle
 assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
-assert "metroTimer = setTimeout(metroStep, 60000 / SPEED);" in html    # métronome calé sur la grille t=0,1,2...
+assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
+assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille
 assert "if (metroTimer) clearTimeout(metroTimer); metroTimer = null;" in html
-assert "metroStart(); tick();" in html                                 # count-in (2 clics) puis métronome dès t=0
+assert "metroStart(startT); tick();" in html                           # count-in (2 clics) puis métronome
 # count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
 # page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page
 assert "if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }" in html
