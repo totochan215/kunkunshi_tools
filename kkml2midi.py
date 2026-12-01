@@ -10,7 +10,7 @@ hauteur vient de kandokoro_midi (calibration 2026-12-01 : @base_note/@chogen
 Fichier produit : SMF format 1, 2 pistes —
   piste 0 : nom, méta tempo (@speed en BPM, défaut 104 ; 1 temps = 1 beat =
             1 noire), mesure 4/4 ;
-  piste 1 : nom = titre, program change GM 111 (Shamisen, n° 110 en 0-based)
+  piste 1 : nom = titre, program change GM n°107 Shamisen (valeur 106 en 0-based ; 107 = GM n°108 Koto)
             sur le canal 0, puis les notes : silences ignorées (le temps passe
             quand même), accords = plusieurs note-on au même tick, ornements
             (suffixes ' ⌝ ゙ u...) = vélocité relevée (112 au lieu de 100).
@@ -25,7 +25,7 @@ Usage :
     cat chanson.kkml | python3 kkml2midi.py - > chanson.mid   # stdin -> stdout
 
 Options : -o/--output, -c/--cells-per-dan, -p/--dans-per-page (carte tuto),
---ppq, --program (0-based, défaut 110 = GM 111 Shamisen), --channel (défaut 0),
+--ppq, --program (0-based, défaut 106 = GM n°107 Shamisen), --channel (défaut 0),
 --speed (BPM, surcharge @speed).
 
 Messages stderr : "kkml2midi: LEVEL: message".
@@ -42,8 +42,8 @@ import kkml2svg as k
 
 TOOL = "kkml2midi"
 DEFAULT_PPQ = 480           # ticks par noire (1 temps = 1 beat = 1 noire)
-DEFAULT_PROGRAM = 110       # program change 0-based : 110 = GM 111 (Shamisen)
-GM_SHAMISEN = 111
+DEFAULT_PROGRAM = 106       # program change 0-based : 106 = GM n°107 (Shamisen) ; 107 = GM n°108 (Koto)
+GM_SHAMISEN = 107          # n° GM 1-based du Shamisen (valeur MIDI 0-based = 106)
 DEFAULT_CHANNEL = 0
 VELOCITY = 100
 VELOCITY_ORNAMENT = 112     # note ornée (suffixe ' ⌝ ゙ u...) -> vélocité relevée
@@ -196,7 +196,7 @@ def build_midi_bytes(song, ppq=DEFAULT_PPQ, program=DEFAULT_PROGRAM,
 def main():
     ap = argparse.ArgumentParser(
         description="KKML -> MIDI (SMF format 1) : carte d'événements kkml2svg "
-                    "-> piste shamisen GM 111 (Shamisen), boucles expansées")
+                    "-> piste shamisen GM n°107 (valeur 0-based 106), boucles expansées")
     ap.add_argument("input", help="fichier .kkml ou '-' pour stdin")
     ap.add_argument("-o", "--output",
                     help="fichier .mid de sortie (défaut : <base>.mid ; stdout si entrée '-')")

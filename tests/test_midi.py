@@ -4,7 +4,7 @@
 - _vlq : variable-length quantity SMF (roundtrip avec le parseur de test).
 - build_midi_bytes : header MThd (format 1, 2 pistes, division PPQ), piste 0
   (nom, méta tempo 60e6/BPM, mesure 4/4), piste 1 (nom = titre, program change
-  0xC0 110 = GM 111 Shamisen canal 0, note-on/off). Hauteur par kandokoro_midi
+  0xC0 106 = GM n°107 Shamisen canal 0, note-on/off). Hauteur par kandokoro_midi
   (@choshi/@base_note du KKML), boucles expansées (expand_playback), silences
   ignorées (le temps passe), accords = plusieurs note-on au même tick,
   ornements = vélocité 112, anacrose (t<0) décalée pour 1er onset à tick 0,
@@ -145,11 +145,11 @@ assert (0, 0x03, b"kkml2midi") in meta0
 assert (0, 0x51, (500000).to_bytes(3, "big")) in meta0
 assert (0, 0x58, bytes([4, 2, 24, 8])) in meta0      # 4/4
 assert tracks[0][-1][1:] == ("meta", 0x2F, b"")       # fin de piste
-# piste 1 : nom = titre, program change C0 110, puis notes
+# piste 1 : nom = titre, program change C0 106, puis notes
 midi1 = [(t, s, p) for t, kind, s, p in tracks[1] if kind == "midi"]
 meta1 = [(t, mt, p) for t, kind, mt, p in tracks[1] if kind == "meta"]
 assert (0, 0x03, "Test MIDI".encode()) in meta1
-assert (0, 0xC0, bytes([110])) in midi1               # GM 111 Shamisen
+assert (0, 0xC0, bytes([106])) in midi1               # GM n°107 Shamisen (0-based 106)
 ns = notes_of(tracks[1])
 # 合 t=0, 四 t=1, 工 t=2 (durée jusqu'à l'onset du silence ◯ t=3), ◯ = silence
 assert [(t, p, v) for t, p, v, _ in ns] == [(0, 60, 100), (480, 65, 100), (960, 72, 100)], ns
@@ -258,7 +258,7 @@ with tempfile.TemporaryDirectory() as td:
     fmt, ntrks, div, tracks = parse_smf((Path(td) / "o2.mid").read_bytes())
     assert div == 480
     midi1 = [(t, s, p) for t, kind, s, p in tracks[1] if kind == "midi"]
-    assert (0, 0xC0, bytes([110])) in midi1
+    assert (0, 0xC0, bytes([106])) in midi1
     # carte vide -> WARNING + fichier valide (tempo seul), exit 0
     empty = Path(td) / "vide.kkml"
     empty.write_text("@title Vide\n::tab\n::\n", encoding="utf-8")
