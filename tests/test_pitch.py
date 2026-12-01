@@ -106,6 +106,16 @@ assert data["notes"]["1"] == [60, 0], data["notes"]
 assert data["notes"]["2"] == [74, 2]
 assert data["notes"]["3"] == [70, 1]
 assert data["notes"]["4"] is None
+# le player récupère l'accordage du KKML (défaut 本調子) et l'affiche dans le HUD
+assert data["choshi"] == "\u672c\u8abf\u5b50" and data["base"] == 60, (data["choshi"], data["base"])
+for needle in ("CHOSHI = DATA.choshi", "noteName(BASEN)", "function noteName("):
+    assert needle in html, needle
+with contextlib.redirect_stderr(io.StringIO()):
+    song_n = k.parse_kkml("@title t\n@choshi \u4e8c\u63da\u3052\n@base_note C3\n::tab\n\u56db\n::\n")
+    html_n = k.build_player_html(song_n)
+data_n = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_n, re.S).group(1))
+assert data_n["choshi"] == "\u4e8c\u63da\u3052" and data_n["base"] == 60
+assert data_n["notes"]["1"] == [67, 1], data_n["notes"]   # 二揚げ : 四 = milieu +2 = sol3 = 67
 for needle in ("NOTES = DATA.notes", "function ksBuffer(", "function pluck(",
                "createBuffer", "playbackRate", "pluckAt(SEQ[pos - 1]);"):
     assert needle in html, needle

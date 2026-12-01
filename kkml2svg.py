@@ -6398,6 +6398,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
 "use strict";
 const DATA = __DATA__;
 const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects, NOTES = DATA.notes;
+const CHOSHI = DATA.choshi || "本調子", BASEN = DATA.base;   // accordage du KKML (défaut 本調子)
 const W = DATA.W, H = DATA.H;
 let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
@@ -6431,7 +6432,7 @@ function render() {
   const t = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1].t : null;
   posEl.textContent = "position " + pos + " / " + (SEQ.length + 1) +
     " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)") +
-    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED;
+    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED + " — " + CHOSHI + " " + noteName(BASEN);
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
@@ -6479,6 +6480,8 @@ function pluckAt(ev) {                                // à chaque onset dans ti
   if (AC.state === "suspended") AC.resume();
   pluck(m[0], m[1], AC.currentTime + Math.max(0, (at(ev.t) - performance.now()) / 1000));
 }
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
 function metroStart(startT) {                        // métronome calé sur les TEMPS (beats) :
@@ -6693,6 +6696,8 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "sequence": expand_playback(events, controls),
         "rects": {str(n): r for n, r in rects.items()},
         "notes": notes,
+        "choshi": choshi,
+        "base": base,
         "speed": speed_bpm(song),
         "W": W, "H": H,
         "color": color,
