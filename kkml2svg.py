@@ -6399,7 +6399,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
 <script>
 "use strict";
 const DATA = __DATA__;
-const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects;
+const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects, NOTES = DATA.notes;
 const W = DATA.W, H = DATA.H;
 let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
@@ -6447,6 +6447,40 @@ function click(accent) {                              // clic métronome — Web
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);              // décroissance ~50 ms (claves)
   o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.06);
 }
+let KS = null;                                        // buffers Karplus-Strong (un par corde)
+function ksBuffer(stringIdx) {                        // corde pincée : burst de bruit rebouclé
+  if (KS && KS[stringIdx]) return KS[stringIdx];      // dans une ligne à retard + passe-bas
+  const sr = AC.sampleRate, N = Math.floor(sr / 110); // période de base 110 Hz (La2)
+  const buf = AC.createBuffer(1, Math.floor(sr * 2), sr);
+  const d = buf.getChannelData(0), ring = new Float32Array(N);
+  for (let i = 0; i < N; i++) ring[i] = Math.random() * 2 - 1;
+  const damp = [0.9965, 0.9945, 0.9925][stringIdx] || 0.9945;  // grave un peu plus amortie
+  let idx = 0;
+  for (let i = 0; i < d.length; i++) {
+    d[i] = ring[idx];
+    ring[idx] = damp * (ring[idx] + ring[(idx + 1) % N]) / 2;
+    idx = (idx + 1) % N;
+  }
+  if (!KS) KS = [];
+  KS[stringIdx] = buf;
+  return buf;
+}
+function pluck(midi, stringIdx, when) {               // B4 : note midi sur la corde stringIdx
+  const f = 440 * Math.pow(2, (midi - 69) / 12);      // à l'instant AudioContext `when`
+  const src = AC.createBufferSource();
+  src.buffer = ksBuffer(stringIdx);
+  src.playbackRate.value = f / 110;
+  const g = AC.createGain(); g.gain.value = 0.4;
+  src.connect(g); g.connect(AC.destination);
+  src.start(when);
+}
+function pluckAt(ev) {                                // à chaque onset dans tick() : même
+  const m = NOTES[String(ev.n)];                      // horloge absolue at(t) que LED/rects
+  if (!m || !soundOn) return;
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume();
+  pluck(m[0], m[1], AC.currentTime + Math.max(0, (at(ev.t) - performance.now()) / 1000));
+}
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
 function metroStart(startT) {                        // métronome calé sur les TEMPS (beats) :
@@ -6470,6 +6504,7 @@ function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
   pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
+  pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
   if (pos > SEQ.length) { stopPlay(); return; }
   const k = pos - 1;
   const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
@@ -6525,6 +6560,82 @@ render();
 """
 
 
+
+# --------------------------------------------------------------------------- #
+# Hauteurs (B4 son, C1 MIDI) : kandokoro -> note MIDI
+# --------------------------------------------------------------------------- #
+# 14 positions de base : corde (0=grave, 1=milieu, 2=aiguë) et demi-tons déduits
+# des distances à l'utaguchi documentées dans docs/notation.md (manche sans
+# frettes, koma à 60 cm : demi-tons = 12*log2(60/(60-d)), arrondi).
+# NB : le kandokoro shaku s'écrit 尺 U+5C3A (jamais U+5C3B/U+5C16,
+# normalisés en U+5C3A au parsing).
+KANDOKORO_STRING = {"合": 0, "乙": 0, "老": 0,
+                    "四": 1, "上": 1, "中": 1, "尺": 1,
+                    "左": 2, "五": 2, "六": 2, "七": 2,
+                    "八": 2, "九": 2, "十": 2}
+KANDOKORO_SEMITONE = {"合": 0, "乙": 2, "老": 4,
+                      "四": 0, "上": 2, "中": 4, "尺": 5,
+                      "左": 0, "五": 2, "六": 4, "七": 5,
+                      "八": 7, "九": 9, "十": 10}
+# Accordages : décalage (grave, milieu, aiguë) en demi-tons / note de base (合).
+# 本調子 = 工工四 = (0, 0, 5). Autres choshi : calibration C2 en attente.
+CHOSHI_OFFSETS = {"本調子": (0, 0, 5)}
+# @base_note = 合 - 2 demi-tons pour ces accordages (docs/kkml-format.md)
+CHOSHI_BASE_SHIFT = {"一揚げ": -2, "一二揚げ": -2}
+DEFAULT_BASE_NOTE = "C3"   # = MIDI 60 (convention Yamaha : do central = C3 = 60)
+
+
+def base_note_midi(meta):
+    """Note de base (position 合) en numéro MIDI : @base_note (ex. "C3" = 60),
+    sinon @chogen (défaut 5 ; midi = 55 + chogen), plus le shift de l'accordage."""
+    bn = (meta.get("base_note") or "").strip()
+    m = re.fullmatch(r"([A-Ga-g])([#b♯♭]?)(-?\d+)", bn) if bn else None
+    if m:
+        pc = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[m.group(1).upper()]
+        if m.group(2) in ("#", "♯"):
+            pc += 1
+        elif m.group(2) in ("b", "♭"):
+            pc -= 1
+        base = 12 * (int(m.group(3)) + 2) + pc      # C3 = 60
+    else:
+        try:
+            base = 55 + int(str(meta.get("chogen", "5")).strip())
+        except ValueError:
+            base = 60
+    return base + CHOSHI_BASE_SHIFT.get(meta.get("choshi", "本調子"), 0)
+
+
+def kandokoro_midi(token, part=None, choshi="本調子", base=60):
+    """Hauteur d'un événement de la carte : (midi, corde 0/1/2), ou None (silence).
+    token = sous-token de la part (A/B après "/") ; préfixes イ = +12, 下 = +1
+    (下八 = position propre +9 sur la corde aiguë), ロ = même hauteur (autre
+    corde) ; suffixes d'ornement ignorés."""
+    if not token:
+        return None
+    tok = token
+    if "/" in tok:
+        sides = tok.split("/")
+        tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
+    if tok in ("", "-", "ー", "◯"):
+        return None
+    oct_up = half = 0
+    while tok and tok[0] in "イロ下":
+        if tok[0] == "イ":
+            oct_up += 12
+        elif tok[0] == "下":
+            half += 1
+        tok = tok[1:]
+    if not tok or tok[0] not in KANDOKORO_SEMITONE:
+        return None
+    b = tok[0]
+    string = KANDOKORO_STRING[b]
+    semi = KANDOKORO_SEMITONE[b]
+    if half and b == "八":          # 下八 : 24,3 cm, position propre (pas 八+1)
+        semi, half = 9, 0
+    offsets = CHOSHI_OFFSETS.get(choshi, CHOSHI_OFFSETS["本調子"])
+    return (base + offsets[string] + semi + half + oct_up, string)
+
+
 def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR):
     """Lecteur HTML autonome (B3, --player, layout tuto) : pages SVG + carte
     d'événements + contrôles + séquence expansée (expand_playback) embarquées
@@ -6560,6 +6671,15 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         pad = (FOCUS_MARGIN_RATIO + FOCUS_EXTEND_RATIO / 2) * nfs
         rects[e["n"]] = [round(bx - pad, 4), round(by - pad, 4),
                          round(bw + 2 * pad, 4), round(bh + 2 * pad, 4)]
+    choshi = song.meta.get("choshi", "本調子")
+    if choshi not in CHOSHI_OFFSETS:
+        print(f"kkml2svg: WARNING: @choshi {choshi!r} non calibré pour les hauteurs, "
+              "offsets 本調子 appliqués", file=sys.stderr)
+    base = base_note_midi(song.meta)
+    notes = {}
+    for e in events:
+        r = kandokoro_midi(e["token"], e.get("part"), choshi, base)
+        notes[str(e["n"])] = [r[0], r[1]] if r else None
     data = {
         "title": _title_plain(song.meta.get("title", "") or "kunkunshi"),
         "pages": svgs,
@@ -6567,6 +6687,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "controls": controls,
         "sequence": expand_playback(events, controls),
         "rects": {str(n): r for n, r in rects.items()},
+        "notes": notes,
         "speed": speed_bpm(song),
         "W": W, "H": H,
         "color": color,
