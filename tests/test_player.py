@@ -94,12 +94,12 @@ for needle in ('id="begin"', 'id="prev"', '|◀', '▶|', 'id="end"', "⏭", 'id
     assert needle in html, needle
 assert '◀|' not in html
 assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
-# B8 : bouton ♩ on/off (défaut on) ; count-in de 2 temps (t=-2, t=-1) avant le départ
+# B8 : bouton ♩ on/off (défaut on) ; count-in de 4 temps (t=-4..-1), tous accentués
 # quand il est actif ; puis MÉTRONOME calé sur les temps (beats), PAS sur les onsets :
 # horloge ABSOLUE commune notes/métronome (t0 = performance.now() - startT*beatMs(),
 # at(t) = t0 + t*60000/SPEED) -> LED et rectangles sur la même grille, sans décalage
 # ni dérive (plus de setTimeout cumulatif indépendant)
-for needle in ("countin", "c >= 2", "ledBlink", "metroStart", "metroStep", "metroTimer",
+for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metroTimer",
                "pos++; render();", "function beatMs() { return 60000 / SPEED; }",
                "function at(t) { return t0 + t * beatMs(); }",
                "t0 = performance.now() - startT * beatMs();",
@@ -109,8 +109,8 @@ for needle in ("countin", "c >= 2", "ledBlink", "metroStart", "metroStep", "metr
                'title="🔊 on/off">🔊 on</button>', '"🔊 " + (soundOn ? "on" : "off")',
                "function click(accent)", "AudioContext", "if (!soundOn) return;"):
     assert needle in html, needle
-assert "ledBlink(); click(true);" in html             # clic accentué au départ et au 1er count-in
-assert "ledBlink(); click(false);" in html            # clic normal à chaque temps et au 2e count-in
+assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
+assert html.count("ledBlink(); click(false);") == 2   # départ + chaque temps : fréquence normale (pas de temps fort)
 assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
 assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
 assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille

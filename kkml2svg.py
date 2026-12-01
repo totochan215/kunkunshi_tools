@@ -6442,7 +6442,7 @@ function click(accent) {                              // clic métronome — Web
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-  o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // temps fort plus aigu
+  o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // accent (count-in) plus aigu
   g.gain.setValueAtTime(accent ? 0.5 : 0.3, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);              // décroissance ~50 ms (claves)
   o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.06);
@@ -6453,7 +6453,7 @@ function metroStart(startT) {                        // métronome calé sur les
   if (metroTimer) clearTimeout(metroTimer);          // même horloge absolue t0/at() que les notes :
   t0 = performance.now() - startT * beatMs();         // LED à chaque temps entier, sans décalage
   metroBeat = Math.floor(startT) + 1;                 // ni dérive (pas d'intervalle cumulatif)
-  ledBlink(); click(true);                            // LED + clic au départ (accentué)
+  ledBlink(); click(false);                           // LED + clic au départ (fréquence normale)
   metroTimer = setTimeout(function metroStep() {
     ledBlink(); click(false);
     metroBeat++;
@@ -6481,17 +6481,17 @@ playBtn.onclick = function () {
   playing = true; playBtn.textContent = "⏸"; render();
   const startT = SEQ.length ? SEQ[Math.min(pos, SEQ.length - 1)].t : 0;   // temps du 1er événement affiché
   if (countinOn) {
-    // B8 : count-in de 2 temps (LED clignotante, t=-2 et t=-1) avant le départ ; depuis
+    // B8 : count-in de 4 temps (LED clignotante, t=-4..-1, tous accentués) avant le départ ; depuis
     // la page de titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page
     // courante (en reprise, pas de saut de page) ; puis métronome calé sur les temps
     // (t=0,1,2... via metroStart), pas sur les onsets des notes
     if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
-    ledBlink(); click(true);                          // 1er clic de count-in (accentué)
+    ledBlink(); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
-      if (c >= 2) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); tick(); }
-      else { ledBlink(); click(false); }              // 2e clic de count-in
+      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); tick(); }
+      else { ledBlink(); click(true); }
     }, 60000 / SPEED);
   } else { metroStart(startT); tick(); }
 };
