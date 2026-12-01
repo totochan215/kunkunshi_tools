@@ -116,6 +116,17 @@ with contextlib.redirect_stderr(io.StringIO()):
 data_n = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_n, re.S).group(1))
 assert data_n["choshi"] == "\u4e8c\u63da\u3052" and data_n["base"] == 60
 assert data_n["notes"]["1"] == [67, 1], data_n["notes"]   # 二揚げ : 四 = milieu +2 = sol3 = 67
+# base_note récupérée elle aussi : @base_note A2 -> base 57, notes décalées de -3
+with contextlib.redirect_stderr(io.StringIO()):
+    song_b = k.parse_kkml("@title t\n@base_note A2\n::tab\n\u5408\n::\n")
+    html_b = k.build_player_html(song_b)
+data_b = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_b, re.S).group(1))
+assert data_b["base"] == 57 and data_b["notes"]["1"] == [57, 0], (data_b["base"], data_b["notes"])
+# idem via @chogen (55 + chogen) si pas de @base_note
+with contextlib.redirect_stderr(io.StringIO()):
+    song_c = k.parse_kkml("@title t\n@chogen 9\n::tab\n\u5408\n::\n")
+    data_c = json.loads(re.search(r"const DATA = (\{.*?\});\n", k.build_player_html(song_c), re.S).group(1))
+assert data_c["base"] == 64 and data_c["notes"]["1"] == [64, 0], (data_c["base"], data_c["notes"])
 for needle in ("NOTES = DATA.notes", "function ksBuffer(", "function pluck(",
                "createBuffer", "playbackRate", "pluckAt(SEQ[pos - 1]);"):
     assert needle in html, needle
