@@ -6564,9 +6564,11 @@ render();
 # --------------------------------------------------------------------------- #
 # Hauteurs (B4 son, C1 MIDI) : kandokoro -> note MIDI
 # --------------------------------------------------------------------------- #
-# 14 positions de base : corde (0=grave, 1=milieu, 2=aiguë) et demi-tons déduits
-# des distances à l'utaguchi documentées dans docs/notation.md (manche sans
-# frettes, koma à 60 cm : demi-tons = 12*log2(60/(60-d)), arrondi).
+# 14 positions de base : corde (0=grave, 1=milieu, 2=aiguë) et demi-tons RELATIFS
+# à la corde à vide. Échelle calibrée 2026-12-01 (do3 =合= note de base) :
+#   grave  合=do3 乙=ré3 老=mi3 (下老=fa3)          -> +0, +2, +4
+#   milieu 四=fa3 上=sol3 中=la3 尻=sib3 (下尻=si3)   -> +0, +2, +4, +5
+#   aiguë  左=do4 五=ré4 六=mi4 七=fa4 八=sol4 九=la4 十=si4 -> +0, +2, +4, +5, +7, +9, +11
 # NB : le kandokoro shaku s'écrit 尺 U+5C3A (jamais U+5C3B/U+5C16,
 # normalisés en U+5C3A au parsing).
 KANDOKORO_STRING = {"合": 0, "乙": 0, "老": 0,
@@ -6576,10 +6578,10 @@ KANDOKORO_STRING = {"合": 0, "乙": 0, "老": 0,
 KANDOKORO_SEMITONE = {"合": 0, "乙": 2, "老": 4,
                       "四": 0, "上": 2, "中": 4, "尺": 5,
                       "左": 0, "五": 2, "六": 4, "七": 5,
-                      "八": 7, "九": 9, "十": 10}
+                      "八": 7, "九": 9, "十": 11}
 # Accordages : décalage (grave, milieu, aiguë) en demi-tons / note de base (合).
-# 本調子 = 工工四 = (0, 0, 5). Autres choshi : calibration C2 en attente.
-CHOSHI_OFFSETS = {"本調子": (0, 0, 5)}
+# 本調子 : grave=do3, milieu=fa3, aiguë=do4 = (0, 5, 12). Autres choshi : calibration C2 en attente.
+CHOSHI_OFFSETS = {"本調子": (0, 5, 12)}
 # @base_note = 合 - 2 demi-tons pour ces accordages (docs/kkml-format.md)
 CHOSHI_BASE_SHIFT = {"一揚げ": -2, "一二揚げ": -2}
 DEFAULT_BASE_NOTE = "C3"   # = MIDI 60 (convention Yamaha : do central = C3 = 60)
