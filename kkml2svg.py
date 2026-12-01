@@ -6376,22 +6376,24 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
-  #hud button { font: inherit; }
+  #hud button { font: inherit; font-size: 16px; min-width: 2.4em; }  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
   #pos { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<div id="metro"><span id="led"></span>♩</div>
+<div id="metro"><span id="led"></span></div>
 <div id="stage"></div>
 <div id="hud">
   <button id="begin" title="retour au début (⏮ <<)">⏮</button>
-  <button id="prev" title="one step backward (◀|)">◀|</button>
+  <button id="prev" title="one step backward (|◀)">|◀</button>
   <button id="play" title="lecture continue (▶)">▶</button>
   <button id="next" title="one step forward (▶|)">▶|</button>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
+  <button id="countinBtn" title="♩ on/off">♩ on</button>
+  <button id="soundBtn" title="🔊 on/off">🔊 on</button>
   <span id="pos"></span>
 </div>
 <script>
@@ -6403,16 +6405,22 @@ let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (inpu
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
 const led = document.getElementById("led"), playBtn = document.getElementById("play");
 const speedIn = document.getElementById("speed");
+const countinBtn = document.getElementById("countinBtn");
+const soundBtn = document.getElementById("soundBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
-let playing = false, timer = null, ledTimer = null, countin = null;
+let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
+let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
+let soundOn = true;     // B8 : son du métronome on par défaut (bouton "🔊 on/off" du HUD)
+let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
+let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
   return EV[SEQ[p - 1].n - 1].page - 1;       // bascule de page automatique
 }
 function render() {
-  const pg = pageIdx(pos);
+  const pg = forcePage !== null ? forcePage : pageIdx(pos);
   let ovl = "";
   if (pos >= 1 && pos <= SEQ.length) {
     const r = R[String(SEQ[pos - 1].n)];
@@ -6429,45 +6437,80 @@ function render() {
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
-function ledStart() { ledStop(); ledBlink(); ledTimer = setInterval(ledBlink, 60000 / SPEED); }  // 1 clic/temps
+function click(accent) {                              // clic métronome — Web Audio, SANS fichier son
+  if (!soundOn) return;
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume();
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // accent (count-in) plus aigu
+  g.gain.setValueAtTime(accent ? 0.5 : 0.3, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);              // décroissance ~50 ms (claves)
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.06);
+}
+function beatMs() { return 60000 / SPEED; }
+function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
+function metroStart(startT) {                        // métronome calé sur les TEMPS (beats) :
+  if (metroTimer) clearTimeout(metroTimer);          // même horloge absolue t0/at() que les notes :
+  t0 = performance.now() - startT * beatMs();         // LED à chaque temps entier, sans décalage
+  metroBeat = Math.floor(startT) + 1;                 // ni dérive (pas d'intervalle cumulatif)
+  ledBlink(); click(false);                           // LED + clic au départ (fréquence normale)
+  metroTimer = setTimeout(function metroStep() {
+    ledBlink(); click(false);
+    metroBeat++;
+    metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
+  }, Math.max(0, at(metroBeat) - performance.now()));
+}
 function ledStop() {
-  if (ledTimer) clearInterval(ledTimer); ledTimer = null;
   if (countin) clearInterval(countin); countin = null;
+  if (metroTimer) clearTimeout(metroTimer); metroTimer = null;
   led.classList.remove("on");
 }
-function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; ledStop(); playBtn.textContent = "▶"; }
+function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶"; }
 function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
-  pos++; render();
+  pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
   if (pos > SEQ.length) { stopPlay(); return; }
   const k = pos - 1;
-  const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
-  timer = setTimeout(tick, Math.max(60, (tNext - tCur) * 60000 / SPEED));
+  const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
+  timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome
 }
 playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) pos = 0;
   playing = true; playBtn.textContent = "⏸"; render();
-  if (pos === 0) {
-    // B8 : count-in de 2 temps (LED clignotante) avant la 1re note ; pas de count-in en reprise
+  const startT = SEQ.length ? SEQ[Math.min(pos, SEQ.length - 1)].t : 0;   // temps du 1er événement affiché
+  if (countinOn) {
+    // B8 : count-in de 4 temps (LED clignotante, t=-4..-1, tous accentués) avant le départ ; depuis
+    // la page de titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page
+    // courante (en reprise, pas de saut de page) ; puis métronome calé sur les temps
+    // (t=0,1,2... via metroStart), pas sur les onsets des notes
+    if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
-    ledBlink();
+    ledBlink(); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
-      if (c >= 2) { clearInterval(countin); countin = null; ledStart(); tick(); }
-      else ledBlink();
+      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); tick(); }
+      else { ledBlink(); click(true); }
     }, 60000 / SPEED);
-  } else { ledStart(); tick(); }
+  } else { metroStart(startT); tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
-document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // ◀|
+document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀
 document.getElementById("next").onclick = function () { stopPlay(); go(1); };                      // ▶|
 document.getElementById("end").onclick = function () { stopPlay(); pos = SEQ.length + 1; render(); }; // ⏭ >>
 speedIn.onchange = function () {                              // B6 : vitesse à la volée
   const v = parseFloat(speedIn.value);
-  if (v > 0) { SPEED = v; if (playing) ledStart(); render(); }
+  if (v > 0) { SPEED = v; render(); }
   else speedIn.value = SPEED;
+};
+countinBtn.onclick = function () {                            // B8 : count-in on/off (défaut on)
+  countinOn = !countinOn;
+  countinBtn.textContent = "♩ " + (countinOn ? "on" : "off");
+};
+soundBtn.onclick = function () {                              // B8 : son du métronome on/off (défaut on)
+  soundOn = !soundOn;
+  soundBtn.textContent = "🔊 " + (soundOn ? "on" : "off");
 };
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
@@ -6540,7 +6583,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
 def main():
     ap = argparse.ArgumentParser(description="KKML -> 工工四 SVG converter")
     ap.add_argument("input", help="fichier .kkml ou '-' pour stdin")
-    ap.add_argument("-o", "--output", help="fichier SVG de sortie")
+    ap.add_argument("-o", "--output", help="fichier de sortie (SVG ; HTML avec --player)")
     ap.add_argument("-c", "--cells-per-dan", dest="cols", type=int,
                     help="cellules par dan : lignes par colonne (vertical) ou colonnes par rangée (horizontal)")
     ap.add_argument("-l", "--layout", choices=["vertical", "horizontal", "nomura", "chindami", "tuto", "mega"],
@@ -6559,10 +6602,11 @@ def main():
                     help=f"couleur du rectangle de focus (défaut {FOCUS_DEFAULT_COLOR})")
     ap.add_argument("--events-map", metavar="FICHIER.json", default=None,
                     help="exporte la carte d'événements (ordre de lecture tuto, n <-> t) en JSON")
-    ap.add_argument("--player", metavar="FICHIER.html", nargs="?", const="", default=None,
+    ap.add_argument("--player", action="store_true",
                     help="lecteur HTML autonome (layout tuto) : pages SVG + carte d'événements embarquées, "
                          "navigation en n (0 = page de titre, n > dernier = page de fin), clavier <-/-> et "
-                         "molette, lecture au tempo (@speed BPM) ; sans valeur : <base>-player.html")
+                         "molette, lecture au tempo (@speed BPM). UN seul fichier en sortie (player, pas "
+                         "de SVG) : nom = -o si présent, sinon <base>-player.html déduit de l'entrée")
     args = ap.parse_args()
 
     if args.input == "-":
@@ -6583,11 +6627,11 @@ def main():
     mono_page = None    # n° de page à rendre seul (mono-page), ou "last"
     focus_num = 0       # numéro de focus résolu (seul compte dans le nom du fichier)
     focus_active = args.focus is not None and layout == "tuto"
-    player_active = args.player is not None and layout == "tuto"
-    if args.player is not None and not player_active:
+    player_active = args.player and layout == "tuto"
+    if args.player and not player_active:
         print("kkml2svg: WARNING: --player non supporté pour ce layout, rendu SVG normal",
               file=sys.stderr)
-    if args.events_map is not None or args.focus is not None or args.player is not None:
+    if args.events_map is not None or args.focus is not None or args.player:
         events = build_events_map(song, cols=args.cols, page_dans=args.page_dans)
     if args.focus is not None and not focus_active:
         print(f"kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle",
@@ -6628,7 +6672,9 @@ def main():
               f"{len(data['controls'])} contrôle(s)) écrite dans {args.events_map}", file=sys.stderr)
 
     if player_active:
-        player_path = args.player or (("output" if args.input == "-" else args.input.rsplit(".", 1)[0])
+        # UN seul fichier en sortie : le player (pas de SVG). Nom = -o si présent,
+        # sinon <base>-player.html déduit du fichier d'entrée
+        player_path = args.output or (("output" if args.input == "-" else args.input.rsplit(".", 1)[0])
                                       + "-player.html")
         pcolor = (args.focus_color or "").strip() or FOCUS_DEFAULT_COLOR
         if not _COLOR_RE.fullmatch(pcolor):

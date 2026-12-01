@@ -5,7 +5,7 @@
   boucle [t_start, t_end] de passes p jouée p fois EN TOUT, puis on continue ;
   t = onset absolu en beats dans la lecture expansée. Export JSON --events-map
   (champ "sequence").
-- build_player_html / --player [FICHIER.html] (layout tuto) : HTML autonome
+- build_player_html / --player (flag, layout tuto) : HTML autonome
   embarquant pages SVG + carte + contrôles + séquence + rectangles de focus ;
   position 0 = page de titre, n > dernier = page de fin ; clavier <-/->, molette,
   lecture au tempo (@speed BPM, t en beats). Layout non tuto = WARNING + rendu
@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,12 +89,50 @@ assert data["controls"][-1]["kind"] == "song_end"
 # JS : navigation clavier/molette, position 0 = titre, page de fin, lecture au tempo
 for needle in ("ArrowRight", "ArrowLeft", "wheel", "SEQ.length + 1", "60000 / SPEED", "page de fin"):
     assert needle in html, needle
-# B9 : barre de transport ⏮ << / ◀| / ▶ / ▶| / ⏭ >> + symbole métronome ♩ avec la LED
-for needle in ('id="begin"', 'id="prev"', '◀|', '▶|', 'id="end"', "⏭", 'id="led"', 'id="metro"', "♩"):
+# B9 : barre de transport ⏮ << / |◀ / ▶ / ▶| / ⏭ >> ; ♩ reste dans le HUD (champ ♩=), retiré du coin métronome
+for needle in ('id="begin"', 'id="prev"', '|◀', '▶|', 'id="end"', "⏭", 'id="led"', 'id="metro"', "♩="):
     assert needle in html, needle
-# B8 : count-in de 2 temps (LED clignotante) avant la 1re note si pos==0, puis 1 clic/temps
-for needle in ("countin", "c >= 2", "ledBlink", "ledStart", "setInterval(ledBlink, 60000 / SPEED)"):
+assert '◀|' not in html
+assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
+# B8 : bouton ♩ on/off (défaut on) ; count-in de 4 temps (t=-4..-1), tous accentués
+# quand il est actif ; puis MÉTRONOME calé sur les temps (beats), PAS sur les onsets :
+# horloge ABSOLUE commune notes/métronome (t0 = performance.now() - startT*beatMs(),
+# at(t) = t0 + t*60000/SPEED) -> LED et rectangles sur la même grille, sans décalage
+# ni dérive (plus de setTimeout cumulatif indépendant)
+for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metroTimer",
+               "pos++; render();", "function beatMs() { return 60000 / SPEED; }",
+               "function at(t) { return t0 + t * beatMs(); }",
+               "t0 = performance.now() - startT * beatMs();",
+               'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
+               'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {",
+               'id="soundBtn"', "let soundOn = true;", "soundBtn.onclick",
+               'title="🔊 on/off">🔊 on</button>', '"🔊 " + (soundOn ? "on" : "off")',
+               "function click(accent)", "AudioContext", "if (!soundOn) return;"):
     assert needle in html, needle
+assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
+assert html.count("ledBlink(); click(false);") == 2   # départ + chaque temps : fréquence normale (pas de temps fort)
+assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
+assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
+assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille
+assert "if (metroTimer) clearTimeout(metroTimer); metroTimer = null;" in html
+assert "metroStart(startT); tick();" in html                           # count-in (2 clics) puis métronome
+# count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
+# page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page
+assert "if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }" in html
+assert "const pg = forcePage !== null ? forcePage : pageIdx(pos);" in html
+assert "ledStart" not in html and "ledTimer" not in html
+# régression : le <script> embarqué doit rester syntaxiquement valide (bug Edge "}() {")
+assert "function ledStop() {" in html and "}() {" not in html
+_node = shutil.which("node")
+if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
+    mjs = re.search(r"<script>\n(.*)\n</script>", html, re.S)
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+        tf.write(mjs.group(1))
+        jsf = tf.name
+    r = subprocess.run([_node, "--check", jsf], capture_output=True, text=True)
+    os.unlink(jsf)
+    assert r.returncode == 0, r.stderr
+assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle
@@ -142,7 +181,8 @@ assert dataL["sequence"][0] == {"n": 1, "t": -0.5}
 print("OK player : straddle de tête /B (t=-0,5) — rect bord gauche identique au focus, séquence avec anacrose")
 
 # --------------------------------------------------------------------------- #
-# 3. CLI : --player (défaut <base>-player.html, -o non requis), non-tuto = WARNING
+# 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si
+#    présent, sinon <base>-player.html déduit de l'entrée ; non-tuto = WARNING + SVG
 # --------------------------------------------------------------------------- #
 def run_cli(args, cwd):
     return subprocess.run([sys.executable, str(KKML2SVG)] + args,
@@ -152,22 +192,35 @@ with tempfile.TemporaryDirectory() as td:
     td = Path(td)
     src = td / "morceau.kkml"
     src.write_text(SRC, encoding="utf-8")
+    # --player sans valeur (après l'entrée) : <base>-player.html, AUCUN SVG écrit
     r = run_cli([str(src), "-l", "tuto", "--player"], td)
     assert r.returncode == 0 and "OK:" in r.stderr, r.stderr
     out = td / "morceau-player.html"
     assert out.exists() and "const DATA =" in out.read_text(encoding="utf-8")
+    assert not list(td.glob("morceau*.svg")), list(td.glob("morceau*.svg"))
+    # --player AVANT l'entrée : le fichier d'entrée n'est pas avalé comme valeur de --player
+    # (le nom est déduit du chemin d'entrée -> player écrit à côté de l'entrée, pas dans le cwd)
+    (td / "morceau-player.html").unlink()
+    td2 = td / "avant"; td2.mkdir()
+    r = run_cli(["--player", str(src), "-l", "tuto"], td2)
+    assert r.returncode == 0 and "OK:" in r.stderr, r.stderr
+    assert (td / "morceau-player.html").exists() and not list(td2.glob("*"))
+    assert "const DATA =" not in src.read_text(encoding="utf-8")   # entrée non écrasée
+    # -o présent = nom exact du player, toujours pas de SVG
+    td3 = td / "avec-o"; td3.mkdir()
+    r = run_cli([str(src), "-l", "tuto", "--player", "-o", str(td3 / "lecteur.html")], td3)
+    assert r.returncode == 0 and (td3 / "lecteur.html").exists(), r.stderr
+    assert not list(td3.glob("*.svg")) and not (td3 / "morceau-player.html").exists()
     # --events-map exporte aussi la séquence expansée
     r = run_cli([str(src), "-l", "tuto", "--events-map", str(td / "map.json")], td)
     data = json.loads((td / "map.json").read_text(encoding="utf-8"))
     assert len(data["sequence"]) == 10 and data["sequence"][2] == {"n": 3, "t": 1.5}
-    # nom explicite
-    r = run_cli([str(src), "-l", "tuto", "--player", str(td / "lecteur.html")], td)
-    assert r.returncode == 0 and (td / "lecteur.html").exists()
-    # layout non tuto : WARNING + rendu SVG normal, exit 0, pas de HTML
-    r = run_cli([str(src), "-l", "vertical", "--player", str(td / "p.html"), "-o", str(td / "v.svg")], td)
+    # layout non tuto : WARNING + rendu SVG normal (-o), exit 0, pas de HTML
+    td4 = td / "vert"; td4.mkdir()
+    r = run_cli([str(src), "-l", "vertical", "--player", "-o", str(td4 / "v.svg")], td4)
     assert r.returncode == 0 and "kkml2svg: WARNING: --player non supporté pour ce layout" in r.stderr
-    assert (td / "v.svg").exists() and not (td / "p.html").exists()
-print("OK CLI : --player (défaut <base>-player.html / nom explicite), --events-map "
+    assert (td4 / "v.svg").exists() and not list(td4.glob("*.html"))
+print("OK CLI : --player flag (-o = nom exact, sinon <base>-player.html ; player XOR SVG), "
       '+ champ "sequence", non-tuto = WARNING + SVG normal + exit 0')
 
 print("\nTous les tests B3 (player) passent.")
