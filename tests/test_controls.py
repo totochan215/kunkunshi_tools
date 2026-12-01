@@ -97,6 +97,31 @@ assert [(c["kind"], c.get("passes")) for c in c3 if "vocal" in c["kind"]] == \
     [("vocal_loop_start", 1), ("vocal_loop_end", None)], c3
 print("OK boucle vocale sans couplet renseigné : passes=1 (lecture simple)")
 
+# 2d. Surcharge des passes par métadonnées inspirées de Portama (champ JSON trackCount)
+with contextlib.redirect_stderr(io.StringIO()):
+    s5 = k.parse_kkml("@track_count 3\n@vocal_track_count 4\n::tab\n|:合 合:| (:合 合:)\n::\n"
+                      "::lyrics\n一、あ\n\n二、い\n::\n")
+    assert s5.meta["track_count"] == "3" and s5.meta["vocal_track_count"] == "4"
+    c5 = k.build_control_map(s5)
+assert [(c["kind"], c.get("passes")) for c in c5 if c["kind"].endswith("start")] == \
+    [("loop_start", 3), ("vocal_loop_start", 4)], c5   # @vocal_track_count prime sur les 2 couplets
+# alias Portama @trackCount (rectifié en @track_count au parsing)
+with contextlib.redirect_stderr(io.StringIO()):
+    s6 = k.parse_kkml("@trackCount 5\n::tab\n|:合 合:|\n::\n")
+    assert s6.meta["track_count"] == "5"
+    c6 = k.build_control_map(s6)
+assert [c["passes"] for c in c6 if c["kind"] == "loop_start"] == [5], c6
+# invalides -> WARNING + défaut (2 / 1 sans paroles)
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    c7 = k.build_control_map(k.parse_kkml("@track_count 0\n@vocal_track_count abc\n::tab\n|:合 (:合 合:) 合:|\n::\n"))
+assert [(c["kind"], c.get("passes")) for c in c7 if c["kind"].endswith("start")] == \
+    [("loop_start", 2), ("vocal_loop_start", 1)], c7
+assert err.getvalue().count("kkml2svg: WARNING:") == 2, err.getvalue()
+assert "@track_count" in err.getvalue() and "@vocal_track_count" in err.getvalue(), err.getvalue()
+print("OK surcharge des passes : @track_count / @vocal_track_count (alias @trackCount), "
+      "invalides = WARNING + défaut")
+
 # 2c. Accordage exotique (ex. @choshi ichiniage, vu sur てぃんさぐぬ花) : simple
 #     métadonnée, AUCUN effet sur la carte de contrôle (fixture non conservée)
 with contextlib.redirect_stderr(io.StringIO()):

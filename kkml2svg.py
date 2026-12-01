@@ -516,7 +516,7 @@ SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
 META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
-                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
+                "tuto_block": "tuto_page_size", "trackCount": "track_count"}   # @trackCount = nom Portama (champ JSON trackCount), accepté (alias)   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
@@ -525,6 +525,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "origin", "source", "shaku_circled", "shaku_sharp", "speed", "font_style",
              "mega_dans",
              "page_dans", "dans_per_page", "tuto_block", "tuto_page_size", "kinsoku", "page_base",
+             "track_count", "vocal_track_count", "trackCount",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
@@ -1071,6 +1072,24 @@ def _meta_page_base(meta):
         print(f"kkml2svg: WARNING: @page_base {v!r} doit être un entier >= 1, "
               f"défaut 1 appliqué", file=sys.stderr)
         return 1
+    return n
+
+
+def _meta_pos_int(meta, key):
+    """Métadonnée entier >= 1 (ex. @track_count) ; None si absente,
+    WARNING + None si invalide."""
+    v = meta.get(key, "").strip()
+    if not v:
+        return None
+    if not re.fullmatch(r"\d+", v):
+        print(f"kkml2svg: WARNING: @{key} {v!r} doit être un entier >= 1, "
+              f"valeur ignorée (défaut appliqué)", file=sys.stderr)
+        return None
+    n = int(v)
+    if n < 1:
+        print(f"kkml2svg: WARNING: @{key} {v!r} doit être un entier >= 1, "
+              f"valeur ignorée (défaut appliqué)", file=sys.stderr)
+        return None
     return n
 
 
@@ -3996,13 +4015,17 @@ def build_control_map(song, cols=None, page_dans=None):
     passes par défaut (arbitrage 2026-12-01) : boucle instrumentale = 2
     passages en tout, puis le reste de la chanson ; boucle vocale = nombre de
     couplets de la section (hors hayashi), et 1 seul passage (lecture simple)
-    si aucun couplet n'est renseigné."""
+    si aucun couplet n'est renseigné. Defaults SURCHARGEABLES par métadonnées
+    inspirées de Portama (champ JSON trackCount) : @track_count N (boucle
+    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias)."""
     def _tj(v):
         v = float(v)
         return int(v) if v.is_integer() else v
     cols, page_dans = _events_map_params(song, cols, page_dans)
     sections = _build_sections(song, TUTO)
     verses = _verse_counts(song)
+    loop_passes = _meta_pos_int(song.meta, "track_count") or DEFAULT_LOOP_PASSES
+    vocal_override = _meta_pos_int(song.meta, "vocal_track_count")
     controls = []
     t = 0.0
     prev_sec = None
@@ -4024,12 +4047,12 @@ def build_control_map(song, cols=None, page_dans=None):
                          "section": sec_title, "token": tok}
                 rs, _base, re_, vs, ve, _koe = _strip_repeat_marks(tok)
                 if rs:
-                    controls.append({**entry, "kind": "loop_start", "passes": DEFAULT_LOOP_PASSES})
+                    controls.append({**entry, "kind": "loop_start", "passes": loop_passes})
                 if re_:
                     controls.append({**entry, "kind": "loop_end"})
                 if vs:
                     controls.append({**entry, "kind": "vocal_loop_start",
-                                     "passes": max(verses.get(sec_title, 0), 1)})
+                                     "passes": vocal_override or max(verses.get(sec_title, 0), 1)})
                 if ve:
                     controls.append({**entry, "kind": "vocal_loop_end"})
                 last_filled = (dan, idx + 1, page, sec_title)
