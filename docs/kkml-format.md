@@ -382,7 +382,8 @@ Chaque entrée de la carte : `{n, t, dan, case, page, section, token, nature, pa
 
 Options CLI (layout `tuto` uniquement pour l'instant) :
 
-- `--events-map FICHIER.json` : exporte la carte complète (triée par n) en JSON ;
+- `--events-map FICHIER.json` : exporte la carte complète (triée par n) en JSON, + `controls` (B2) et `sequence` (lecture expansée, boucles déroulées) ;
+- `--player [FICHIER.html]` : lecteur HTML **autonome** (layout `tuto`) — pages SVG + carte + contrôles + séquence expansée embarquées dans un seul fichier HTML (sans valeur : `<base>-player.html`). Navigation en **n** : position 0 = page de titre, `n` = événement de la carte (rectangle de focus sur la note), n > dernier événement = page de fin (dernière page) ; bascule de page automatique ; clavier `←`/`→` et molette ; lecture au tempo (bouton ▶ : `secondes = t × 60 / @speed`, défaut 104 BPM). Sur un layout non `tuto` : `kkml2svg: WARNING: --player non supporté pour ce layout, rendu SVG normal` + rendu normal, exit 0 ;
 - `-F ADRESSE` / `--focus ADRESSE` : rend, avec un rectangle autour de la note, la page contenant l'événement adressé — **toujours en mono-page** (un seul fichier SVG, jamais de suffixe `-N`, pas de multi-page en cas de focus) :
   - `--focus 0` : page de titre seule (page 1), sans rectangle ;
   - `--focus 23` ou `--focus n:23` : événement n=23 (`n:` est le préfixe par défaut, pas d'ambiguïté — seul `t:` porte un préfixe) ;
