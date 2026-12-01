@@ -6409,7 +6409,7 @@ speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
 let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
-let playing = false, timer = null, countin = null;
+let playing = false, timer = null, countin = null, metroTimer = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
@@ -6433,15 +6433,24 @@ function render() {
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
+function metroStart() {                              // métronome calé sur les TEMPS (beats) :
+  if (metroTimer) clearTimeout(metroTimer);          // blink à t=0,1,2... tous les 60000/SPEED ms,
+  ledBlink();                                        // indépendant des onsets des notes (grille)
+  metroTimer = setTimeout(function metroStep() {
+    ledBlink();
+    metroTimer = setTimeout(metroStep, 60000 / SPEED);
+  }, 60000 / SPEED);
+}
 function ledStop() {
   if (countin) clearInterval(countin); countin = null;
+  if (metroTimer) clearTimeout(metroTimer); metroTimer = null;
   led.classList.remove("on");
 }
 function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶"; }
 function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
-  pos++; ledBlink(); render();   // LED rouge exactement à l'apparition du rectangle de la note
+  pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
   if (pos > SEQ.length) { stopPlay(); return; }
   const k = pos - 1;
   const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
@@ -6452,18 +6461,19 @@ playBtn.onclick = function () {
   if (pos >= SEQ.length + 1) pos = 0;
   playing = true; playBtn.textContent = "⏸"; render();
   if (countinOn) {
-    // B8 : count-in de 2 temps (LED clignotante) avant le départ ; depuis la page de
-    // titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page courante
-    // (en reprise, pas de saut de page)
+    // B8 : count-in de 2 temps (LED clignotante, t=-2 et t=-1) avant le départ ; depuis
+    // la page de titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page
+    // courante (en reprise, pas de saut de page) ; puis métronome calé sur les temps
+    // (t=0,1,2... via metroStart), pas sur les onsets des notes
     if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
     ledBlink();
     countin = setInterval(function () {
       c++;
-      if (c >= 2) { clearInterval(countin); countin = null; forcePage = null; tick(); }
+      if (c >= 2) { clearInterval(countin); countin = null; forcePage = null; metroStart(); tick(); }
       else ledBlink();
     }, 60000 / SPEED);
-  } else { tick(); }
+  } else { metroStart(); tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
 document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀
