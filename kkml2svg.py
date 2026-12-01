@@ -6527,10 +6527,10 @@ playBtn.onclick = function () {
     ledBlink(); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
-      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) pluckAt(cur); tick(); }
+      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
       else { ledBlink(); click(true); }
     }, 60000 / SPEED);
-  } else { metroStart(startT); if (cur) pluckAt(cur); tick(); }
+  } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
 document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀
