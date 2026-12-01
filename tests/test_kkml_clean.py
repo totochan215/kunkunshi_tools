@@ -105,17 +105,17 @@ song = _k.parse_kkml(t14)
 assert song.layout == "tuto"
 svgs = _k.render_svg(song)
 assert all('width="1280"' in s and 'height="720"' in s for s in svgs), 'canvas non WxH'
-assert len(svgs) == 2, len(svgs)  # 1 titre + 1 tab (lyrics NON rendus en tuto)
+assert len(svgs) == 3, len(svgs)  # 1 titre + 1 tab + page de fin (lyrics NON rendus en tuto)
 assert all('>test<' not in s for s in svgs)
 svgs2 = _k.render_svg(_k.parse_kkml(t14.replace('合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合', '合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合 合')))
-assert len(svgs2) == 3, len(svgs2)  # 1 titre + 2 pages tab (60/8 = 8 dans > 7)
-print("OK layout tuto : pages 1280x720, 8 cases/dan, 7 dans/page")
+assert len(svgs2) == 4, len(svgs2)  # 1 titre + 2 pages tab (60/8 = 8 dans > 7) + page de fin
+print("OK layout tuto : pages 1280x720, 8 cases/dan, 7 dans/page, + page de fin")
 
 # 15. layout tuto + titre avec ruby (mono/group/jukugo) : pas de KeyError
 t15 = "@title 安《あ》｛安里屋｝《あさとや》｛安《あ》里《さ》｝\n@layout tuto\n::tab\n合\n::\n"
 svgs15 = _k.render_svg(_k.parse_kkml(t15))
 assert all('width="1280"' in s and 'height="720"' in s for s in svgs15)
-assert len(svgs15) == 2
+assert len(svgs15) == 3   # 1 titre + 1 tab + page de fin
 print("OK tuto + titre ruby (mono/group/jukugo), pages 1280x720")
 
 CW = (1280 - 32) / (8 + 0.25)  # cell_w tuto, marge droite renforcée mr = 16 + CW/4
