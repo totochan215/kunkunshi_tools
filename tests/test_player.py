@@ -115,7 +115,10 @@ assert "pos++; ledBlink()" not in html                                # LED sur 
 assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
 assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille
 assert "if (metroTimer) clearTimeout(metroTimer); metroTimer = null;" in html
-assert "metroStart(startT); tick();" in html                           # count-in (2 clics) puis métronome
+assert "metroStart(startT);" in html   # count-in (4 clics) puis métronome
+assert "const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;" in html
+assert html.count("if (cur) pluckAt(cur); tick();") == 2   # note courante rejouée au départ (avec et sans count-in)
+                           # count-in (2 clics) puis métronome
 # count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
 # page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page
 assert "if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }" in html
