@@ -5,7 +5,7 @@
   boucle [t_start, t_end] de passes p jouée p fois EN TOUT, puis on continue ;
   t = onset absolu en beats dans la lecture expansée. Export JSON --events-map
   (champ "sequence").
-- build_player_html / --player [FICHIER.html] (layout tuto) : HTML autonome
+- build_player_html / --player (flag, layout tuto) : HTML autonome
   embarquant pages SVG + carte + contrôles + séquence + rectangles de focus ;
   position 0 = page de titre, n > dernier = page de fin ; clavier <-/->, molette,
   lecture au tempo (@speed BPM, t en beats). Layout non tuto = WARNING + rendu
@@ -154,7 +154,8 @@ assert dataL["sequence"][0] == {"n": 1, "t": -0.5}
 print("OK player : straddle de tête /B (t=-0,5) — rect bord gauche identique au focus, séquence avec anacrose")
 
 # --------------------------------------------------------------------------- #
-# 3. CLI : --player (défaut <base>-player.html, -o non requis), non-tuto = WARNING
+# 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si
+#    présent, sinon <base>-player.html déduit de l'entrée ; non-tuto = WARNING + SVG
 # --------------------------------------------------------------------------- #
 def run_cli(args, cwd):
     return subprocess.run([sys.executable, str(KKML2SVG)] + args,
@@ -164,22 +165,35 @@ with tempfile.TemporaryDirectory() as td:
     td = Path(td)
     src = td / "morceau.kkml"
     src.write_text(SRC, encoding="utf-8")
+    # --player sans valeur (après l'entrée) : <base>-player.html, AUCUN SVG écrit
     r = run_cli([str(src), "-l", "tuto", "--player"], td)
     assert r.returncode == 0 and "OK:" in r.stderr, r.stderr
     out = td / "morceau-player.html"
     assert out.exists() and "const DATA =" in out.read_text(encoding="utf-8")
+    assert not list(td.glob("morceau*.svg")), list(td.glob("morceau*.svg"))
+    # --player AVANT l'entrée : le fichier d'entrée n'est pas avalé comme valeur de --player
+    # (le nom est déduit du chemin d'entrée -> player écrit à côté de l'entrée, pas dans le cwd)
+    (td / "morceau-player.html").unlink()
+    td2 = td / "avant"; td2.mkdir()
+    r = run_cli(["--player", str(src), "-l", "tuto"], td2)
+    assert r.returncode == 0 and "OK:" in r.stderr, r.stderr
+    assert (td / "morceau-player.html").exists() and not list(td2.glob("*"))
+    assert "const DATA =" not in src.read_text(encoding="utf-8")   # entrée non écrasée
+    # -o présent = nom exact du player, toujours pas de SVG
+    td3 = td / "avec-o"; td3.mkdir()
+    r = run_cli([str(src), "-l", "tuto", "--player", "-o", str(td3 / "lecteur.html")], td3)
+    assert r.returncode == 0 and (td3 / "lecteur.html").exists(), r.stderr
+    assert not list(td3.glob("*.svg")) and not (td3 / "morceau-player.html").exists()
     # --events-map exporte aussi la séquence expansée
     r = run_cli([str(src), "-l", "tuto", "--events-map", str(td / "map.json")], td)
     data = json.loads((td / "map.json").read_text(encoding="utf-8"))
     assert len(data["sequence"]) == 10 and data["sequence"][2] == {"n": 3, "t": 1.5}
-    # nom explicite
-    r = run_cli([str(src), "-l", "tuto", "--player", str(td / "lecteur.html")], td)
-    assert r.returncode == 0 and (td / "lecteur.html").exists()
-    # layout non tuto : WARNING + rendu SVG normal, exit 0, pas de HTML
-    r = run_cli([str(src), "-l", "vertical", "--player", str(td / "p.html"), "-o", str(td / "v.svg")], td)
+    # layout non tuto : WARNING + rendu SVG normal (-o), exit 0, pas de HTML
+    td4 = td / "vert"; td4.mkdir()
+    r = run_cli([str(src), "-l", "vertical", "--player", "-o", str(td4 / "v.svg")], td4)
     assert r.returncode == 0 and "kkml2svg: WARNING: --player non supporté pour ce layout" in r.stderr
-    assert (td / "v.svg").exists() and not (td / "p.html").exists()
-print("OK CLI : --player (défaut <base>-player.html / nom explicite), --events-map "
+    assert (td4 / "v.svg").exists() and not list(td4.glob("*.html"))
+print("OK CLI : --player flag (-o = nom exact, sinon <base>-player.html ; player XOR SVG), "
       '+ champ "sequence", non-tuto = WARNING + SVG normal + exit 0')
 
 print("\nTous les tests B3 (player) passent.")

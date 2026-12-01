@@ -6549,7 +6549,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
 def main():
     ap = argparse.ArgumentParser(description="KKML -> 工工四 SVG converter")
     ap.add_argument("input", help="fichier .kkml ou '-' pour stdin")
-    ap.add_argument("-o", "--output", help="fichier SVG de sortie")
+    ap.add_argument("-o", "--output", help="fichier de sortie (SVG ; HTML avec --player)")
     ap.add_argument("-c", "--cells-per-dan", dest="cols", type=int,
                     help="cellules par dan : lignes par colonne (vertical) ou colonnes par rangée (horizontal)")
     ap.add_argument("-l", "--layout", choices=["vertical", "horizontal", "nomura", "chindami", "tuto", "mega"],
@@ -6568,10 +6568,11 @@ def main():
                     help=f"couleur du rectangle de focus (défaut {FOCUS_DEFAULT_COLOR})")
     ap.add_argument("--events-map", metavar="FICHIER.json", default=None,
                     help="exporte la carte d'événements (ordre de lecture tuto, n <-> t) en JSON")
-    ap.add_argument("--player", metavar="FICHIER.html", nargs="?", const="", default=None,
+    ap.add_argument("--player", action="store_true",
                     help="lecteur HTML autonome (layout tuto) : pages SVG + carte d'événements embarquées, "
                          "navigation en n (0 = page de titre, n > dernier = page de fin), clavier <-/-> et "
-                         "molette, lecture au tempo (@speed BPM) ; sans valeur : <base>-player.html")
+                         "molette, lecture au tempo (@speed BPM). UN seul fichier en sortie (player, pas "
+                         "de SVG) : nom = -o si présent, sinon <base>-player.html déduit de l'entrée")
     args = ap.parse_args()
 
     if args.input == "-":
@@ -6592,11 +6593,11 @@ def main():
     mono_page = None    # n° de page à rendre seul (mono-page), ou "last"
     focus_num = 0       # numéro de focus résolu (seul compte dans le nom du fichier)
     focus_active = args.focus is not None and layout == "tuto"
-    player_active = args.player is not None and layout == "tuto"
-    if args.player is not None and not player_active:
+    player_active = args.player and layout == "tuto"
+    if args.player and not player_active:
         print("kkml2svg: WARNING: --player non supporté pour ce layout, rendu SVG normal",
               file=sys.stderr)
-    if args.events_map is not None or args.focus is not None or args.player is not None:
+    if args.events_map is not None or args.focus is not None or args.player:
         events = build_events_map(song, cols=args.cols, page_dans=args.page_dans)
     if args.focus is not None and not focus_active:
         print(f"kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle",
@@ -6637,7 +6638,9 @@ def main():
               f"{len(data['controls'])} contrôle(s)) écrite dans {args.events_map}", file=sys.stderr)
 
     if player_active:
-        player_path = args.player or (("output" if args.input == "-" else args.input.rsplit(".", 1)[0])
+        # UN seul fichier en sortie : le player (pas de SVG). Nom = -o si présent,
+        # sinon <base>-player.html déduit du fichier d'entrée
+        player_path = args.output or (("output" if args.input == "-" else args.input.rsplit(".", 1)[0])
                                       + "-player.html")
         pcolor = (args.focus_color or "").strip() or FOCUS_DEFAULT_COLOR
         if not _COLOR_RE.fullmatch(pcolor):
