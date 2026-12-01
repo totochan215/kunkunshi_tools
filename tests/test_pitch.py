@@ -86,9 +86,16 @@ assert k.base_note_midi({"base_note": "Bb3"}) == 70
 assert k.base_note_midi({"chogen": "7"}) == 62
 assert k.base_note_midi({"chogen": "abc"}) == 60
 assert k.base_note_midi({"base_note": "C3", "chogen": "9"}) == 60
-assert k.base_note_midi({"choshi": "\u4e00\u63da\u3052"}) == 58
-assert k.base_note_midi({"choshi": "\u4e00\u4e8c\u63da\u3052"}) == 58
 assert k.kandokoro_midi(KO, None, "\u4e8c\u63da\u3052", 60) == (72, 2)   # choshi inconnu -> offsets 本調子
+# accordages calibrés 2026-12-01 (règle : « N » = corde N, 揚げ = +2, 下げ = −2)
+assert k.base_note_midi({"choshi": "\u4e00\u63da\u3052"}) == 60   # plus de shift : offsets dans CHOSHI_OFFSETS
+assert k.kandokoro_midi(SHI, None, "\u672c\u8abf\u5b50", 60) == (65, 1)   # 本調子 : milieu fa3
+assert k.kandokoro_midi(SHI, None, "\u4e8c\u63da\u3052", 60) == (67, 1)   # 二揚げ : milieu +2 (sol3)
+assert k.kandokoro_midi(KO,  None, "\u4e09\u4e0b\u3052", 60) == (70, 2)   # 三下げ : aiguë −2 (sib3)
+assert k.kandokoro_midi(GO,  None, "\u4e00\u63da\u3052", 60) == (62, 0)   # 一揚げ : grave +2
+assert k.kandokoro_midi(GO,  None, "\u4e00\u4e8c\u63da\u3052", 60) == (62, 0)   # 一二揚げ : grave +2
+assert k.kandokoro_midi(SHI, None, "\u4e00\u4e8c\u63da\u3052", 60) == (67, 1)   # 一二揚げ : milieu +2
+assert k.kandokoro_midi(KO,  None, "\u4e8c\u63da\u3052", 60) == (72, 2)   # 二揚げ : aiguë inchangée
 
 # --- player : "notes" embarquées + pluck Karplus-Strong dans le JS ---
 with contextlib.redirect_stderr(io.StringIO()):

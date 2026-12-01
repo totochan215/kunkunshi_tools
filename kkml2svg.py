@@ -6578,16 +6578,21 @@ KANDOKORO_SEMITONE = {"合": 0, "乙": 2, "老": 4,
                       "工": 0, "五": 2, "六": 4, "七": 5,
                       "八": 7, "九": 9, "十": 11}
 # Accordages : décalage (grave, milieu, aiguë) en demi-tons / note de base (合).
-# 本調子 : grave=do3, milieu=fa3, aiguë=do4 = (0, 5, 12). Autres choshi : calibration C2 en attente.
-CHOSHI_OFFSETS = {"本調子": (0, 5, 12)}
-# @base_note = 合 - 2 demi-tons pour ces accordages (docs/kkml-format.md)
-CHOSHI_BASE_SHIFT = {"一揚げ": -2, "一二揚げ": -2}
+# Accordages : offsets (grave, milieu, aiguë) en demi-tons / note de base. Règle 2026-12-01 :
+# 「N」 = corde N (1=grave, 2=milieu, 3=aiguë), 揚げ = monter (+2), 下げ = baisser (−2) :
+#   本調子 (0, 5, 12) : grave do3, milieu fa3, aiguë do4
+#   二揚げ (0, 7, 12) : corde 2 (milieu) +2     三下げ (0, 5, 10) : corde 3 (aiguë) −2
+#   一揚げ (2, 5, 12) : corde 1 (grave) +2        一二揚げ (2, 7, 12) : cordes 1+2 +2
+# (pour 一揚げ/一二揚げ, 合 = base + 2 = « base_note = 合 − 2 » de docs/kkml-format.md)
+CHOSHI_OFFSETS = {"本調子": (0, 5, 12), "二揚げ": (0, 7, 12), "三下げ": (0, 5, 10),
+                  "一揚げ": (2, 5, 12), "一二揚げ": (2, 7, 12)}
 DEFAULT_BASE_NOTE = "C3"   # = MIDI 60 (convention Yamaha : do central = C3 = 60)
 
 
 def base_note_midi(meta):
-    """Note de base (position 合) en numéro MIDI : @base_note (ex. "C3" = 60),
-    sinon @chogen (défaut 5 ; midi = 55 + chogen), plus le shift de l'accordage."""
+    """Note de base (position 合 de 本調子) en numéro MIDI : @base_note (ex. "C3" = 60),
+    sinon @chogen (défaut 5 ; midi = 55 + chogen). Les offsets par accordage sont
+    dans CHOSHI_OFFSETS (appliqués dans kandokoro_midi)."""
     bn = (meta.get("base_note") or "").strip()
     m = re.fullmatch(r"([A-Ga-g])([#b♯♭]?)(-?\d+)", bn) if bn else None
     if m:
@@ -6602,7 +6607,7 @@ def base_note_midi(meta):
             base = 55 + int(str(meta.get("chogen", "5")).strip())
         except ValueError:
             base = 60
-    return base + CHOSHI_BASE_SHIFT.get(meta.get("choshi", "本調子"), 0)
+    return base
 
 
 def kandokoro_midi(token, part=None, choshi="本調子", base=60):
