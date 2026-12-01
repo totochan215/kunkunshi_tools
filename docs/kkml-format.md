@@ -372,7 +372,7 @@ Règles de temps :
 - shuffle à 3 notes et plus (`A:B:C…`) : N événements répartis sur la grille 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) ;
 - case vide (`-`, ou `ー` / `ｰ` / `－` normalisés) : **aucun rôle musical** — ni événement ni temps (y compris en fin de chanson et entre deux morceaux d'une compilation).
 
-**Les événements sont exclusivement des notes ou des silences** : un tenu (`.`) ou un marqueur pur (`|:`, `:|`, `(:`, `:)` seuls dans leur case) avance le temps d'1 temps **sans événement** (pas de n) ; une sous-partie vide d'un gobu (`-/B`) n'a pas d'événement non plus (seule la sous-note B en a un, à t+0,5). `n` = rang parmi les événements (notes/silences) ; `t` avance sur toute case non vide, donc n et t peuvent diverger.
+**Les événements sont exclusivement des notes ou des silences** : un tenu (`.`) ou un marqueur pur (`|:`, `:|`, `(:`, `:)` seuls dans leur case) avance le temps d'1 temps **sans événement** (pas de n) ; une sous-partie vide d'un gobu (`-/B`) n'a pas d'événement non plus (seule la sous-note B en a un, à t+0,5). Un **straddle de tête** `/B` (tout premier token d'un bloc `::tab`) est une **anacrise** : 1 événement à **t−0,5** (case 0, avant le temps 1 si 1re section), qui ne consomme pas de temps ; le focus est supporté (rectangle sur le bord gauche de la 1re case en layout `tuto`). `n` = rang parmi les événements (notes/silences) ; `t` avance sur toute case non vide, donc n et t peuvent diverger.
 
 Chaque entrée de la carte : `{n, t, dan, case, page, section, token, nature, part}` — `nature` = `note` | `accord` | `repos` | `gobu` | `hayabiki` | `shuffle` ; `part` = `A`/`B` pour gobu/hayabiki, `1..N` pour un shuffle, `null` sinon.
 
@@ -387,7 +387,7 @@ Options CLI (layout `tuto` uniquement pour l'instant) :
 - `-F ADRESSE` / `--focus ADRESSE` : rend, avec un rectangle autour de la note, la page contenant l'événement adressé — **toujours en mono-page** (un seul fichier SVG, jamais de suffixe `-N`, pas de multi-page en cas de focus) :
   - `--focus 0` : page de titre seule (page 1), sans rectangle ;
   - `--focus 23` ou `--focus n:23` : événement n=23 (`n:` est le préfixe par défaut, pas d'ambiguïté — seul `t:` porte un préfixe) ;
-  - `--focus t:4` ou `--focus t:1.5` : adresse temporelle (entier ou décimal valides après `t:`), résolue sur l'événement dont l'onset est le plus proche à ±0,25 temps ;
+  - `--focus t:4` ou `--focus t:1.5` : adresse temporelle (entier ou décimal, éventuellement négatif — anacrose `t:-0.5` — valides après `t:`), résolue sur l'événement dont l'onset est le plus proche à ±0,25 temps ;
   - sans `-o` : `<base>-focus-<n>.svg`, où **n est le numéro de focus résolu** (seul le numéro compte dans le nom, jamais de n° de page — ex. `--focus t:7.5` se résout en n=9 et donne `…-focus-9.svg`) ; `-o` explicite = nom exact ;
   - `--focus-color COULEUR` : couleur du rectangle (défaut `#e63946`) ;
   - aucune correspondance (n hors bornes, t sans onset dans la tolérance) : **aucun fichier écrit**, `kkml2svg: ERROR: …` sur stderr, exit 1 ;

@@ -3776,9 +3776,17 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
                 box = _focus_note_box(focus.get("token"), focus.get("part"),
                                       x + cell_w / 2, y + cell_h / 2,
                                       cell_w, cell_h, fs, o)
-                if box is not None:
-                    out.append(_focus_rect_svg(box, focus.get("color") or FOCUS_DEFAULT_COLOR,
-                                               spec or TUTO))
+            elif focus is not None and focus.get("r") == r and focus.get("idx") == -1 and idx == 0:
+                # straddle de tête '/B' (case 0, t-0,5) : rectangle sur le bord
+                # GAUCHE de la 1re case (miroir du straddle A/B)
+                box = _focus_note_box(focus.get("token"), focus.get("part"),
+                                      x - cell_w / 2, y + cell_h / 2,
+                                      cell_w, cell_h, fs, o)
+            else:
+                box = None
+            if box is not None:
+                out.append(_focus_rect_svg(box, focus.get("color") or FOCUS_DEFAULT_COLOR,
+                                           spec or TUTO))
         for idx, tok in enumerate(row):
             x = ml + idx * cell_w
             rs, base_tok, re_, vs, ve, koe = _strip_repeat_marks(tok)
@@ -3833,7 +3841,7 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
     mr = 16 + cell_w / 4
 
     pages = [_tuto_title_page(song, W, H, opts, spec)]
-    for page, sec_title, rows_c, vrows_c, dan0 in _tuto_tab_pages(sections, cols, page_dans, spec):
+    for page, sec_title, rows_c, vrows_c, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, spec):
         fcell = None
         if focus is not None and focus.get("page") == page:
             fcell = {"r": focus["dan"] - dan0, "idx": focus["case"] - 1,
@@ -3885,9 +3893,10 @@ def _events_map_params(song, cols=None, page_dans=None):
 
 def _tuto_tab_pages(sections, cols, page_dans, spec):
     """Itère les pages de tablature du layout tuto dans l'ordre de lecture :
-    yield (page, sec_title, rows, vrows, dan0) -- page = n° de page 1-based
+    yield (page, sec_title, rows, vrows, dan0, lead) -- page = n° de page 1-based
     (1 = page de titre), rows/vrows = chunk de dans de la page,
-    dan0 = n (1-based, global) du premier dan de la chunk."""
+    dan0 = n (1-based, global) du premier dan de la chunk, lead = straddle de
+    tête '/B' de la section (None sauf sur le 1er chunk de la section)."""
     page = 1
     dan = 1
     for sec_title, content, kind, vocal, lead in sections:
@@ -3898,7 +3907,8 @@ def _tuto_tab_pages(sections, cols, page_dans, spec):
         for start in range(0, len(rows), page_dans):
             page += 1
             chunk = rows[start:start + page_dans]
-            yield page, sec_title, chunk, vrows[start:start + page_dans], dan
+            # lead = straddle de tête '/B' (uniquement sur le 1er chunk de la section)
+            yield page, sec_title, chunk, vrows[start:start + page_dans], dan, (lead if start == 0 else None)
             dan += len(chunk)
 
 
@@ -3966,7 +3976,24 @@ def build_events_map(song, cols=None, page_dans=None):
     events = []
     n = 0
     t = 0.0
-    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+    for page, sec_title, rows, _vrows, dan0, lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+        if lead:
+            # straddle de tête '/B' : note à cheval sur le bord PRÉCÉDENT de la
+            # 1re case (rang -1, case 0) — anacrise à t-0,5 (avant le temps 1 si
+            # 1re section) ; ne consomme PAS de temps
+            n += 1
+            tv = t - 0.5
+            events.append({
+                "n": n,
+                "t": int(tv) if float(tv).is_integer() else tv,
+                "dan": dan0,
+                "case": 0,
+                "page": page,
+                "section": sec_title,
+                "token": "/" + lead,
+                "nature": "gobu",
+                "part": "B",
+            })
         for r, row in enumerate(rows):
             dan = dan0 + r
             for idx, tok in enumerate(row):
@@ -4039,7 +4066,7 @@ def build_control_map(song, cols=None, page_dans=None):
     t = 0.0
     prev_sec = None
     last_filled = None      # (dan, case, page, section) de la dernière case non vide
-    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+    for page, sec_title, rows, _vrows, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
         if sec_title != prev_sec and last_filled is not None and last_filled[3] == prev_sec:
             # fin de morceau implicite à la fin de chaque section ::part/::song
             controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
@@ -4119,7 +4146,8 @@ def expand_playback(events, controls):
 
     if not evs:
         return []
-    play(0.0, max(float(e["t"]) for e in evs), 0.0)
+    lo0 = min(0.0, min(float(e["t"]) for e in evs))   # anacrose : t peut être négatif
+    play(lo0, max(float(e["t"]) for e in evs), lo0)
     return seq
 
 
@@ -4161,10 +4189,10 @@ def resolve_focus_address(addr, events):
     a = (addr or "").strip()
     if a.startswith("t:"):
         rest = a[2:]
-        if not re.fullmatch(r"\d+(\.\d+)?", rest):
+        if not re.fullmatch(r"-?\d+(\.\d+)?", rest):
             raise FocusAddressError(
                 f"--focus {addr!r} : adresse temporelle invalide "
-                f"(attendu t:<entier ou décimal>, ex. t:4 ou t:1.5)")
+                f"(attendu t:<entier ou décimal, éventuellement négatif>, ex. t:4, t:1.5 ou t:-0.5)")
         tv = float(rest)
         best = None
         bestd = None
@@ -6431,7 +6459,10 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
     W, H, ml, mt, cols_r, pd_r, cell_w, cell_h, fs = _tuto_geom(song, cols, page_dans)
     sections = _build_sections(song, TUTO)
     cellpos = {}
-    for page, _sec, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols_r, pd_r, TUTO):
+    for page, _sec, rows, _vrows, dan0, lead in _tuto_tab_pages(sections, cols_r, pd_r, TUTO):
+        if lead:
+            # straddle de tête (case 0) : centré sur le bord gauche de la 1re case
+            cellpos[(page, dan0, 0)] = (ml - cell_w / 2, mt + cell_h / 2)
         for r, row in enumerate(rows):
             for idx in range(len(row)):
                 cellpos[(page, dan0 + r, idx + 1)] = (ml + idx * cell_w + cell_w / 2,

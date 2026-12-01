@@ -225,6 +225,54 @@ assert abs(float(mH.group(1)) - (x_lower - sh / 2 - 0.45 * sh)) < 1e-3, mH.group
 assert abs(float(mH.group(1)) + sh / 2 + 0.45 * sh - x_lower) < 1e-3, "hayabiki B : centré sur la sous-note"
 print("OK accord empilé (bbox de l'empilement) et hayabiki B (bbox de la sous-note seule)")
 
+# Gobu à partie vide -/B en 1re case : événement ANTICIPÉ à t+0,5 (avant le temps 1)
+# — le focus est supporté : rectangle sur la sous-note B (bordure droite de la case)
+with contextlib.redirect_stderr(io.StringIO()):
+    songG = k.parse_kkml("@title t\n::tab\n-/巭 合\n::\n")
+    evG = k.build_events_map(songG)
+assert [(e["n"], e["t"], e["part"], e["case"]) for e in evG] == [(1, 0.5, "B", 1), (2, 1, None, 2)], evG
+assert k.resolve_focus_address("1", evG)[1]["n"] == 1
+for a in ("t:0.5", "t:0.4", "t:0.6", "t:0.3", "t:0.75"):
+    assert k.resolve_focus_address(a, evG)[1]["n"] == 1, a     # snap ±0,25 autour de t=0,5
+for bad in ("t:0.2", "t:0"):
+    try:
+        k.resolve_focus_address(bad, evG)
+        raise AssertionError(f"{bad!r} aurait dû échouer")
+    except k.FocusAddressError:
+        pass
+with contextlib.redirect_stderr(io.StringIO()):
+    svgsG = k.render_svg(songG, layout="tuto",
+                         focus={"page": 2, "dan": 1, "case": 1, "part": "B",
+                                "token": "-/巭", "color": "#e63946"})
+mG = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#e63946"', svgsG[1])
+assert mG, "focus -/B : rectangle absent"
+bord_droite_case1 = 16 + (1280 - 32) / 8.25
+assert abs(float(mG.group(1)) + float(mG.group(3)) / 2 - bord_droite_case1) < 1e-3, \
+    "centré sur la bordure droite (sous-note B)"
+print("OK focus anticipé -/B (t=0,5, avant le temps 1) : 1 seul événement (B), "
+      "rect sur la bordure droite, t: snap ±0,25")
+
+# Straddle de tête '/B' (tout 1er token du bloc ::tab) : anacrise à t=-0,5 (AVANT le
+# temps 1) — événement case 0 dans la carte + focus supporté (rectangle sur le bord
+# GAUCHE de la 1re case en tuto) ; ne consomme pas de temps
+with contextlib.redirect_stderr(io.StringIO()):
+    songL = k.parse_kkml("@title t\n::tab\n/巭 合 五\n::\n")
+    evL = k.build_events_map(songL)
+assert [(e["n"], e["t"], e["case"], e["token"], e["part"]) for e in evL] == \
+    [(1, -0.5, 0, "/巭", "B"), (2, 0, 1, "合", None), (3, 1, 2, "五", None)], evL
+assert k.resolve_focus_address("1", evL)[1]["t"] == -0.5
+assert k.resolve_focus_address("t:-0.5", evL)[1]["n"] == 1      # t: négatif accepté (anacrise)
+assert k.resolve_focus_address("t:-0.4", evL)[1]["n"] == 1
+assert k.resolve_focus_address("t:0", evL)[1]["n"] == 2         # t:0 -> 1re case (t=0)
+with contextlib.redirect_stderr(io.StringIO()):
+    svgsL = k.render_svg(songL, layout="tuto",
+                         focus={"page": 2, "dan": 1, "case": 0, "part": "B",
+                                "token": "/巭", "color": "#e63946"})
+mL = re.search(r'<rect x="(-?[0-9.]+)" y="(-?[0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#e63946"', svgsL[1])
+assert mL, "focus /B (anacrise) : rectangle absent"
+assert abs(float(mL.group(1)) + float(mL.group(3)) / 2 - 16) < 1e-3, "centré sur le bord gauche (ml=16)"
+print("OK focus anticipé /B (straddle de tête, t=-0,5, case 0) : carte + t: négatif + rect bord gauche")
+
 # Non-régression : render_svg sans focus inchangé (le focus ne touche que tuto)
 with contextlib.redirect_stderr(io.StringIO()):
     for lay in ("vertical", "horizontal", "nomura", "chindami", "mega"):
@@ -315,6 +363,22 @@ with tempfile.TemporaryDirectory() as td:
     r1 = run_cli([str(src), "-l", "vertical", "-F", "3", "-o", str(td / "v1.svg")], td)
     assert r1.returncode == 0 and "kkml2svg: WARNING: --focus non supporté pour ce layout" in r1.stderr
     assert (td / "v0.svg").read_bytes() == (td / "v1.svg").read_bytes(), "rendu byte-identique"
+    # focus anticipé -/B en 1re case (t=0,5) via CLI : -F 1 et -F t:0.5 rendent le rectangle
+    srcG = td / "anticipe.kkml"
+    srcG.write_text("@title t\n::tab\n-/巭 合 五\n::\n", encoding="utf-8")
+    r = run_cli([str(srcG), "-l", "tuto", "-F", "1"], td)
+    assert r.returncode == 0 and 'stroke="#e63946"' in (td / "anticipe-focus-1.svg").read_text(encoding="utf-8")
+    r = run_cli([str(srcG), "-l", "tuto", "-F", "t:0.5", "-o", str(td / "anticipe-t05.svg")], td)
+    assert r.returncode == 0 and 'stroke="#e63946"' in (td / "anticipe-t05.svg").read_text(encoding="utf-8")
+    # straddle de tête /B (anacrise t=-0,5) via CLI
+    srcL = td / "lead.kkml"
+    srcL.write_text("@title t\n::tab\n/巭 合 五\n::\n", encoding="utf-8")
+    r = run_cli([str(srcL), "-l", "tuto", "-F", "1"], td)
+    assert r.returncode == 0 and 'stroke="#e63946"' in (td / "lead-focus-1.svg").read_text(encoding="utf-8")
+    r = run_cli([str(srcL), "-l", "tuto", "-F", "t:-0.5", "-o", str(td / "lead-t.svg")], td)
+    assert r.returncode == 0 and 'stroke="#e63946"' in (td / "lead-t.svg").read_text(encoding="utf-8")
+    print("OK CLI focus anticipé /B (straddle de tête, t=-0,5) : -F 1 et -F t:-0.5 = rectangle bord gauche")
+    print("OK CLI focus anticipé -/B en 1re case : -F 1 et -F t:0.5 = rectangle sur la sous-note B")
     print("OK --focus sur layout non tuto : WARNING + rendu byte-identique + exit 0")
 
 # --------------------------------------------------------------------------- #

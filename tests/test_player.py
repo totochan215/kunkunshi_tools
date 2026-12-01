@@ -103,6 +103,34 @@ assert abs(r[2] - fw) < 1e-3 and abs(r[3] - fh) < 1e-3, (r, (fx, fy, fw, fh))
 print("OK build_player_html : pages+carte+séquence+rects embarquées, speed=120, "
       "rect player = rect focus (gobu B), JS <-/->/molette/lecture au tempo")
 
+# focus anticipé -/B en 1re case (t=0,5, avant le temps 1) : rect player = rect --focus
+with contextlib.redirect_stderr(io.StringIO()):
+    songG = k.parse_kkml("@title t\n::tab\n-/巭 合\n::\n")
+    htmlG = k.build_player_html(songG)
+    dataG = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlG, re.S).group(1))
+    focG = k.render_svg(songG, layout="tuto",
+                        focus={"page": 2, "dan": 1, "case": 1, "part": "B",
+                               "token": "-/巭", "color": "#e63946"})
+mG = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#e63946"', focG[1])
+assert all(abs(dataG["rects"]["1"][i] - float(mG.group(i + 1))) < 1e-3 for i in range(4)), \
+    (dataG["rects"]["1"], mG.groups())   # SVG en :g (6 chiffres) vs player en 4 décimales
+assert dataG["sequence"][0] == {"n": 1, "t": 0.5}
+print("OK player : focus anticipé -/B (t=0,5) — rect identique au focus SVG, séquence t=0,5")
+
+# straddle de tête /B (anacrise t=-0,5, case 0) : rect player = rect focus (bord gauche), séquence avec anacrose
+with contextlib.redirect_stderr(io.StringIO()):
+    songL = k.parse_kkml("@title t\n::tab\n/巭 合\n::\n")
+    htmlL = k.build_player_html(songL)
+    dataL = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlL, re.S).group(1))
+    focL = k.render_svg(songL, layout="tuto",
+                        focus={"page": 2, "dan": 1, "case": 0, "part": "B",
+                               "token": "/巭", "color": "#e63946"})
+mL = re.search(r'<rect x="(-?[0-9.]+)" y="(-?[0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#e63946"', focL[1])
+assert all(abs(dataL["rects"]["1"][i] - float(mL.group(i + 1))) < 1e-3 for i in range(4)), \
+    (dataL["rects"]["1"], mL.groups())
+assert dataL["sequence"][0] == {"n": 1, "t": -0.5}
+print("OK player : straddle de tête /B (t=-0,5) — rect bord gauche identique au focus, séquence avec anacrose")
+
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player (défaut <base>-player.html, -o non requis), non-tuto = WARNING
 # --------------------------------------------------------------------------- #
