@@ -237,6 +237,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 - ⬜ D3 Design de l'overlay vidéo : fondu du surlignage de la note précédente, mise en valeur des syllabes vocal.
 
 Dépendances : B2 requis avant C1 et D1 ; B4 et C indépendants ; D1 dépend du focus (A2) et de B2. Référence vidéo de calibration du layout tuto : https://www.youtube.com/watch?v=GvcZoeCbIPQ (déjà citée pour le POC tuto).
+- Décision arbitrée (2026-12-01) : pour un bon tutoriel (B3 `--player`, D1/D3 vidéo), **développer la chanson** — expansion des boucles via les contrôles B2 (`passes` : instrumentale 2, vocale = nb de couplets) — plutôt que de dépendre des boucles ; à chaque passage de la boucle vocale `(: :)`, représenter **le couplet correspondant dans les vocals** (`::vocal`, un passage = un couplet, hayashi exclus).
 
 ## 3. Backlog Portama (conversion JSON → KKML)
 
