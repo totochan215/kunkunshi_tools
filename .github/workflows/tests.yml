@@ -76,3 +76,5 @@ jobs:
         run: python3 tests/test_fixture_names.py
       - name: Lancer les tests du token vide `-` jamais rendu comme texte (6 layouts)
         run: python3 tests/test_empty_token.py
+      - name: Lancer les tests de la carte d'événements et du focus (--focus/-F, --events-map, layout tuto)
+        run: python3 tests/test_focus.py

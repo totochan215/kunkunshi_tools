@@ -270,10 +270,12 @@ Le format d'une figure encode son rythme :
 - Format : un seul caractère (ex : `中`)
 - Rendu : caractère plein taille, parfaitement centré dans la case
 
-### Deux croches (A/B)
+### Deux croches (A/B) — 五分 (gobu)
 - Format : `合/工` (séparateur `/`)
 - Rendu : note principale `合` centrée en pleine taille (comme une noire) + note secondaire `工` plus petite (62% de la taille), positionnée sur le bord inférieur de la case (à cheval entre la case courante et la case du dessous)
 - La note principale est le premier temps, la note à cheval est le deuxième temps de la croche
+
+- **五分 (gobu)** : la note à cheval `B` est posée **sur le filet** entre la case courante et la suivante — c'est un **demi-temps** : en temps, `A` tombe sur le temps de la case (t) et `B` à t+0,5 (五分). Attestations : le traité 世禮, la grille à 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) et la convention 五分 en pratique.
 
 ### Une croche pointée et une double croche (早弾き shuffle) (A:B)
 - Format : `合:工` (séparateur `:`)

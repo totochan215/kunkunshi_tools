@@ -43,6 +43,7 @@ Ruby (guide phonétique) dans @title et ::lyrics :
 """
 import sys
 import re
+import json
 import unicodedata
 import argparse
 from dataclasses import dataclass, field
@@ -1106,31 +1107,12 @@ def _draw_frame(out, spec, opts=None):
                f'fill="none" stroke="{fcol}" stroke-width="{spec.u(fsw):g}"/>')
 
 
-def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size=None,
-               page_dans=None, kinsoku=None):
-    if layout is None:
-        layout = song.layout
-    if page_dans is None:
-        page_dans = song.page_dans
-    spec = LAYOUTS[layout]
-    if cell_w is None:
-        cell_w = spec.u(spec.cell_w) if spec.cell_w else 52
-    if cell_h is None:
-        cell_h = spec.u(spec.cell_h) if spec.cell_h else 58
-    if font_size is None:
-        font_size = spec.u(spec.fs) if spec.fs else 22
-    # @cells_per_dan n'est PAS une caractéristique de la chanson : c'est une
-    # propriété de mise en page. Chaque layout a son propre défaut
-    # (vertical/horizontal : 12, chindami/nomura : imposé par la page), et
-    # -c ne s'applique qu'aux layouts libres (vertical/horizontal).
-    if cols is None:
-        cols = spec.cells_per_dan if layout == "tuto" else 12
-    if layout in ("chindami", "nomura", "mega"):
-        cols = None  # ignoré : le layout fixe ses propres cases/dan
-
-    title = song.meta.get("title", "")
-    tuning = song.meta.get("choshi", "本調子")
-
+def _build_sections(song, spec):
+    """Regroupe les blocs KKML en 4-uplets (section_title, content, kind,
+    vocal_flat=None, lead_straddle=None), filtrés selon spec.render_sections.
+    La section ::vocal rattachée à un ::tab voyage dans le 4-uplet du tab
+    (vocal_flat) : elle n'est conservée (rendue avec son tab) que si le layout
+    déclare aussi "vocal" — sinon tab sans vocal."""
     # Regrouper les sections en 4-uplets
     sections = []   # (section_title, content, kind, vocal_flat=None, lead_straddle=None)
     cur_title = None
@@ -1187,6 +1169,35 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
     if "vocal" not in spec.render_sections:
         sections = [(s[0], s[1], s[2], None, s[4]) if s[2] == "tab" else s
                     for s in sections]
+    return sections
+
+
+def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size=None,
+               page_dans=None, kinsoku=None, focus=None):
+    if layout is None:
+        layout = song.layout
+    if page_dans is None:
+        page_dans = song.page_dans
+    spec = LAYOUTS[layout]
+    if cell_w is None:
+        cell_w = spec.u(spec.cell_w) if spec.cell_w else 52
+    if cell_h is None:
+        cell_h = spec.u(spec.cell_h) if spec.cell_h else 58
+    if font_size is None:
+        font_size = spec.u(spec.fs) if spec.fs else 22
+    # @cells_per_dan n'est PAS une caractéristique de la chanson : c'est une
+    # propriété de mise en page. Chaque layout a son propre défaut
+    # (vertical/horizontal : 12, chindami/nomura : imposé par la page), et
+    # -c ne s'applique qu'aux layouts libres (vertical/horizontal).
+    if cols is None:
+        cols = spec.cells_per_dan if layout == "tuto" else 12
+    if layout in ("chindami", "nomura", "mega"):
+        cols = None  # ignoré : le layout fixe ses propres cases/dan
+
+    title = song.meta.get("title", "")
+    tuning = song.meta.get("choshi", "本調子")
+
+    sections = _build_sections(song, spec)
 
     # --- Pré-calcul des dimensions (constantes du spec, en unité native) --- #
     # Page libre (vertical/horizontal) : le hanmen = marges + padding
@@ -1261,7 +1272,8 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
     elif layout == "nomura":
         svgs = _render_nomura(song, sections, font_size, marker, opts, spec=spec)
     elif layout == "tuto":
-        svgs = _render_tuto(song, sections, cols, page_dans, marker, opts, spec=spec)
+        svgs = _render_tuto(song, sections, cols, page_dans, marker, opts, spec=spec,
+                            focus=focus)
     elif layout == "mega":
         svgs = _render_mega(song, sections, marker, opts, page_dans=page_dans, spec=spec)
     elif layout == "vertical":
@@ -3679,22 +3691,21 @@ def _tuto_title_page(song, W, H, opts=None, spec=None):
 
 
 def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, sec_title,
-                   spec=None):
+                   spec=None, focus=None):
     # Une page = jusqu'à page_dans rows (dans) de cols cases, pleine largeur.
     # Pas de bande marker en tuto : les flèches de répétition ne sont pas
     # rendues (décision en attente sur la boucle vocale) ; les syllabes ::vocal
     # vont en bas de leur case (ligne marker virtuelle : centrées, au-dessus
     # de la bordure inférieure, sans chevaucher la note).
+    # focus = {"r", "idx", "token", "part", "color"} : rectangle de focus tracé
+    # après la grille de la case visée, avant les textes (z-order : le texte
+    # reste au-dessus).
     out = _tuto_svg_open(W, H)
     o = opts or {}
     _draw_frame(out, spec, o)   # tracé seulement si frame_width > 0 (défaut 0)
     cs = o.get('cell_color') or '#999999'
     csw = o.get('cell_width') or 0.75
     y0 = mt
-    if sec_title:
-        out.append(f'<text x="{W - 16:g}" y="14" text-anchor="end" font-family="serif" '
-                   f'font-size="12" fill="#999">{escape(_unescape(sec_title))}</text>')
-        y0 += 10
     syl_fs = int(fs * 0.6)
     syl_pad = max(2, int(syl_fs * 0.28))  # marge sous la baseline (ne touche pas la bordure)
     for r, row in enumerate(rows):
@@ -3703,6 +3714,13 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
             x = ml + idx * cell_w
             out.append(f'<rect x="{x:g}" y="{y:g}" width="{cell_w:g}" '
                        f'height="{cell_h:g}" fill="none" stroke="{cs}" stroke-width="{csw:g}"/>')
+            if focus is not None and focus.get("r") == r and focus.get("idx") == idx:
+                box = _focus_note_box(focus.get("token"), focus.get("part"),
+                                      x + cell_w / 2, y + cell_h / 2,
+                                      cell_w, cell_h, fs, o)
+                if box is not None:
+                    out.append(_focus_rect_svg(box, focus.get("color") or FOCUS_DEFAULT_COLOR,
+                                               spec or TUTO))
         for idx, tok in enumerate(row):
             x = ml + idx * cell_w
             rs, base_tok, re_, vs, ve, koe = _strip_repeat_marks(tok)
@@ -3722,11 +3740,13 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
     return "\n".join(out)
 
 
-def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None):
+def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus=None):
     # Layout tuto : horizontal, canvas WxH fixe (@tuto_page_size), 8 cases/dan et
     # 7 dans/page par défaut (calibré sur la vidéo exemple). Page 1 = titre/
     # accordage/infos seuls ; pages suivantes = tablature. Le bloc ::lyrics
     # n'est PAS rendu en tuto.
+    # focus = {"page", "dan", "case", "part", "token", "color"} : rectangle de
+    # focus sur la page concernée (événement de la carte d'événements).
     W, H = _tuto_page_size(song)
     spec = spec or TUTO
     if cols is None:
@@ -3745,21 +3765,321 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None):
     fs = max(spec.fs_min, int(cell_h * spec.fs_ratio))  # ratio fs/case ~0,38 (calibrage Portama)
 
     pages = [_tuto_title_page(song, W, H, opts, spec)]
+    for page, sec_title, rows_c, vrows_c, dan0 in _tuto_tab_pages(sections, cols, page_dans, spec):
+        fcell = None
+        if focus is not None and focus.get("page") == page:
+            fcell = {"r": focus["dan"] - dan0, "idx": focus["case"] - 1,
+                     "token": focus.get("token"), "part": focus.get("part"),
+                     "color": focus.get("color")}
+        pages.append(_tuto_tab_page(rows_c, vrows_c, W, H, ml, mt, cols, cell_w, cell_h,
+                                    fs, opts, sec_title, spec, focus=fcell))
+    return pages
+
+
+def _wrap_horizontal(tokens, cols):
+    return [tokens[i : i + cols] for i in range(0, len(tokens), cols)]
+
+
+# --------------------------------------------------------------------------- #
+# 3c-bis. Carte d'événements et focus (layout tuto)
+# --------------------------------------------------------------------------- #
+# La carte d'événements est le pivot n <-> t de la CLI, du futur lecteur, du
+# futur MIDI et de la génération vidéo : chaque note a un numéro n (1-based,
+# rang dans l'ordre de lecture) et un onset t (en temps, 1 temps = 1 case
+# non vide). Ordre de lecture tuto : dans 1 -> 7 de gauche à droite, cases
+# de haut en bas dans chaque dan ; page 1 = page de titre.
+# Grille de temps intra-case (notation 野村) : 4 positions par temps --
+# 拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75.
+EVENT_GRID = (0.0, 0.25, 0.5, 0.75)
+FOCUS_DEFAULT_COLOR = "#e63946"   # couleur du rectangle de focus
+FOCUS_STROKE_PT = 2.5              # épaisseur du trait (pt)
+FOCUS_RADIUS_PT = 2                # coins arrondis (pt)
+FOCUS_MARGIN_RATIO = 0.15          # marge de base autour du glyphe, x fs de la note
+FOCUS_EXTEND_RATIO = 0.6           # extension zone des ornements, x fs (moitié répartie sur chaque côté : le rectangle reste centré sur la note)
+FOCUS_SNAP = 0.25                  # tolérance de résolution d'une adresse t: (temps)
+
+
+def _events_map_params(song, cols=None, page_dans=None):
+    """Résolution des paramètres de grille tuto utilisés par la carte
+    d'événements (identique à celle du rendu tuto : render_svg -> _render_tuto)."""
+    spec = TUTO
+    if cols is None:
+        cols = spec.cells_per_dan
+    pd = page_dans if page_dans is not None else song.page_dans
+    if pd is None:
+        pd = spec.dans_per_block
+    elif spec.page_dans_cap:
+        pd = min(pd, spec.page_dans_cap)
+    return cols, pd
+
+
+def _tuto_tab_pages(sections, cols, page_dans, spec):
+    """Itère les pages de tablature du layout tuto dans l'ordre de lecture :
+    yield (page, sec_title, rows, vrows, dan0) -- page = n° de page 1-based
+    (1 = page de titre), rows/vrows = chunk de dans de la page,
+    dan0 = n (1-based, global) du premier dan de la chunk."""
+    page = 1
+    dan = 1
     for sec_title, content, kind, vocal, lead in sections:
         if kind not in spec.render_sections:
             continue
         rows = _wrap_horizontal(content, cols)
         vrows = _wrap_horizontal(vocal, cols) if vocal else []
         for start in range(0, len(rows), page_dans):
-            pages.append(_tuto_tab_page(rows[start:start + page_dans],
-                                        vrows[start:start + page_dans],
-                                        W, H, ml, mt, cols, cell_w, cell_h,
-                                        fs, opts, sec_title, spec))
-    return pages
+            page += 1
+            chunk = rows[start:start + page_dans]
+            yield page, sec_title, chunk, vrows[start:start + page_dans], dan
+            dan += len(chunk)
 
 
-def _wrap_horizontal(tokens, cols):
-    return [tokens[i : i + cols] for i in range(0, len(tokens), cols)]
+def _classify_token(tok):
+    """Nature et sous-parties d'un token de ::tab.
+    Retourne (nature, parts) ; nature None = case vide (aucun rôle musical,
+    ni temps ni événement). parts = liste de (label, sous-token) : sous-note
+    pour gobu/hayabiki/shuffle (label A/B, 1..N), [(None, base)] sinon.
+    Même précédence que render_cell : accord (+ = -) > gobu (/) > hayabiki (:).
+    Les événements sont exclusivement des notes ou des silences : tenu (.)
+    et marqueurs purs (|: :| (: :) seuls) = 1 temps SANS événement."""
+    _, base, _, _, _, _ = _strip_repeat_marks(tok)
+    if base in ("", EMPTY_TOKEN):
+        if tok and tok != EMPTY_TOKEN:
+            # |: :| (: :) seuls : case non vide = 1 temps, mais PAS d'événement
+            # (réservé à la phase B ; compte dans le temps seulement)
+            return "marqueur", [(None, base)]
+        return None, None
+    if base == SUSTAIN_TOKEN:
+        return "tenuto", [(None, base)]     # tenu : 1 temps, pas d'événement
+    if base == REST_TOKEN:
+        return "repos", [(None, base)]
+    if any(sep in base for sep in ("+", "=", "-")) and len(base) > 1:
+        if len([x for x in re.split(r"[+\-=]", base) if x]) >= 2:
+            return "accord", [(None, base)]
+    if "/" in base:
+        main_note, straddle_note = base.split("/", 1)
+        return "gobu", [("A", main_note), ("B", straddle_note)]  # 五分 : A à t, B à t+0,5
+    if ":" in base:
+        notes = base.split(":")
+        if len(notes) >= 2 and all(notes):
+            if len(notes) == 2:
+                return "hayabiki", [("A", notes[0]), ("B", notes[1])]  # A à t, B à t+0,75
+            return "shuffle", [(str(i + 1), note) for i, note in enumerate(notes)]
+        lone = notes[0] or notes[-1]
+        return "note", [(None, lone)]       # ":X" / "X:" = note seule
+    return "note", [(None, base)]
+
+
+def _event_offsets(nature, labels):
+    """Offsets en temps des sous-parties d'une case, relativement au t de la
+    case. gobu A/B : 0 et 0,5 (五分). hayabiki/shuffle à N notes : N offsets
+    répartis sur la grille 4 positions EVENT_GRID (N=2 -> 0 et 0,75)."""
+    if nature == "gobu":
+        return {"A": 0.0, "B": 0.5}
+    if nature in ("hayabiki", "shuffle"):
+        n = len(labels)
+        g = len(EVENT_GRID) - 1
+        return {p: EVENT_GRID[min(g, round(i * g / (n - 1)))] for i, p in enumerate(labels)}
+    return {None: 0.0}
+
+
+def build_events_map(song, cols=None, page_dans=None):
+    """Construit la carte d'événements ordonnée selon l'ordre de lecture tuto
+    (dans 1->7 de gauche à droite, cases de haut en bas dans chaque dan ;
+    page 1 = titre). Chaque case non vide = 1 temps ; case vide (- / ー
+    normalisé) : aucun rôle musical (ni événement ni temps).
+    Les événements sont exclusivement des NOTES ou des SILENCES : un tenu (.)
+    ou un marqueur pur (|: :| (: :) seul) avance le temps sans événement ;
+    une sous-partie vide d'un gobu (-/B) n'a pas d'événement non plus.
+    Retourne la liste des événements triés par n (1-based), chaque entrée :
+    {n, t, dan, case, page, section, token, nature, part}."""
+    cols, page_dans = _events_map_params(song, cols, page_dans)
+    sections = _build_sections(song, TUTO)
+    events = []
+    n = 0
+    t = 0.0
+    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+        for r, row in enumerate(rows):
+            dan = dan0 + r
+            for idx, tok in enumerate(row):
+                nature, parts = _classify_token(tok)
+                if nature is None:
+                    continue                      # case vide : ni temps ni événement
+                if nature in ("tenuto", "marqueur"):
+                    t += 1.0                      # 1 temps, mais pas d'événement
+                    continue
+                offsets = _event_offsets(nature, [label for label, _sub in parts])
+                for part, sub in parts:
+                    if sub in ("", EMPTY_TOKEN):
+                        continue                  # sous-partie vide (ex. -/B) : pas d'événement
+                    n += 1
+                    tv = t + offsets[part]
+                    events.append({
+                        "n": n,
+                        "t": int(tv) if float(tv).is_integer() else tv,
+                        "dan": dan,
+                        "case": idx + 1,
+                        "page": page,
+                        "section": sec_title,
+                        "token": tok,
+                        "nature": nature,
+                        "part": part,
+                    })
+                t += 1.0
+    return events
+
+
+def write_events_map(path, events, song, cols=None, page_dans=None):
+    """Export JSON complet de la carte d'événements (triée par n)."""
+    cols_r, pd_r = _events_map_params(song, cols, page_dans)
+    data = {
+        "format": "kkml-events-map",
+        "version": 1,
+        "layout": "tuto",
+        "cols": cols_r,
+        "page_dans": pd_r,
+        "count": len(events),
+        "events": events,
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+class FocusAddressError(ValueError):
+    """Adresse --focus invalide ou sans correspondance."""
+
+
+def resolve_focus_address(addr, events):
+    """Résout une adresse --focus sur la carte d'événements.
+    Retourne ("title", None) pour 0 / n:0 (page de titre),
+    ("event", ev) pour un n existant ou un t: snapé a +/-FOCUS_SNAP,
+    ("end", None) pour un n strictement supérieur au dernier événement
+    (position virtuelle page de fin, réservée par le mapping).
+    Lève FocusAddressError si l'adresse est invalide ou sans correspondance
+    (aucun fichier ne doit alors être écrit)."""
+    a = (addr or "").strip()
+    if a.startswith("t:"):
+        rest = a[2:]
+        if not re.fullmatch(r"\d+(\.\d+)?", rest):
+            raise FocusAddressError(
+                f"--focus {addr!r} : adresse temporelle invalide "
+                f"(attendu t:<entier ou décimal>, ex. t:4 ou t:1.5)")
+        tv = float(rest)
+        best = None
+        bestd = None
+        for ev in events:
+            d = abs(float(ev["t"]) - tv)
+            if bestd is None or d < bestd:
+                best, bestd = ev, d
+        if best is None or bestd > FOCUS_SNAP + 1e-9:
+            raise FocusAddressError(
+                f"--focus {addr!r} : aucun onset à +/-{FOCUS_SNAP:g} temps de t={rest} "
+                f"({len(events)} événement(s) dans la carte)")
+        return "event", best
+    rest = a[2:] if a.startswith("n:") else a
+    if not re.fullmatch(r"\d+", rest):
+        raise FocusAddressError(
+            f"--focus {addr!r} : adresse invalide "
+            f"(attendu 0, <n>, n:<entier> ou t:<décimal>)")
+    n = int(rest)
+    if n == 0:
+        return "title", None
+    if n > len(events):
+        return "end", None
+    return "event", events[n - 1]
+
+
+def _focus_note_box(tok, part, cx, cy, cell_w, cell_h, fs, opts=None):
+    """Boîte englobante du glyphe visé par le focus (layout tuto, orient 'h'),
+    en coordonnées de page : (bx, by, bw, bh, note_fs). bbox CJK du glyphe :
+    ~0,88 em au-dessus de la baseline, ~0,12 em en dessous. Accord empile :
+    bbox de l'empilement ; gobu A ou B : bbox de la sous-note seule ;
+    hayabiki/shuffle : bbox de la sous-note seule."""
+    o = opts or {}
+    _, base, _, _, _, _ = _strip_repeat_marks(tok)
+    if base.startswith('('):
+        base = base[1:]
+    suffixes = []
+    while len(base) > 1 and base[-1] in TECHNIQUE_CHARS:
+        suffixes.insert(0, base[-1])
+        base = base[:-1]
+    eff = int(fs * KUUBANCHI_RATIO) if 's' in suffixes else fs
+
+    def w_of(note, nfs):
+        # largeur rendue : fs pour 1 caractère, textLength CONDENSE_W sinon
+        return nfs if len(note) == 1 else nfs * CONDENSE_W.get(min(len(note), 3), 1.8)
+
+    if base in ("", EMPTY_TOKEN):
+        return None
+    if base == SUSTAIN_TOKEN:
+        return (cx - fs / 2, cy + fs * 0.227 - 0.88 * fs, fs, fs, fs)
+    if base == REST_TOKEN:
+        return (cx - fs / 2, cy + fs * 0.318 - 0.88 * fs, fs, fs, fs)
+    if any(sep in base for sep in ("+", "=", "-")) and len(base) > 1:
+        notes = [x for x in re.split(r"[+\-=]", base) if x]
+        if len(notes) >= 2:
+            n = len(notes)
+            step = eff * 0.82
+            start = cy - (n - 1) * step / 2
+            small = int(eff * CHORD_RATIO)
+            box_w = max(w_of(c, small) for c in notes)
+            top = start + small / 3 - small
+            bot = start + (n - 1) * step + small / 3 + 0.12 * small
+            return (cx - box_w / 2, top, box_w, bot - top, small)
+    if "/" in base:
+        main_note, straddle_note = base.split("/", 1)
+        if part == "B" and straddle_note:
+            ss = int(eff * STRADDLE_RATIO)
+            sx = cx + cell_w * 0.50          # centre sur la bordure droite (orient h)
+            sy = cy + ss * 0.318
+            w = w_of(straddle_note, ss)
+            return (sx - w / 2, sy - 0.88 * ss, w, ss, ss)
+        if main_note in ("", EMPTY_TOKEN):
+            return None
+        w = w_of(main_note, eff)
+        return (cx - w / 2, cy + eff * 0.318 - 0.88 * eff, w, eff, eff)
+    if ":" in base:
+        notes = base.split(":")
+        if len(notes) >= 2 and all(notes):
+            n = len(notes)
+            if n == 2:
+                sh = min(eff * SHUFFLE_RATIO, cell_w / 2.9)
+                x_left = cx - cell_w / 2
+                m = (cell_w - 2 * sh) / 3
+                x = x_left + cell_w - m - sh / 2 if part == "B" else x_left + m + sh / 2
+                y = cy + sh * 0.318
+                return (x - sh / 2, y - 0.88 * sh, sh, sh, sh)
+            sh = int(eff * (0.60 if n == 3 else 0.52))
+            try:
+                i = int(part) - 1
+            except (TypeError, ValueError):
+                i = 0
+            i = max(0, min(n - 1, i))
+            x = cx - fs * 0.42 + i * (fs * 0.84 / (n - 1))
+            y = cy + sh * 0.318
+            return (x - sh / 2, y - 0.88 * sh, sh, sh, sh)
+        lone = notes[0] or notes[-1]
+        w = w_of(lone, fs)
+        return (cx - w / 2, cy + fs * 0.318 - 0.88 * fs, w, fs, fs)
+    w = w_of(base, eff)
+    return (cx - w / 2, cy + eff * 0.318 - 0.88 * eff, w, eff, eff)
+
+
+def _focus_rect_svg(box, color, spec):
+    """Rectangle de focus CENTRÉ sur la note : bbox du glyphe + marge uniforme
+    (FOCUS_MARGIN_RATIO + FOCUS_EXTEND_RATIO/2) x fs de chaque côté — la note
+    est au centre du rectangle ; la marge uniforme atteint aussi la zone des
+    ornements haut-droite (uchi ｀ kaki ⌝ nuchi ゜).
+    Sans remplissage, stroke FOCUS_STROKE_PT, coins arrondis FOCUS_RADIUS_PT."""
+    bx, by, bw, bh, nfs = box
+    pad = (FOCUS_MARGIN_RATIO + FOCUS_EXTEND_RATIO / 2) * nfs
+    x = bx - pad
+    y = by - pad
+    w = bw + 2 * pad
+    h = bh + 2 * pad
+    sw = spec.u(FOCUS_STROKE_PT)
+    rx = spec.u(FOCUS_RADIUS_PT)
+    return (f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" '
+            f'fill="none" stroke="{color}" stroke-width="{sw:g}" rx="{rx:g}"/>')
 
 
 # --------------------------------------------------------------------------- #
@@ -5821,6 +6141,15 @@ def main():
                          "blocs x dans_per_block ; surcharge @dans_per_page)")
     ap.add_argument("--kinsoku", choices=["simple", "strict", "off"], default=None,
                     help="kinsoku JLREQ au repli des paroles ::lyrics (surcharge @kinsoku)")
+    ap.add_argument("-F", "--focus", metavar="ADRESSE", default=None,
+                    help="focus (layout tuto) : 0 = page de titre seule ; <n> ou n:<n> = événement n de la "
+                         "carte ; t:<x> = adresse temporelle (snap ±0,25 temps). Toujours UN seul fichier "
+                         "SVG (mono-page, pas de multi-page) : <base>-focus-<n>.svg, ou nom exact avec -o ; "
+                         "rectangle autour de la note")
+    ap.add_argument("--focus-color", metavar="COULEUR", default=FOCUS_DEFAULT_COLOR,
+                    help=f"couleur du rectangle de focus (défaut {FOCUS_DEFAULT_COLOR})")
+    ap.add_argument("--events-map", metavar="FICHIER.json", default=None,
+                    help="exporte la carte d'événements (ordre de lecture tuto, n <-> t) en JSON")
     args = ap.parse_args()
 
     if args.input == "-":
@@ -5832,8 +6161,75 @@ def main():
         out_path = args.output or (args.input.rsplit(".", 1)[0] + ".svg")
 
     song = parse_kkml(text)
+    layout = args.layout or song.layout
+
+    # Carte d'événements (pivot n <-> t) et résolution de l'adresse --focus
+    # AVANT tout écriture : aucune correspondance -> aucun fichier, exit 1.
+    events = None
+    focus = None        # dict passé à render_svg (rectangle de focus)
+    mono_page = None    # n° de page à rendre seul (mono-page), ou "last"
+    focus_num = 0       # numéro de focus résolu (seul compte dans le nom du fichier)
+    focus_active = args.focus is not None and layout == "tuto"
+    if args.events_map is not None or args.focus is not None:
+        events = build_events_map(song, cols=args.cols, page_dans=args.page_dans)
+    if args.focus is not None and not focus_active:
+        print(f"kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle",
+              file=sys.stderr)
+    if args.focus is not None and focus_active:
+        color = (args.focus_color or "").strip() or FOCUS_DEFAULT_COLOR
+        if not _COLOR_RE.fullmatch(color):
+            print(f"kkml2svg: WARNING: --focus-color {args.focus_color!r} n'est pas une couleur HTML "
+                  f"valide (#rgb, #rrggbb ou nom CSS), défaut {FOCUS_DEFAULT_COLOR} appliqué",
+                  file=sys.stderr)
+            color = FOCUS_DEFAULT_COLOR
+        try:
+            kind, ev = resolve_focus_address(args.focus, events)
+        except FocusAddressError as e:
+            print(f"kkml2svg: ERROR: {e}", file=sys.stderr)
+            return 1
+        if kind == "title":
+            mono_page = 1
+            focus_num = 0
+        elif kind == "end":
+            rest = args.focus.strip()
+            rest = rest[2:] if rest.startswith("n:") else rest
+            focus_num = int(rest)
+            print(f"kkml2svg: INFO: --focus {args.focus!r} : n supérieur au dernier événement "
+                  f"(n={len(events)}) — position virtuelle « page de fin » (non implémentée), "
+                  f"rendu de la dernière page sans rectangle",
+                  file=sys.stderr)
+            mono_page = "last"
+        else:
+            focus = {"page": ev["page"], "dan": ev["dan"], "case": ev["case"],
+                     "part": ev.get("part"), "token": ev["token"], "color": color}
+            mono_page = ev["page"]
+            focus_num = ev["n"]
+
+    if args.events_map is not None:
+        write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
+        print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s)) écrite dans "
+              f"{args.events_map}", file=sys.stderr)
+
     svgs = render_svg(song, cols=args.cols, layout=args.layout,
-                       page_dans=args.page_dans, kinsoku=args.kinsoku)
+                      page_dans=args.page_dans, kinsoku=args.kinsoku, focus=focus)
+
+    if focus_active:
+        # En cas de focus : toujours UN seul fichier SVG (mono-page, jamais de
+        # suffixe -N, pas de multi-page) — la page contenant l'événement (page de
+        # titre pour 0, dernière page pour n > dernier). -o explicite = nom
+        # exact ; sinon <base>-focus-<n>.svg, où n est le NUMÉRO de focus
+        # résolu (seul le numéro compte dans le nom, jamais de n° de page).
+        idx = len(svgs) - 1 if mono_page == "last" else mono_page - 1
+        if args.output:
+            focus_path = args.output
+        else:
+            base = "output" if args.input == "-" else args.input.rsplit(".", 1)[0]
+            focus_path = f"{base}-focus-{focus_num}.svg"
+        with open(focus_path, "w", encoding="utf-8") as f:
+            f.write(svgs[idx])
+        print(f"OK: {focus_path}  ({len(svgs[idx])} octets)", file=sys.stderr)
+        return 0
+
     if len(svgs) == 1:
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(svgs[0])
@@ -5848,7 +6244,8 @@ def main():
                 f.write(svg)
             print(f"OK: {page_path}  ({len(svg)} octets)", file=sys.stderr)
         print(f"{len(svgs)} pages générées", file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

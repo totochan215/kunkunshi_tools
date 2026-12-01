@@ -15,6 +15,7 @@ Usage :
 import contextlib
 import io
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -80,5 +81,23 @@ assert out_sec == out, (out, out_sec)
 out2 = c.clean("::part 南島節\n::tab\n合 工\n::\n")
 assert "::part 南島節" in out2 and out2 == out
 print("OK cleaner : ::song/::section réémis en ::part ; ::part conservé (idempotent)")
+
+# 6. tuto : le nom de section ::part N'EST PAS rendu (hors contrat ; supprimé
+#    le 2026-11-28 en review de la PR focus) — pas de bloc métadonnée haut-droite,
+#    pas de décalage de grille (1re bordure de case à y = mt = 16)
+kkml_t = "@title c\n::part \u5b89\u6ce2\u7bc0\n::tab\n\u5408 \u5c3a\n::\n"
+with contextlib.redirect_stderr(io.StringIO()):
+    pages = k.render_svg(k.parse_kkml(kkml_t), layout="tuto")
+svg_t = pages[1]
+assert "\u5b89\u6ce2\u7bc0" not in svg_t, "nom ::part encore rendu en tuto"
+assert 'y="14"' not in svg_t
+first_grid = re.search(r'<rect x="[0-9.]+" y="([0-9.]+)"', svg_t)
+assert float(first_grid.group(1)) == 16, first_grid.group(1)
+# vertical/horizontal continuent de rendre le nom de section (fs 14, #333)
+for lay in ("vertical", "horizontal"):
+    with contextlib.redirect_stderr(io.StringIO()):
+        svg_l = "".join(k.render_svg(k.parse_kkml(kkml_t), layout=lay))
+    assert "\u5b89\u6ce2\u7bc0" in svg_l and 'font-size="14"' in svg_l, lay
+print("OK tuto : nom ::part non rendu (grille à y=16) ; vertical/horizontal inchangés (fs 14)")
 
 print("\nTous les tests ::part passent.")

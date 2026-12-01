@@ -121,6 +121,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 - ✅ (2026-11-28) **`lyr_blocks` consommé en mega** : `MEGA.lyr_blocks=2, lyr_blocks_max=5, lyr_block_gap=30` (= tab_block_gap). Les pages A3 dédiées aux paroles utilisent désormais `lyr_block_spans()` sur la même hauteur totale que les blocs de tab (`tab_blocks × cells_per_dan × cell_h + gaps`) : défaut 2 blocs = rendu **byte-identique** (vérifié bit-exact : h == blk_h_tab, y0 identiques ; 110 échantillons x 6 layouts vs HEAD), `@lyr_blocks N` jusqu'à 5 (clamp + WARNING via `_lyr_blocks_count`), capacité `per_page = lyr_blocks × max_cols`. Tests `test_mega_breaks.py` §8 + `test_chindami_lyr_blocks.py` §1 + `test_layout_constants.py`. Docs `docs/svg-layout.md` (section mega), `docs/kkml-format.md` (`@lyr_blocks`).
 
 - ✅ (2026-11-28) **Renommage `@tuto_block` -> `@tuto_page_size`** (c'est la TAILLE DE PAGE LxH du layout tuto, pas un nombre de blocs — cohérent avec `tab_blocks`/`lyr_blocks`) : alias `@tuto_block` accepté au parsing (INFO variante, forme collée comprise via META_KEYS) et rectifié par kkml_clean (`META_ALIASES`), fonction `_tuto_page_size()`, commentaires, docs (`kkml-format.md`, `svg-layout.md`), figure tuto (libellés), test `test_clean_meta.py` §11. Rendus byte-identiques (110 échantillons x 6 layouts vs HEAD ; aucun sample n'utilise @tuto_block).
+- ✅ (2026-11-28) **tuto : le nom de section `::part` n'est plus rendu** (signalé en review de la PR focus : bloc métadonnée haut-droite fs 12 #999 à `x=W−16, y=14` + décalage de grille de 10 px, prévu par aucun contrat). Suppression dans `_tuto_tab_page` ; changement de rendu volontaire : seuls les medleys en tuto changent (`PSC-eisa-medley`, fixture `medley-samples`), tous les autres rendus byte-identiques. `vertical`/`horizontal` (en-tête de section fs 14 #333) et `mega` (documenté) inchangés. Test `tests/test_part.py` n°6. Docs `docs/svg-layout.md` (section tuto : « `::part` non rendu en tuto »), `docs/kkml-format.md` (`::part`).
 
 ## 1. Validations en attente (bloquantes ou quasi)
 
@@ -208,6 +209,34 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
   jamais dans la grille (collision avec la normalisation REST_VARIANTS → ◯).
 - 撥記号 (coups de plectre).
 - Annotations de tempo : 五分拍子 (「此間X分Y厘脉」), 少緩弾 / 少早弾.
+
+### Phase A — Focus et carte d'événements (mise en évidence d'une note)
+
+- ✅ (2026-11-28) **A1 — Carte d'événements** (`kkml2svg.py`, `--events-map FICHIER.json`) : construite au chargement, ordonnée selon l'ordre de lecture tuto (dans 1→7 de gauche à droite, cases de haut en bas dans chaque dan ; page 1 = titre). Règles de temps : case non vide = 1 temps ; note/accord/silence ◯ = 1 événement à t entier ; 五分 (gobu) A/B = 2 événements à t et t+0,5 ; hayabiki A:B = t et t+0,75 ; shuffle ≥ 3 notes = N événements sur la grille 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) ; case vide (- / ー normalisé) = aucun rôle musical. **Événements = exclusivement des notes ou des silences** : tenu (.) et marqueurs purs = 1 temps sans événement (pas de n) ; gobu -/B = 1 seul événement (B). n = rang parmi les notes/silences ; t avance sur toute case non vide (n et t peuvent diverger). Entrées `{n, t, dan, case, page, section, token, nature, part}`, triées par n. **La carte d'événements est le pivot des phases lecture/MIDI/vidéo ci-dessous (B, C, D)** : adresse unique de pilotage = n (le MIDI pilote en n via la carte de correspondance n↔t, la carte fait la traduction temps→n) ; t est une entrée CLI humaine convertie en n par la même carte.
+- ✅ (2026-11-28) **focus (tuto)** — A2 (`--focus`/`-F`, `--focus-color` défaut #e63946) : `--focus 0` = page de titre seule, sans rectangle ; `--focus 23` / `n:23` = événement n (n: préfixe par défaut, seul t: porte un préfixe) ; `--focus t:4` / `t:1.5` = adresse temporelle snapée à ±0,25 temps sur l'onset le plus proche ; rendu toujours MONO-PAGE (UN seul fichier SVG, jamais de suffixe -N, pas de multi-page en cas de focus — `--all-pages` supprimé à ce stade, à rétablir ultérieurement si besoin pour l'automation MIDI / la roulette de défilement ; sans -o : `<base>-focus-<n>.svg` où n = numéro de focus résolu, seul le numéro compte dans le nom ; -o = nom exact). Rectangle CENTRÉ sur la NOTE (pas de la case) : bbox du glyphe (CJK ~0,88 em au-dessus de la baseline, ~0,12 em dessous) + marge uniforme ~0,45 fs de chaque côté (0,15 fs + moitié de l'extension ~0,6 fs répartie sur les 4 côtés, qui atteint la zone des ornements uchi ｀ kaki ⌝ nuchi ゜) ; accord empilé = bbox de l'empilement ; gobu A/B = bbox de la sous-note seule ; tracé après la grille, avant les textes (texte toujours au-dessus), trait ~2,5 pt, coins arrondis ~2 pt, sans remplissage, pas d'extension à la colonne marker. Aucune correspondance (n hors bornes, t sans onset à ±0,25) = aucun fichier écrit + `kkml2svg: ERROR:` + exit 1 ; n > dernier événement = INFO + dernière page sans rectangle + exit 0 (position virtuelle « page de fin », réservée par le mapping) ; layout non tuto = `kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle` + rendu normal complet, exit 0. Non-régression stricte : rendus sans --focus byte-identiques sur tous les échantillons × 6 layouts (`tests/run_tests.py` + suite `test_*.py`) ; tests dédiés `tests/test_focus.py` (en CI). Vérifié sur かぎやで風節 (tuto) : le gobu 合/尺:| = n=8 (t=7, A) / n=9 (t=7,5, B), et `-F 9` = `-F t:7.5` (même rectangle). Layout tuto calibré sur la vidéo exemple https://www.youtube.com/watch?v=GvcZoeCbIPQ. Docs : `docs/kkml-format.md` (carte d'événements + CLI), `docs/svg-layout.md` (géométrie du rectangle, z-order, mono-page), `docs/notation.md` (paragraphe 五分 ; « straddle » retiré des docs utilisateur).
+- ⬜ A3 Page de fin virtuelle (ご清聴ありがとうございました) : réservée par le mapping (n > dernier événement), à rendre comme page de fin du document quand elle existera (le mapping n restera stable).
+- ⬜ A4 Généralisation du focus aux autres layouts (vertical, horizontal, mega, nomura, chindami) : gestion des éléments annexes (paroles, rubys, colonnes marker), géométrie du rectangle par layout. La carte d'événements est construite pour tuto ; sa généralisation aux autres layouts est un point de roadmap, pas de A2.
+
+### Phase B — Lecture du KKML
+
+- ⬜ B1 Tempo : sémantique @speed (BPM, 1 temps = 1 beat) + valeur par défaut (❓ décision : tempo par défaut) ;
+- ⬜ B2 Événements de contrôle dans la carte (|: :|, (: :) boucle vocale, fins de morceau) : la carte reste linéaire, un moteur de navigation expansionne les boucles. Prérequis de C1 et D1 ;
+- ⬜ B3 Lecteur HTML (--player) : pages SVG + carte, avance en n, bascule de page automatique, clavier ←/→ et molette, position 0 = page de titre, lecture au tempo ;
+- ⬜ B4 Son sanshin : synthèse des 3 cordes, hauteurs par kandokoro + choshi (tables existantes, chogen/choshi déjà résolus côté Portama) ; ❓ décision : Karplus-Strong synthétisé contre samples enregistrés.
+
+### Phase C — MIDI
+
+- ⬜ C1 kkml2midi.py : carte → pistes MIDI (hauteur par kandokoro, silences, tempo, boucles expansionnées par le moteur B2, ornements en vélocité/notes brèves) ;
+- ⬜ C2 Calibration des hauteurs (réutiliser les tables Portama résolues : puaAudioMap, chogen, choshi) ;
+- ⬜ C3 Pilotage MIDI → n via la carte (déjà arbitré : le MIDI traduit ses temps en n, puis déclenche).
+
+### Phase D — Vidéo didactique
+
+- ⬜ D1 kkml2video.py : boucle de frames (--focus n → SVG), rastérisation via le même moteur que kkml2pdf.py (rsvg-convert/inkscape/cairosvg, détection auto), assemblage ffmpeg, piste audio (MIDI rendu ou interprétation enregistrée) ; ❓ décision : ffmpeg requis chez l'utilisateur ;
+- ⬜ D2 Pages de titre et de fin dans le flux vidéo (page de fin déjà réservée par le mapping n) ;
+- ⬜ D3 Design de l'overlay vidéo : fondu du surlignage de la note précédente, mise en valeur des syllabes vocal.
+
+Dépendances : B2 requis avant C1 et D1 ; B4 et C indépendants ; D1 dépend du focus (A2) et de B2. Référence vidéo de calibration du layout tuto : https://www.youtube.com/watch?v=GvcZoeCbIPQ (déjà citée pour le POC tuto).
 
 ## 3. Backlog Portama (conversion JSON → KKML)
 

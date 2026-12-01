@@ -106,7 +106,7 @@ Les mises en page ou la ligne de commande peuvent surcharger certaines métadonn
 ## Sections
 
 ### Chanson nommée
-`::part nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant (utile en layout `mega` pour un medley : le nom de chaque chanson est imprimé au-dessus de ses colonnes). `::parts nom` (pluriel), `::song nom` et `::section nom` sont d'anciens noms acceptés comme alias de `::part nom` (renommés avec une info stderr) — `::song` renommé en `::part` le 2026-11-23 ; `::section` était trop générique, `::tab` étant déjà une section.
+`::part nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant (rendu en en-tête de section en `vertical`/`horizontal`, au-dessus des colonnes de la chanson en `mega` ; **non rendu en `tuto`**). `::parts nom` (pluriel), `::song nom` et `::section nom` sont d'anciens noms acceptés comme alias de `::part nom` (renommés avec une info stderr) — `::song` renommé en `::part` le 2026-11-23 ; `::section` était trop générique, `::tab` étant déjà une section.
 
 De même, les fautes de frappe usuelles sont acceptées comme alias et rectifiées
 en nom canonique par `kkml_clean.py` (avec une info stderr au parsing) :
@@ -183,8 +183,8 @@ Séparateurs à l'intérieur d'une figure (dans une cellule) :
 | `//`         | Quatre doubles croches                  | `合//工//中//上`       |
 | `/` `//`     | Une croche et deux double croches       | `合/工//中`           |
 | `//` `/`     | Deux double croches et une croche       | `合//工/中`           |
-| `/` avec `-` à gauche | Note à cheval seule (pas de note principale — Portama : cellule principale vide + straddle) | `-/合` |
-| `/` en tête de bloc | **Straddle de tête** (rang -1) : note à cheval sur le bord *précédent* de la 1re case (haut en vertical, gauche en horizontal) — token `/B` en tout premier token du bloc `::tab` ; ne consomme pas de case ; hors tête de bloc : avertissement + ignoré. Rendu : vertical, horizontal, mega | `/六` |
+| `/` avec `-` à gauche | Note à cheval seule (pas de note principale — Portama : cellule principale vide + note à cheval) | `-/合` |
+| `/` en tête de bloc | **Note à cheval de tête** (rang -1) : note à cheval sur le bord *précédent* de la 1re case (haut en vertical, gauche en horizontal) — token `/B` en tout premier token du bloc `::tab` ; ne consomme pas de case ; hors tête de bloc : avertissement + ignoré. Rendu : vertical, horizontal, mega | `/六` |
 | `:`          | Une croche pointée et une double croche | `合:工`               |
 | `::`         | Une double croche et une croche pointée | `合::工`              |
 | `+` `=` `-`  | Accord (notes simultanées, max 3) — `+` canonique, `=` et `-` variantes acceptées | `四+工`, `四=工` ou `合+四+工` |
@@ -356,6 +356,36 @@ Au sein des sections `tab::`, les kandokoro étendus exprimés sous la forme d'u
 | `叱` (U+53F1)  | `ロ七`            |
 | `叭` (U+53ED)  | `ロ八`            |
 | `㕤` (U+3564)  | `ロ九`            |
+
+## Carte d'événements et focus (`kkml2svg.py`)
+
+`kkml2svg.py` construit au chargement une **carte d'événements** ordonnée selon l'ordre de lecture du layout `tuto` (dans 1→7 de gauche à droite, cases de haut en bas dans chaque dan ; page 1 = page de titre). C'est l'unique point de traduction **n↔t** pour la CLI, le futur lecteur, le futur MIDI et la génération vidéo : chaque note a un numéro **n** (rang 1-based dans l'ordre de lecture ; silences et accords inclus) et un **onset t** (en temps).
+
+Règles de temps :
+
+- chaque case non vide = 1 temps ;
+- note seule, accord (`A+B` / `A=B` / `A-B`), silence `◯` : 1 événement à t entier de la case ;
+- **五分 (gobu)** `A/B` (note à cheval sur le filet) : 2 événements à t et t+0,5 — A et B ont 2 numéros distincts ;
+- hayabiki `A:B` : t et t+0,75 ;
+- shuffle à 3 notes et plus (`A:B:C…`) : N événements répartis sur la grille 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) ;
+- case vide (`-`, ou `ー` / `ｰ` / `－` normalisés) : **aucun rôle musical** — ni événement ni temps (y compris en fin de chanson et entre deux morceaux d'une compilation).
+
+**Les événements sont exclusivement des notes ou des silences** : un tenu (`.`) ou un marqueur pur (`|:`, `:|`, `(:`, `:)` seuls dans leur case) avance le temps d'1 temps **sans événement** (pas de n) ; une sous-partie vide d'un gobu (`-/B`) n'a pas d'événement non plus (seule la sous-note B en a un, à t+0,5). `n` = rang parmi les événements (notes/silences) ; `t` avance sur toute case non vide, donc n et t peuvent diverger.
+
+Chaque entrée de la carte : `{n, t, dan, case, page, section, token, nature, part}` — `nature` = `note` | `accord` | `repos` | `gobu` | `hayabiki` | `shuffle` ; `part` = `A`/`B` pour gobu/hayabiki, `1..N` pour un shuffle, `null` sinon.
+
+Options CLI (layout `tuto` uniquement pour l'instant) :
+
+- `--events-map FICHIER.json` : exporte la carte complète (triée par n) en JSON ;
+- `-F ADRESSE` / `--focus ADRESSE` : rend, avec un rectangle autour de la note, la page contenant l'événement adressé — **toujours en mono-page** (un seul fichier SVG, jamais de suffixe `-N`, pas de multi-page en cas de focus) :
+  - `--focus 0` : page de titre seule (page 1), sans rectangle ;
+  - `--focus 23` ou `--focus n:23` : événement n=23 (`n:` est le préfixe par défaut, pas d'ambiguïté — seul `t:` porte un préfixe) ;
+  - `--focus t:4` ou `--focus t:1.5` : adresse temporelle (entier ou décimal valides après `t:`), résolue sur l'événement dont l'onset est le plus proche à ±0,25 temps ;
+  - sans `-o` : `<base>-focus-<n>.svg`, où **n est le numéro de focus résolu** (seul le numéro compte dans le nom, jamais de n° de page — ex. `--focus t:7.5` se résout en n=9 et donne `…-focus-9.svg`) ; `-o` explicite = nom exact ;
+  - `--focus-color COULEUR` : couleur du rectangle (défaut `#e63946`) ;
+  - aucune correspondance (n hors bornes, t sans onset dans la tolérance) : **aucun fichier écrit**, `kkml2svg: ERROR: …` sur stderr, exit 1 ;
+  - n strictement supérieur au dernier événement : position virtuelle « page de fin » (ご清聴ありがとうございました, non implémentée pour l'instant) — rendu de la dernière page sans rectangle + INFO stderr, exit 0 (le mapping n restera stable quand la page de fin existera) ;
+  - sur un layout non supporté (autre que `tuto`) : `kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle` sur stderr + rendu normal complet, exit 0.
 
 ## Bonnes pratiques
 

@@ -133,7 +133,7 @@ Portama autorise deux réglages :
 Les cellules sont organisées comme suit :
 
 - Index pair (0, 2, 4, ...) = note principale
-- Index impair (1, 3, 5, ...) = note à cheval sur deux cases (straddle)
+- Index impair (1, 3, 5, ...) = note à cheval (五分) sur deux cases
 
 La combinaison d'une cellule paire et d'une cellule impaire donne les figures rythmiques suivantes.
 
