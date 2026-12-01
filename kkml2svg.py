@@ -3995,8 +3995,8 @@ def build_control_map(song, cols=None, page_dans=None):
     vocal_loop_end | song_end.
     passes par défaut (arbitrage 2026-12-01) : boucle instrumentale = 2
     passages en tout, puis le reste de la chanson ; boucle vocale = nombre de
-    couplets de la section (hors hayashi), repli DEFAULT_LOOP_PASSES si la
-    section n'a pas de paroles."""
+    couplets de la section (hors hayashi), et 1 seul passage (lecture simple)
+    si aucun couplet n'est renseigné."""
     def _tj(v):
         v = float(v)
         return int(v) if v.is_integer() else v
@@ -4029,7 +4029,7 @@ def build_control_map(song, cols=None, page_dans=None):
                     controls.append({**entry, "kind": "loop_end"})
                 if vs:
                     controls.append({**entry, "kind": "vocal_loop_start",
-                                     "passes": verses.get(sec_title, 0) or DEFAULT_LOOP_PASSES})
+                                     "passes": max(verses.get(sec_title, 0), 1)})
                 if ve:
                     controls.append({**entry, "kind": "vocal_loop_end"})
                 last_filled = (dan, idx + 1, page, sec_title)

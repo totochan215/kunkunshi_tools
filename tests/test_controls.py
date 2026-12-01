@@ -89,12 +89,13 @@ assert [(c["kind"], c["t"], c["dan"], c["case"], c["section"]) for c in c2] == [
 assert [(e["n"], e["t"], e["section"]) for e in e2] == [(1, 0, "A"), (2, 1, "A"), (3, 2, "B")], e2
 print("OK medley : song_end par section ::part, case vide entre morceaux hors temps")
 
-# 2b. Boucle vocale sans paroles : repli à DEFAULT_LOOP_PASSES
+# 2b. Boucle vocale sans couplet renseigné (ex. 仲順流[ちゅんじゅんなが]り :
+#     allLyricsData = placeholder "歌詞を入力" seul) : 1 seul passage (lecture simple)
 with contextlib.redirect_stderr(io.StringIO()):
     c3 = k.build_control_map(k.parse_kkml("@title t\n::tab\n(:合 合:)\n::\n"))
 assert [(c["kind"], c.get("passes")) for c in c3 if "vocal" in c["kind"]] == \
-    [("vocal_loop_start", 2), ("vocal_loop_end", None)], c3
-print("OK boucle vocale sans ::lyrics : repli passes=2")
+    [("vocal_loop_start", 1), ("vocal_loop_end", None)], c3
+print("OK boucle vocale sans couplet renseigné : passes=1 (lecture simple)")
 
 # 2c. Accordage exotique (ex. @choshi ichiniage, vu sur てぃんさぐぬ花) : simple
 #     métadonnée, AUCUN effet sur la carte de contrôle (fixture non conservée)
