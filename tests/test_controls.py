@@ -96,6 +96,14 @@ assert [(c["kind"], c.get("passes")) for c in c3 if "vocal" in c["kind"]] == \
     [("vocal_loop_start", 2), ("vocal_loop_end", None)], c3
 print("OK boucle vocale sans ::lyrics : repli passes=2")
 
+# 2c. Accordage exotique (ex. @choshi ichiniage, vu sur てぃんさぐぬ花) : simple
+#     métadonnée, AUCUN effet sur la carte de contrôle (fixture non conservée)
+with contextlib.redirect_stderr(io.StringIO()):
+    c4 = k.build_control_map(k.parse_kkml("@choshi ichiniage\n::tab\n|:合 合 合:| 合\n::\n"))
+assert [(c["kind"], c["t"], c.get("passes")) for c in c4] == [
+    ("loop_start", 0, 2), ("loop_end", 2, None), ("song_end", 3, None)], c4
+print("OK accordage exotique (@choshi quelconque) : sans effet sur la carte")
+
 # --------------------------------------------------------------------------- #
 # 3. Exemple réel Portama (だんじゅかりゆし) : portama2kkml -> KKML -> carte
 #    boucle instrumentale |:中 … 巭:| (dan 1, cases 1..8) : 2 passages en tout,
