@@ -89,6 +89,26 @@ def _speed_text(song):
     return f"♩={v}" if v else ""
 
 
+DEFAULT_SPEED = 104   # tempo par défaut en BPM (1 temps = 1 beat), si @speed absent
+
+
+def speed_bpm(song):
+    """Tempo effectif en BPM : @speed (entier ou décimal positif), défaut
+    DEFAULT_SPEED (104) si absent — le défaut n'est PAS rendu à l'image
+    (_speed_text reste vide sans @speed). 1 temps de la carte d'événements
+    = 1 beat : secondes = t * 60 / speed. Valeur invalide -> WARNING + défaut."""
+    v = song.meta.get("speed", "").strip()
+    if not v:
+        return DEFAULT_SPEED
+    if re.fullmatch(r"\d+(\.\d+)?", v):
+        bpm = float(v)
+        if bpm > 0:
+            return int(bpm) if bpm.is_integer() else bpm
+    _warn_once(f"@speed {v!r} invalide (nombre positif attendu, ex. 104 ou 68.5), "
+               f"défaut {DEFAULT_SPEED} BPM appliqué")
+    return DEFAULT_SPEED
+
+
 def _meta_blocks(song, speed_h=False, order=None):
     """Blocs de métadonnées dans l'ordre commun META_ORDER (order = surcharge
     par layout, LayoutSpec.meta_order ; défaut META_ORDER).
@@ -3957,6 +3977,7 @@ def write_events_map(path, events, song, cols=None, page_dans=None):
         "layout": "tuto",
         "cols": cols_r,
         "page_dans": pd_r,
+        "speed": speed_bpm(song),      # tempo effectif en BPM (1 temps = 1 beat)
         "count": len(events),
         "events": events,
     }

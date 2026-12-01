@@ -95,7 +95,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_color`, `frame_color`, `frame_width`, `cell_color`, `cell_width`, `arrow_color`, `arrow_width`, `rep_fill`, `vrep_fill`, `circle_width` du `LayoutSpec` de `kkml2svg.py`) ; la métadonnée KKML correspondante surcharge le défaut du layout. Une valeur invalide (couleur non HTML, épaisseur non positive, `rep_fill`/`vrep_fill` autre que `on`/`off`) est ignorée avec un `AVERTISSEMENT` et le défaut du layout s'applique. Chindami : `cell_width = arrow_width = 0.4` (filets 0,4 pt), `rep_fill = on` par défaut (flèches instrumentales pleines : seule la tête est remplie, la queue en L du path porte `fill="none"`), `vrep_fill = off` (disques vocaux creux), `circle_width = 0.5` (cercles de 尺).
 | `@musicno`       | —          | Numéro de morceau (champ Portama `musicno`, entier). Valeur stockée telle quelle ; affichée en layout `chindami` (tronquée mod 1000 si > 999) |
 | `@chogen`        | `5`        | Accordage absolu en demi-tons (champ Portama `chogen`, chaîne, ex. `"5"`). Valeur stockée telle quelle. Se déduit de `@base_note` et vice-et-versa. |
-| `@speed`         | —          | Tempo en bpm (champ Portama `speed`, chaîne, ex. `"68"`). Rendu `♩=120` en horizontal, fs 12, sans espace : à droite du titre avant `@choshi` (layouts horizontaux sauf tuto), sous le titre centré au-dessus de `@choshi` (vertical, chindami, nomura, mega), page de titre sous le titre (tuto) |
+| `@speed`         | **104**    | Tempo en **BPM** (champ Portama `speed`, chaîne, ex. `"68"`) : **1 temps = 1 beat**. Valeur invalide (non numérique ou ≤ 0) = WARNING + défaut 104. Rendu `♩=120` en horizontal, fs 12, sans espace (uniquement si `@speed` est présent — le défaut 104 n'est **pas** imprimé) : à droite du titre avant `@choshi` (layouts horizontaux sauf tuto), sous le titre centré au-dessus de `@choshi` (vertical, chindami, nomura, mega), page de titre sous le titre (tuto). Le tempo effectif est exporté dans la carte d'événements (champ `speed` du JSON `--events-map`) |
 | `@rythm`         | —          | Rythme (champ Portama `rhythm`, chaîne). Valeur stockée telle quelle          |
 | `@rythm_mode`    | —          | Mode rythmique (champ Portama `rhythmMode`, chaîne). Valeur stockée telle quelle |
 
@@ -373,6 +373,8 @@ Règles de temps :
 **Les événements sont exclusivement des notes ou des silences** : un tenu (`.`) ou un marqueur pur (`|:`, `:|`, `(:`, `:)` seuls dans leur case) avance le temps d'1 temps **sans événement** (pas de n) ; une sous-partie vide d'un gobu (`-/B`) n'a pas d'événement non plus (seule la sous-note B en a un, à t+0,5). `n` = rang parmi les événements (notes/silences) ; `t` avance sur toute case non vide, donc n et t peuvent diverger.
 
 Chaque entrée de la carte : `{n, t, dan, case, page, section, token, nature, part}` — `nature` = `note` | `accord` | `repos` | `gobu` | `hayabiki` | `shuffle` ; `part` = `A`/`B` pour gobu/hayabiki, `1..N` pour un shuffle, `null` sinon.
+
+**Tempo** : `@speed` en BPM, **défaut 104** si absent, exporté dans le JSON de la carte (champ `"speed"`). Les `t` sont en **temps = beats** (1 temps = 1 beat) : `secondes = t × 60 / speed`.
 
 Options CLI (layout `tuto` uniquement pour l'instant) :
 

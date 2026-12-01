@@ -251,6 +251,7 @@ with tempfile.TemporaryDirectory() as td:
     assert r.returncode == 0 and "INFO" in r.stderr, r.stderr
     data = json.loads((td / "map.json").read_text(encoding="utf-8"))
     assert data["count"] == 10 and data["layout"] == "tuto" and data["cols"] == 8
+    assert data["speed"] == 104   # B1 : tempo défaut 104 BPM (SRC sans @speed), t en beats
     evs = data["events"]
     assert [e["n"] for e in evs] == list(range(1, 11))
     assert all(set(e) == {"n", "t", "dan", "case", "page", "section", "token", "nature", "part"}

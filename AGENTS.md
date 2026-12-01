@@ -219,7 +219,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 ### Phase B — Lecture du KKML
 
-- ⬜ B1 Tempo : sémantique @speed (BPM, 1 temps = 1 beat) + valeur par défaut (❓ décision : tempo par défaut) ;
+- ✅ (2026-12-01) B1 Tempo : sémantique `@speed` = **BPM, 1 temps = 1 beat** (les `t` de la carte d'événements sont en beats ; secondes = t×60/speed) ; **défaut 104 BPM** (❓ résolu 2026-12-01 : 104) si `@speed` absent — non rendu à l'image (`♩=` inchangé : rendu uniquement si `@speed` présent ; non-régression byte-identique des SVG) ; valeur invalide = `kkml2svg: WARNING:` + défaut 104. Implémentation : `DEFAULT_SPEED` + `speed_bpm(song)` dans `kkml2svg.py` ; tempo effectif exporté dans le JSON `--events-map` (champ `"speed"`). Tests `tests/test_speed.py` §11-12 + `tests/test_focus.py` (champ `speed` du JSON). Docs `docs/kkml-format.md` (ligne `@speed` + section carte d'événements).
 - ⬜ B2 Événements de contrôle dans la carte (|: :|, (: :) boucle vocale, fins de morceau) : la carte reste linéaire, un moteur de navigation expansionne les boucles. Prérequis de C1 et D1 ;
 - ⬜ B3 Lecteur HTML (--player) : pages SVG + carte, avance en n, bascule de page automatique, clavier ←/→ et molette, position 0 = page de titre, lecture au tempo ;
 - ⬜ B4 Son sanshin : synthèse des 3 cordes, hauteurs par kandokoro + choshi (tables existantes, chogen/choshi déjà résolus côté Portama) ; ❓ décision : Karplus-Strong synthétisé contre samples enregistrés.
