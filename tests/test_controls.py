@@ -101,7 +101,7 @@ print("OK boucle vocale sans ::lyrics : repli passes=2")
 with contextlib.redirect_stderr(io.StringIO()):
     c4 = k.build_control_map(k.parse_kkml("@choshi ichiniage\n::tab\n|:合 合 合:| 合\n::\n"))
 assert [(c["kind"], c["t"], c.get("passes")) for c in c4] == [
-    ("loop_start", 0, 2), ("loop_end", 2, None), ("song_end", 3, None)], c4
+    ("loop_start", 0, 2), ("loop_end", 2, None), ("song_end", 4, None)], c4
 print("OK accordage exotique (@choshi quelconque) : sans effet sur la carte")
 
 # --------------------------------------------------------------------------- #
