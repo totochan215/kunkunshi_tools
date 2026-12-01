@@ -3776,9 +3776,17 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
                 box = _focus_note_box(focus.get("token"), focus.get("part"),
                                       x + cell_w / 2, y + cell_h / 2,
                                       cell_w, cell_h, fs, o)
-                if box is not None:
-                    out.append(_focus_rect_svg(box, focus.get("color") or FOCUS_DEFAULT_COLOR,
-                                               spec or TUTO))
+            elif focus is not None and focus.get("r") == r and focus.get("idx") == -1 and idx == 0:
+                # straddle de tête '/B' (case 0, t-0,5) : rectangle sur le bord
+                # GAUCHE de la 1re case (miroir du straddle A/B)
+                box = _focus_note_box(focus.get("token"), focus.get("part"),
+                                      x - cell_w / 2, y + cell_h / 2,
+                                      cell_w, cell_h, fs, o)
+            else:
+                box = None
+            if box is not None:
+                out.append(_focus_rect_svg(box, focus.get("color") or FOCUS_DEFAULT_COLOR,
+                                           spec or TUTO))
         for idx, tok in enumerate(row):
             x = ml + idx * cell_w
             rs, base_tok, re_, vs, ve, koe = _strip_repeat_marks(tok)
@@ -3833,7 +3841,7 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
     mr = 16 + cell_w / 4
 
     pages = [_tuto_title_page(song, W, H, opts, spec)]
-    for page, sec_title, rows_c, vrows_c, dan0 in _tuto_tab_pages(sections, cols, page_dans, spec):
+    for page, sec_title, rows_c, vrows_c, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, spec):
         fcell = None
         if focus is not None and focus.get("page") == page:
             fcell = {"r": focus["dan"] - dan0, "idx": focus["case"] - 1,
@@ -3885,9 +3893,10 @@ def _events_map_params(song, cols=None, page_dans=None):
 
 def _tuto_tab_pages(sections, cols, page_dans, spec):
     """Itère les pages de tablature du layout tuto dans l'ordre de lecture :
-    yield (page, sec_title, rows, vrows, dan0) -- page = n° de page 1-based
+    yield (page, sec_title, rows, vrows, dan0, lead) -- page = n° de page 1-based
     (1 = page de titre), rows/vrows = chunk de dans de la page,
-    dan0 = n (1-based, global) du premier dan de la chunk."""
+    dan0 = n (1-based, global) du premier dan de la chunk, lead = straddle de
+    tête '/B' de la section (None sauf sur le 1er chunk de la section)."""
     page = 1
     dan = 1
     for sec_title, content, kind, vocal, lead in sections:
@@ -3898,7 +3907,8 @@ def _tuto_tab_pages(sections, cols, page_dans, spec):
         for start in range(0, len(rows), page_dans):
             page += 1
             chunk = rows[start:start + page_dans]
-            yield page, sec_title, chunk, vrows[start:start + page_dans], dan
+            # lead = straddle de tête '/B' (uniquement sur le 1er chunk de la section)
+            yield page, sec_title, chunk, vrows[start:start + page_dans], dan, (lead if start == 0 else None)
             dan += len(chunk)
 
 
@@ -3966,7 +3976,24 @@ def build_events_map(song, cols=None, page_dans=None):
     events = []
     n = 0
     t = 0.0
-    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+    for page, sec_title, rows, _vrows, dan0, lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+        if lead:
+            # straddle de tête '/B' : note à cheval sur le bord PRÉCÉDENT de la
+            # 1re case (rang -1, case 0) — anacrise à t-0,5 (avant le temps 1 si
+            # 1re section) ; ne consomme PAS de temps
+            n += 1
+            tv = t - 0.5
+            events.append({
+                "n": n,
+                "t": int(tv) if float(tv).is_integer() else tv,
+                "dan": dan0,
+                "case": 0,
+                "page": page,
+                "section": sec_title,
+                "token": "/" + lead,
+                "nature": "gobu",
+                "part": "B",
+            })
         for r, row in enumerate(rows):
             dan = dan0 + r
             for idx, tok in enumerate(row):
@@ -4039,7 +4066,7 @@ def build_control_map(song, cols=None, page_dans=None):
     t = 0.0
     prev_sec = None
     last_filled = None      # (dan, case, page, section) de la dernière case non vide
-    for page, sec_title, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+    for page, sec_title, rows, _vrows, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
         if sec_title != prev_sec and last_filled is not None and last_filled[3] == prev_sec:
             # fin de morceau implicite à la fin de chaque section ::part/::song
             controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
@@ -4119,7 +4146,8 @@ def expand_playback(events, controls):
 
     if not evs:
         return []
-    play(0.0, max(float(e["t"]) for e in evs), 0.0)
+    lo0 = min(0.0, min(float(e["t"]) for e in evs))   # anacrose : t peut être négatif
+    play(lo0, max(float(e["t"]) for e in evs), lo0)
     return seq
 
 
@@ -4161,10 +4189,10 @@ def resolve_focus_address(addr, events):
     a = (addr or "").strip()
     if a.startswith("t:"):
         rest = a[2:]
-        if not re.fullmatch(r"\d+(\.\d+)?", rest):
+        if not re.fullmatch(r"-?\d+(\.\d+)?", rest):
             raise FocusAddressError(
                 f"--focus {addr!r} : adresse temporelle invalide "
-                f"(attendu t:<entier ou décimal>, ex. t:4 ou t:1.5)")
+                f"(attendu t:<entier ou décimal, éventuellement négatif>, ex. t:4, t:1.5 ou t:-0.5)")
         tv = float(rest)
         best = None
         bestd = None
@@ -6342,28 +6370,42 @@ _PLAYER_HTML = """<!DOCTYPE html>
                font: 14px/1.4 sans-serif; }
   #stage { position: relative; width: 100vw; height: 100vh; }
   #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #metro { position: fixed; top: .6em; left: .8em; font-size: 18px; z-index: 2; }
+  #led { display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+         background: #511; margin-right: .3em; vertical-align: -2px; }
+  #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
   #hud button { font: inherit; }
+  #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
+               border: 1px solid #555; border-radius: 3px; }
   #pos { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
+<div id="metro"><span id="led"></span>♩</div>
 <div id="stage"></div>
 <div id="hud">
-  <button id="prev" title="précédent (←)">◀</button>
-  <button id="play" title="lecture au tempo">▶</button>
-  <button id="next" title="suivant (→)">▶</button>
+  <button id="begin" title="retour au début (⏮ <<)">⏮</button>
+  <button id="prev" title="one step backward (◀|)">◀|</button>
+  <button id="play" title="lecture continue (▶)">▶</button>
+  <button id="next" title="one step forward (▶|)">▶|</button>
+  <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
+  <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
   <span id="pos"></span>
 </div>
 <script>
 "use strict";
 const DATA = __DATA__;
 const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects;
-const W = DATA.W, H = DATA.H, SPEED = DATA.speed;
+const W = DATA.W, H = DATA.H;
+let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
+const led = document.getElementById("led"), playBtn = document.getElementById("play");
+const speedIn = document.getElementById("speed");
+speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
-let playing = false, timer = null;
+let playing = false, timer = null, ledTimer = null, countin = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
@@ -6386,29 +6428,53 @@ function render() {
     " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED;
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
-document.addEventListener("keydown", function (e) {
-  if (e.key === "ArrowRight") { go(1); e.preventDefault(); }
-  else if (e.key === "ArrowLeft") { go(-1); e.preventDefault(); }
-});
-document.addEventListener("wheel", function (e) { e.preventDefault(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-document.getElementById("prev").onclick = function () { go(-1); };
-document.getElementById("next").onclick = function () { go(1); };
-document.getElementById("play").onclick = function () {
-  const btn = this;
-  if (playing) { playing = false; clearTimeout(timer); btn.textContent = "▶"; return; }
-  playing = true; btn.textContent = "⏸";
+function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
+function ledStart() { ledStop(); ledBlink(); ledTimer = setInterval(ledBlink, 60000 / SPEED); }  // 1 clic/temps
+function ledStop() {
+  if (ledTimer) clearInterval(ledTimer); ledTimer = null;
+  if (countin) clearInterval(countin); countin = null;
+  led.classList.remove("on");
+}
+function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; ledStop(); playBtn.textContent = "▶"; }
+function tick() {
+  if (!playing) return;
+  if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
+  pos++; render();
+  if (pos > SEQ.length) { stopPlay(); return; }
+  const k = pos - 1;
+  const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
+  timer = setTimeout(tick, Math.max(60, (tNext - tCur) * 60000 / SPEED));
+}
+playBtn.onclick = function () {
+  if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) pos = 0;
-  render();
-  (function tick() {
-    if (!playing) return;
-    if (pos > SEQ.length) { playing = false; btn.textContent = "▶"; render(); return; }
-    pos++; render();
-    if (pos > SEQ.length) { playing = false; btn.textContent = "▶"; return; }
-    const k = pos - 1;
-    const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
-    timer = setTimeout(tick, Math.max(60, (tNext - tCur) * 60000 / SPEED));
-  })();
+  playing = true; playBtn.textContent = "⏸"; render();
+  if (pos === 0) {
+    // B8 : count-in de 2 temps (LED clignotante) avant la 1re note ; pas de count-in en reprise
+    let c = 0;
+    ledBlink();
+    countin = setInterval(function () {
+      c++;
+      if (c >= 2) { clearInterval(countin); countin = null; ledStart(); tick(); }
+      else ledBlink();
+    }, 60000 / SPEED);
+  } else { ledStart(); tick(); }
 };
+document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
+document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // ◀|
+document.getElementById("next").onclick = function () { stopPlay(); go(1); };                      // ▶|
+document.getElementById("end").onclick = function () { stopPlay(); pos = SEQ.length + 1; render(); }; // ⏭ >>
+speedIn.onchange = function () {                              // B6 : vitesse à la volée
+  const v = parseFloat(speedIn.value);
+  if (v > 0) { SPEED = v; if (playing) ledStart(); render(); }
+  else speedIn.value = SPEED;
+};
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { stopPlay(); go(-1); e.preventDefault(); }
+  else if (e.key === " ") { playBtn.onclick(); e.preventDefault(); }
+});
+document.addEventListener("wheel", function (e) { e.preventDefault(); stopPlay(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 render();
 </script>
 </body>
@@ -6431,7 +6497,10 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
     W, H, ml, mt, cols_r, pd_r, cell_w, cell_h, fs = _tuto_geom(song, cols, page_dans)
     sections = _build_sections(song, TUTO)
     cellpos = {}
-    for page, _sec, rows, _vrows, dan0 in _tuto_tab_pages(sections, cols_r, pd_r, TUTO):
+    for page, _sec, rows, _vrows, dan0, lead in _tuto_tab_pages(sections, cols_r, pd_r, TUTO):
+        if lead:
+            # straddle de tête (case 0) : centré sur le bord gauche de la 1re case
+            cellpos[(page, dan0, 0)] = (ml - cell_w / 2, mt + cell_h / 2)
         for r, row in enumerate(rows):
             for idx in range(len(row)):
                 cellpos[(page, dan0 + r, idx + 1)] = (ml + idx * cell_w + cell_w / 2,
