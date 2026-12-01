@@ -98,7 +98,7 @@ assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à
 # (blink à chaque onset dans tick(), plus d'intervalle libre)
 for needle in ("countin", "c >= 2", "ledBlink", "pos++; ledBlink(); render();",
                'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
-               '"count-in: " + (countinOn ? "on" : "off")', "if (countinOn) {"):
+               'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {"):
     assert needle in html, needle
 # count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
 # page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page

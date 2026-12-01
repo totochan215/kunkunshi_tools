@@ -6392,7 +6392,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="next" title="one step forward (▶|)">▶|</button>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
-  <button id="countinBtn" title="count-in au métronome (2 temps avant le départ) : on/off">count-in: on</button>
+  <button id="countinBtn" title="♩ on/off">♩ on</button>
   <span id="pos"></span>
 </div>
 <script>
@@ -6408,7 +6408,7 @@ const countinBtn = document.getElementById("countinBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
-let countinOn = true;   // B8 : count-in on par défaut (bouton "count-in: on/off" du HUD)
+let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
 let playing = false, timer = null, countin = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
@@ -6476,7 +6476,7 @@ speedIn.onchange = function () {                              // B6 : vitesse à
 };
 countinBtn.onclick = function () {                            // B8 : count-in on/off (défaut on)
   countinOn = !countinOn;
-  countinBtn.textContent = "count-in: " + (countinOn ? "on" : "off");
+  countinBtn.textContent = "♩ " + (countinOn ? "on" : "off");
 };
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
