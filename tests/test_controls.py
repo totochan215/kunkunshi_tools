@@ -32,6 +32,7 @@ import portama2kkml as p2k
 
 KKML2SVG = ROOT / "kkml2svg.py"
 PORTAMA_DJ = ROOT / "tests" / "fixtures" / "portama" / "danjukari-yushi.json"
+PORTAMA_TJ = ROOT / "tests" / "fixtures" / "portama" / "tenyo-bushi.json"
 
 GO = "合"   # 合
 
@@ -115,6 +116,24 @@ assert len(ev_dj) == 73 and ev_dj[0]["token"] == "|:中"
 assert ev_dj[7]["token"].endswith(":|") and ev_dj[7]["t"] == 7, ev_dj[7]
 print("OK fixture Portama だんじゅかりゆし : loop_start t=0 case 1 (passes=2), "
       "loop_end t=7 case 8, song_end t=73 — 2 passages de la boucle puis le reste")
+
+# 3b. テンヨー節 : |: :| couvre TOUT le morceau -> rendu intégralement 2 fois
+#     (repeatStart 1re cellule, repeatEnd dernière cellule ; 64 temps)
+data_tj = json.loads(PORTAMA_TJ.read_text(encoding="utf-8"))
+with contextlib.redirect_stderr(io.StringIO()):
+    song_tj = k.parse_kkml(p2k.convert_portama_to_kkml(data_tj))
+    c_tj = k.build_control_map(song_tj)
+    ev_tj = k.build_events_map(song_tj)
+loops_tj = [c for c in c_tj if c["kind"].startswith("loop")]
+assert [(c["kind"], c["t"], c["dan"], c["case"], c.get("passes")) for c in loops_tj] == \
+    [("loop_start", 0, 1, 1, 2), ("loop_end", 63, 8, 8, None)], loops_tj
+assert c_tj[-1]["kind"] == "song_end" and c_tj[-1]["t"] == 64, c_tj[-1]
+assert len(ev_tj) == 64 and ev_tj[-1]["t"] == 63 and ev_tj[-1]["token"].endswith(":|")
+# la boucle embrasse tout le morceau : loop_end = dernière case non vide
+assert loops_tj[1]["t"] == ev_tj[-1]["t"] and (loops_tj[1]["dan"], loops_tj[1]["case"]) == \
+    (ev_tj[-1]["dan"], ev_tj[-1]["case"])
+print("OK fixture Portama テンヨー節 : boucle sur tout le morceau (t=0..63, 64 temps) "
+      "-> morceau rendu intégralement 2 fois (passes=2), song_end t=64")
 
 # --------------------------------------------------------------------------- #
 # 4. CLI : --events-map exporte aussi "controls"
