@@ -62,7 +62,7 @@ assert seq_of("@title t\n::tab\n中 (:合 合:) 合\n::\n::lyrics\n一、あ\n\n
 s = seq_of("@track_count 3\n::tab\n|:合 合:|\n::\n")
 assert [x["n"] for x in s] == [1, 2, 1, 2, 1, 2], s
 # gobu dans la boucle : A et B répétés (2 événements distincts)
-s = seq_of("@title t\n::tab\n|:合/尻 合:|\n::\n")
+s = seq_of("@title t\n::tab\n|:合/尺 合:|\n::\n")
 assert [(x["n"], x["t"]) for x in s] == [(1, 0), (2, 0.5), (3, 1), (1, 2), (2, 2.5), (3, 3)], s
 print("OK expand_playback : identité, boucle x2, boucle globale x2, vocal x couplets, "
       "@track_count, gobu A/B dans la boucle")
@@ -71,7 +71,7 @@ print("OK expand_playback : identité, boucle x2, boucle globale x2, vocal x cou
 # 2. build_player_html : données embarquées
 # --------------------------------------------------------------------------- #
 SRC = ("@title c\n@speed 120\n::tab\n"
-       "中 五/尻 - ◯ 四+五 八:七 八:七:六 .\n"
+       "中 五/尺 - ◯ 四+五 八:七 八:七:六 .\n"
        "::\n")
 with contextlib.redirect_stderr(io.StringIO()):
     song = k.parse_kkml(SRC)
@@ -141,7 +141,7 @@ assert data["speed"] == 120
 with contextlib.redirect_stderr(io.StringIO()):
     focused = k.render_svg(k.parse_kkml(SRC), layout="tuto",
                            focus={"page": 2, "dan": 1, "case": 2, "part": "B",
-                                  "token": "五/尻", "color": "#e63946"})
+                                  "token": "五/尺", "color": "#e63946"})
 mfr = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-9.]+)" '
                 r'fill="none" stroke="#e63946"', focused[1])
 assert mfr, "rect focus absent"
