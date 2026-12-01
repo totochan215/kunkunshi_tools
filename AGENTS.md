@@ -226,7 +226,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 - ⬜ B5 kkml_expand.py (non prioritaire — développable à la main) : développer un KKML en KKML linéaire sans boucles, par expansion des contrôles B2 (`|: :|` passes=2 en tout ; `(: :)` passes = nb de couplets hors hayashi, 1 si aucun renseigné) ; à chaque passage de la boucle vocale, les vocals du couplet correspondant vont dans le `::vocal`. Prérequis B2 ; utile pour B3/D1/C1 (décision 2026-12-01 : un bon tutoriel développe la chanson plutôt que dépendre des boucles).
 - ⬜ B6 Réglage de la vitesse de lecture dans le player (`--player`) : contrôle de tempo dans le HUD (champ ♩= modifiable, ex. slider ou ±10), qui surcharge `@speed` à la volée dans le JS (`SPEED` recalculé, `secondes = t×60/speed`) ;
 - ⬜ B7 Bouton « retour au début » dans le player : retour à la position 0 (page de titre), avec arrêt de la lecture en cours (reset aussi utilisé quand la lecture atteint la page de fin).
-- ⬜ B8 Count-in au métronome dans le player : quand on presse ▶ à la position 0 (page de titre, n=0), **au moins 2 temps de métronome à vide avant la 1re note**, matérialisés visuellement (ex. pastille/pulse par temps dans le HUD, à la cadence `60/speed` s), puis la lecture démarre ; pas de count-in si on reprend en cours de morceau (position > 0).
+- ⬜ B8 Count-in au métronome dans le player : quand on presse ▶ à la position 0 (page de titre, n=0), **au moins 2 temps de métronome à vide avant la 1re note**, matérialisés visuellement : **2 disques rouges en haut à gauche**, un disque allumé par temps à la cadence `60/speed` s (design proposé 2026-12-01), puis la lecture démarre ; pas de count-in si on reprend en cours de morceau (position > 0).
 
 ### Phase C — MIDI
 
