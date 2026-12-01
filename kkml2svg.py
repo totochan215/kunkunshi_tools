@@ -6370,28 +6370,42 @@ _PLAYER_HTML = """<!DOCTYPE html>
                font: 14px/1.4 sans-serif; }
   #stage { position: relative; width: 100vw; height: 100vh; }
   #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #metro { position: fixed; top: .6em; left: .8em; font-size: 18px; z-index: 2; }
+  #led { display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+         background: #511; margin-right: .3em; vertical-align: -2px; }
+  #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
   #hud button { font: inherit; }
+  #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
+               border: 1px solid #555; border-radius: 3px; }
   #pos { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
+<div id="metro"><span id="led"></span>♩</div>
 <div id="stage"></div>
 <div id="hud">
-  <button id="prev" title="précédent (←)">◀</button>
-  <button id="play" title="lecture au tempo">▶</button>
-  <button id="next" title="suivant (→)">▶</button>
+  <button id="begin" title="retour au début (⏮ <<)">⏮</button>
+  <button id="prev" title="one step backward (◀|)">◀|</button>
+  <button id="play" title="lecture continue (▶)">▶</button>
+  <button id="next" title="one step forward (▶|)">▶|</button>
+  <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
+  <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
   <span id="pos"></span>
 </div>
 <script>
 "use strict";
 const DATA = __DATA__;
 const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects;
-const W = DATA.W, H = DATA.H, SPEED = DATA.speed;
+const W = DATA.W, H = DATA.H;
+let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
+const led = document.getElementById("led"), playBtn = document.getElementById("play");
+const speedIn = document.getElementById("speed");
+speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
-let playing = false, timer = null;
+let playing = false, timer = null, ledTimer = null, countin = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
@@ -6414,29 +6428,53 @@ function render() {
     " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED;
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
-document.addEventListener("keydown", function (e) {
-  if (e.key === "ArrowRight") { go(1); e.preventDefault(); }
-  else if (e.key === "ArrowLeft") { go(-1); e.preventDefault(); }
-});
-document.addEventListener("wheel", function (e) { e.preventDefault(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-document.getElementById("prev").onclick = function () { go(-1); };
-document.getElementById("next").onclick = function () { go(1); };
-document.getElementById("play").onclick = function () {
-  const btn = this;
-  if (playing) { playing = false; clearTimeout(timer); btn.textContent = "▶"; return; }
-  playing = true; btn.textContent = "⏸";
+function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
+function ledStart() { ledStop(); ledBlink(); ledTimer = setInterval(ledBlink, 60000 / SPEED); }  // 1 clic/temps
+function ledStop() {
+  if (ledTimer) clearInterval(ledTimer); ledTimer = null;
+  if (countin) clearInterval(countin); countin = null;
+  led.classList.remove("on");
+}
+function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; ledStop(); playBtn.textContent = "▶"; }
+function tick() {
+  if (!playing) return;
+  if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
+  pos++; render();
+  if (pos > SEQ.length) { stopPlay(); return; }
+  const k = pos - 1;
+  const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
+  timer = setTimeout(tick, Math.max(60, (tNext - tCur) * 60000 / SPEED));
+}
+playBtn.onclick = function () {
+  if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) pos = 0;
-  render();
-  (function tick() {
-    if (!playing) return;
-    if (pos > SEQ.length) { playing = false; btn.textContent = "▶"; render(); return; }
-    pos++; render();
-    if (pos > SEQ.length) { playing = false; btn.textContent = "▶"; return; }
-    const k = pos - 1;
-    const tCur = SEQ[k].t, tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : tCur + 1;
-    timer = setTimeout(tick, Math.max(60, (tNext - tCur) * 60000 / SPEED));
-  })();
+  playing = true; playBtn.textContent = "⏸"; render();
+  if (pos === 0) {
+    // B8 : count-in de 2 temps (LED clignotante) avant la 1re note ; pas de count-in en reprise
+    let c = 0;
+    ledBlink();
+    countin = setInterval(function () {
+      c++;
+      if (c >= 2) { clearInterval(countin); countin = null; ledStart(); tick(); }
+      else ledBlink();
+    }, 60000 / SPEED);
+  } else { ledStart(); tick(); }
 };
+document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
+document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // ◀|
+document.getElementById("next").onclick = function () { stopPlay(); go(1); };                      // ▶|
+document.getElementById("end").onclick = function () { stopPlay(); pos = SEQ.length + 1; render(); }; // ⏭ >>
+speedIn.onchange = function () {                              // B6 : vitesse à la volée
+  const v = parseFloat(speedIn.value);
+  if (v > 0) { SPEED = v; if (playing) ledStart(); render(); }
+  else speedIn.value = SPEED;
+};
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { stopPlay(); go(-1); e.preventDefault(); }
+  else if (e.key === " ") { playBtn.onclick(); e.preventDefault(); }
+});
+document.addEventListener("wheel", function (e) { e.preventDefault(); stopPlay(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 render();
 </script>
 </body>

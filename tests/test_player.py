@@ -88,6 +88,16 @@ assert data["controls"][-1]["kind"] == "song_end"
 # JS : navigation clavier/molette, position 0 = titre, page de fin, lecture au tempo
 for needle in ("ArrowRight", "ArrowLeft", "wheel", "SEQ.length + 1", "60000 / SPEED", "page de fin"):
     assert needle in html, needle
+# B9 : barre de transport ⏮ << / ◀| / ▶ / ▶| / ⏭ >> + symbole métronome ♩ avec la LED
+for needle in ('id="begin"', 'id="prev"', '◀|', '▶|', 'id="end"', "⏭", 'id="led"', 'id="metro"', "♩"):
+    assert needle in html, needle
+# B8 : count-in de 2 temps (LED clignotante) avant la 1re note si pos==0, puis 1 clic/temps
+for needle in ("countin", "c >= 2", "ledBlink", "ledStart", "setInterval(ledBlink, 60000 / SPEED)"):
+    assert needle in html, needle
+# B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
+for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
+    assert needle in html, needle
+assert data["speed"] == 120
 # les rectangles du player = géométrie du rectangle de focus (render_svg --focus)
 with contextlib.redirect_stderr(io.StringIO()):
     focused = k.render_svg(k.parse_kkml(SRC), layout="tuto",
