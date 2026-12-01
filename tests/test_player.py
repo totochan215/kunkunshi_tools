@@ -97,6 +97,9 @@ assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à
 # sur l'apparition du rectangle (blink à chaque onset dans tick(), plus d'intervalle libre)
 for needle in ("countin", "c >= 2", "ledBlink", "pos++; ledBlink(); render();"):
     assert needle in html, needle
+# count-in affiché sur la 1re page de tablature, PAS sur la page de titre (t=0)
+assert "forcePage = P.length > 1 ? 1 : 0;" in html
+assert "const pg = forcePage !== null ? forcePage : pageIdx(pos);" in html
 assert "ledStart" not in html and "ledTimer" not in html
 assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée

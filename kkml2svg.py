@@ -6405,6 +6405,7 @@ const led = document.getElementById("led"), playBtn = document.getElementById("p
 const speedIn = document.getElementById("speed");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
+let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
 let playing = false, timer = null, countin = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
@@ -6412,7 +6413,7 @@ function pageIdx(p) {
   return EV[SEQ[p - 1].n - 1].page - 1;       // bascule de page automatique
 }
 function render() {
-  const pg = pageIdx(pos);
+  const pg = forcePage !== null ? forcePage : pageIdx(pos);
   let ovl = "";
   if (pos >= 1 && pos <= SEQ.length) {
     const r = R[String(SEQ[pos - 1].n)];
@@ -6433,7 +6434,7 @@ function ledStop() {
   if (countin) clearInterval(countin); countin = null;
   led.classList.remove("on");
 }
-function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; ledStop(); playBtn.textContent = "▶"; }
+function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶"; }
 function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
@@ -6448,12 +6449,15 @@ playBtn.onclick = function () {
   if (pos >= SEQ.length + 1) pos = 0;
   playing = true; playBtn.textContent = "⏸"; render();
   if (pos === 0) {
-    // B8 : count-in de 2 temps (LED clignotante) avant la 1re note ; pas de count-in en reprise
+    // B8 : count-in de 2 temps (LED clignotante) avant la 1re note — affiché sur la
+    // 1re page de TABLATURE (pas sur la page de titre) ; pas de count-in en reprise
+    forcePage = P.length > 1 ? 1 : 0;
+    render();
     let c = 0;
     ledBlink();
     countin = setInterval(function () {
       c++;
-      if (c >= 2) { clearInterval(countin); countin = null; tick(); }
+      if (c >= 2) { clearInterval(countin); countin = null; forcePage = null; tick(); }
       else ledBlink();
     }, 60000 / SPEED);
   } else { tick(); }
