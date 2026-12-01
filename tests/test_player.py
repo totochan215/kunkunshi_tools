@@ -98,6 +98,7 @@ assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à
 for needle in ("countin", "c >= 2", "ledBlink", "pos++; ledBlink(); render();"):
     assert needle in html, needle
 assert "ledStart" not in html and "ledTimer" not in html
+assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle

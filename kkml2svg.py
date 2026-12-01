@@ -6376,7 +6376,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
-  #hud button { font: inherit; }
+  #hud button { font: inherit; font-size: 16px; min-width: 2.4em; }  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
   #pos { font-variant-numeric: tabular-nums; }
