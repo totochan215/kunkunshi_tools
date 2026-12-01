@@ -227,6 +227,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 - ⬜ B6 Réglage de la vitesse de lecture dans le player (`--player`) : contrôle de tempo dans le HUD (champ ♩= modifiable, ex. slider ou ±10), qui surcharge `@speed` à la volée dans le JS (`SPEED` recalculé, `secondes = t×60/speed`) ;
 - ⬜ B7 Bouton « retour au début » dans le player : retour à la position 0 (page de titre), avec arrêt de la lecture en cours (reset aussi utilisé quand la lecture atteint la page de fin).
 - ⬜ B8 Count-in au métronome dans le player : **un seul disque clignotant en haut à gauche, comme la LED d'un métronome numérique** (design 2026-12-01) — **2 « clics » avant le démarrage** quand on presse ▶ à la position 0 (page de titre, n=0), puis **1 « clic » par temps** à la cadence `60/speed` s pendant la lecture ; pas de count-in si on reprend en cours de morceau (position > 0).
+- ⬜ B9 Barre de transport complète dans le HUD du player : `⏮ <<` retour au début (cf. B7), `◀|` one step backward, `▶` lecture continue (existant), `▶|` one step forward, `⏭ >>` aller à la fin (position max = page de fin) ; + **symbole métronome ♩** affiché avec le count-in (B8).
 
 ### Phase C — MIDI
 
