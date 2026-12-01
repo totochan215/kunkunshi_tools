@@ -6392,6 +6392,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="next" title="one step forward (▶|)">▶|</button>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
+  <button id="countinBtn" title="count-in au métronome (2 temps avant le départ) : on/off">count-in: on</button>
   <span id="pos"></span>
 </div>
 <script>
@@ -6403,9 +6404,11 @@ let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (inpu
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
 const led = document.getElementById("led"), playBtn = document.getElementById("play");
 const speedIn = document.getElementById("speed");
+const countinBtn = document.getElementById("countinBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
+let countinOn = true;   // B8 : count-in on par défaut (bouton "count-in: on/off" du HUD)
 let playing = false, timer = null, countin = null;
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
@@ -6448,11 +6451,11 @@ playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) pos = 0;
   playing = true; playBtn.textContent = "⏸"; render();
-  if (pos === 0) {
-    // B8 : count-in de 2 temps (LED clignotante) avant la 1re note — affiché sur la
-    // 1re page de TABLATURE (pas sur la page de titre) ; pas de count-in en reprise
-    forcePage = P.length > 1 ? 1 : 0;
-    render();
+  if (countinOn) {
+    // B8 : count-in de 2 temps (LED clignotante) avant le départ ; depuis la page de
+    // titre (pos 0) affiché sur la 1re page de TABLATURE, sinon sur la page courante
+    // (en reprise, pas de saut de page)
+    if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
     ledBlink();
     countin = setInterval(function () {
@@ -6470,6 +6473,10 @@ speedIn.onchange = function () {                              // B6 : vitesse à
   const v = parseFloat(speedIn.value);
   if (v > 0) { SPEED = v; render(); }
   else speedIn.value = SPEED;
+};
+countinBtn.onclick = function () {                            // B8 : count-in on/off (défaut on)
+  countinOn = !countinOn;
+  countinBtn.textContent = "count-in: " + (countinOn ? "on" : "off");
 };
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }

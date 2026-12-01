@@ -93,12 +93,16 @@ for needle in ('id="begin"', 'id="prev"', '|◀', '▶|', 'id="end"', "⏭", 'id
     assert needle in html, needle
 assert '◀|' not in html
 assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
-# B8 : count-in de 2 temps (LED clignotante) avant la 1re note si pos==0 ; LED synchronisée
-# sur l'apparition du rectangle (blink à chaque onset dans tick(), plus d'intervalle libre)
-for needle in ("countin", "c >= 2", "ledBlink", "pos++; ledBlink(); render();"):
+# B8 : bouton count-in on/off (défaut on) ; count-in de 2 temps (LED clignotante) avant
+# le départ quand il est actif ; LED synchronisée sur l'apparition du rectangle
+# (blink à chaque onset dans tick(), plus d'intervalle libre)
+for needle in ("countin", "c >= 2", "ledBlink", "pos++; ledBlink(); render();",
+               'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
+               '"count-in: " + (countinOn ? "on" : "off")', "if (countinOn) {"):
     assert needle in html, needle
-# count-in affiché sur la 1re page de tablature, PAS sur la page de titre (t=0)
-assert "forcePage = P.length > 1 ? 1 : 0;" in html
+# count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
+# page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page
+assert "if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }" in html
 assert "const pg = forcePage !== null ? forcePage : pageIdx(pos);" in html
 assert "ledStart" not in html and "ledTimer" not in html
 assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
