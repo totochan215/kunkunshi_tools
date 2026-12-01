@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -115,6 +116,17 @@ assert "metroStart(startT); tick();" in html                           # count-i
 assert "if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }" in html
 assert "const pg = forcePage !== null ? forcePage : pageIdx(pos);" in html
 assert "ledStart" not in html and "ledTimer" not in html
+# régression : le <script> embarqué doit rester syntaxiquement valide (bug Edge "}() {")
+assert "function ledStop() {" in html and "}() {" not in html
+_node = shutil.which("node")
+if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
+    mjs = re.search(r"<script>\n(.*)\n</script>", html, re.S)
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+        tf.write(mjs.group(1))
+        jsf = tf.name
+    r = subprocess.run([_node, "--check", jsf], capture_output=True, text=True)
+    os.unlink(jsf)
+    assert r.returncode == 0, r.stderr
 assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):

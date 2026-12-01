@@ -6445,7 +6445,8 @@ function metroStart(startT) {                        // métronome calé sur les
     metroBeat++;
     metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
   }, Math.max(0, at(metroBeat) - performance.now()));
-}() {
+}
+function ledStop() {
   if (countin) clearInterval(countin); countin = null;
   if (metroTimer) clearTimeout(metroTimer); metroTimer = null;
   led.classList.remove("on");
