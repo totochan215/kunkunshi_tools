@@ -26,7 +26,7 @@ Convertit un fichier JSON [Portama](https://portama.com/) en KKML.
 
 Options CLI : `-o/--output`
 
-Gère : kandokoro simples (合, 乙, 老 etc.), kandokoro composites (下老, ロ上, イ合, 下尺, イ五 etc.), ornements (uchi-utu, kaki-utu, nuchi-utu), altérations (dièse, bémol), figures rythmiques (noire, deux croches, croche pointée + double croche, silence, demi silence + croche, croche + demi-silence), styles rythmiques (standard, hayabichi), repères de répétition (instrumental, chant), repères de respiration (koedashi, koekiri), yubii (㊀, ㊁, ㊂, ㊃), accordage relatif (`本調子`, `二揚げ`, `三下げ`, `一揚げ`, `一二揚げ`), accordage absolu (`@chogen`), hauteur de base (`@base_note`), numéro de morceau (`@musicno`), , tempo (`@speed`), rythme (`@rhythm`), mode rythmique (`@rhythmMode`), autres métadonnées, paroles, etc.
+Gère : kandokoro simples (合, 乙, 老 etc.), kandokoro composites (下老, ロ上, イ合, 下尺, イ五 etc.), ornements (uchi-utu, kaki-utu, nuchi-utu), altérations (dièse, bémol), figures rythmiques (noire, deux croches, croche pointée + double croche, silence, demi silence + croche, croche + demi-silence), styles rythmiques (standard, hayabichi), repères de répétition (instrumental, chant), repères de respiration (koedashi, koekiri), yubii (㊀, ㊁, ㊂, ㊃), accordage relatif (`本調子`, `二揚げ`, `三下げ`, `一揚げ`, `一二揚げ`), accordage absolu (`@chogen`), hauteur de base (`@base_note`), numéro de morceau (`@musicno`), rythme (`@rhythm`), mode rythmique (`@rhythmMode`), tempo (`@speed`), autres métadonnées, transcription vocale, paroles, etc.
 
 ### kkml2svg.py
 
