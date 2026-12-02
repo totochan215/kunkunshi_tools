@@ -6,10 +6,11 @@
   introuvable, fichier illisible ou sans synchro MPEG (0xFF 0xEx) = WARNING + ignoré
   (la corde retombe en Karplus-Strong côté player).
 - build_player_html(..., samples=...) : le DATA embarque "samples" {gen: base64} et
-  "open" [corde à vide grave/milieu/aiguë] = base + offsets @choshi ; sans samples,
+  "sample" [hauteur enregistrée des échantillons gen05] = [64, 69, 74] fixe (老/中/五,
+  enregistrés en 本調子 C3=60) ; sans samples,
   "samples" = null (Karplus-Strong, défaut inchangé).
 - JS du player : décodage par atob + decodeAudioData (file://-safe, AUCUN fetch),
-  pluck() joue l'échantillon de la corde par playbackRate = 2^((midi-OPEN)/12),
+  pluck() joue l'échantillon de la corde par playbackRate = 2^((midi-SAMPLE)/12),
   repli Karplus-Strong si échantillon absent/illisible ; <script> valide (node --check).
 - CLI : --player --samples DIR embarque les MP3 (base64 retrouvée dans le HTML, un
   seul fichier en sortie) ; --samples sans --player = WARNING ignoré + SVG normal ;
@@ -80,7 +81,7 @@ with tempfile.TemporaryDirectory() as td:
 print("OK load_samples_dir : C05/B05/A05.mp3 -> base64, dossier/fichier invalide = WARNING + ignoré")
 
 # --------------------------------------------------------------------------- #
-# 2. build_player_html avec samples : DATA.samples + DATA.open + notes par corde
+# 2. build_player_html avec samples : DATA.samples + DATA.sample + notes par corde
 # --------------------------------------------------------------------------- #
 with contextlib.redirect_stderr(io.StringIO()):
     song = k.parse_kkml(SRC)
@@ -89,25 +90,43 @@ with contextlib.redirect_stderr(io.StringIO()):
 d0, d1 = data_of(html0), data_of(html1)
 assert d1["samples"] == {"C": "QUJD", "B": "REVG", "A": "R0hJ"}
 assert d0["samples"] is None                                  # défaut : Karplus-Strong
-assert d1["open"] == [60, 65, 72]                              # 本調子 C3 : do3 / fa3 / do4
+assert d1["sample"] == [64, 69, 74]                            # échantillons gen05 老/中/五 (PAS les cordes à vide [60,65,72])
 assert d1["notes"] == {"1": [60, 0], "2": [72, 2], "3": [69, 1]}, d1["notes"]
-# @chogen 7 + @choshi 一揚げ : base = 62, open = base + (2, 5, 12)
+# @chogen 7 + @choshi 一揚げ : base = 62 ; les échantillons restent fixes
 with contextlib.redirect_stderr(io.StringIO()):
     s2 = k.parse_kkml("@title t\n@chogen 7\n@choshi 一揚げ\n::tab\n合\n::\n")
     h2 = k.build_player_html(s2)
 d2 = data_of(h2)
-assert d2["base"] == 62 and d2["open"] == [64, 67, 74], (d2["base"], d2["open"])
-print('OK build_player_html : "samples" embarqué, "open" = base + offsets @choshi (本調子 [60,65,72], chogen7+一揚げ [64,67,74])')
+assert d2["base"] == 62 and d2["sample"] == [64, 69, 74], (d2["base"], d2["sample"])   # indépendant de @chogen/@choshi
+print('OK build_player_html : "samples" embarqué, "sample" = [64,69,74] fixe (gen05 老/中/五), indépendant de @chogen/@choshi')
+
+# 2b. modèle des échantillons : SAMPLE_MIDI = hauteur enregistrée gen05, et pour chaque
+#     position de la puaAudioMap : midi - SAMPLE_MIDI[gen] == NN-5 (= scaleVal Portama
+#     à chogen 5, 本調子) — sauf les 3 divergences connues (ロ尺/下尺/イ尺, +1 chez
+#     Portama : notre calibration prime)
+import portama2kkml as p2
+fix = json.loads((ROOT / "tests/fixtures/portama/puaAudioMap.json").read_text(encoding="utf-8"))
+assert k.SAMPLE_MIDI == {"C": 64, "B": 69, "A": 74}, k.SAMPLE_MIDI
+PUA_DIFF = {0xE006: 1, 0xE014: 1, 0xE026: 1}
+with contextlib.redirect_stderr(io.StringIO()):
+    for key, sample in fix["puaAudioMap"].items():
+        cp = int(key[2:], 16)
+        if cp == 0xE030:
+            continue                                  # silence '000'
+        gen, nn = sample[0], int(sample[1:3])
+        m, s = k.kandokoro_midi(p2.PUA_TO_KANJI[cp], None, "本調子", 60)
+        assert m - k.SAMPLE_MIDI[gen] == nn - 5 - PUA_DIFF.get(cp, 0), (key, sample, m)
+print('OK modèle échantillons : SAMPLE_MIDI={C:64,B:69,A:74} ; midi-SAMPLE[gen]==NN-5 (scaleVal Portama) pour les 27 positions')
 
 # --------------------------------------------------------------------------- #
 # 3. JS du player : needles --samples + repli KS + node --check + aucun fetch
 # --------------------------------------------------------------------------- #
-for needle in ('const SAMPLES = DATA.samples || null, OPEN = DATA.open, GEN = ["C", "B", "A"];',
+for needle in ('const SAMPLES = DATA.samples || null, SAMPLE = DATA.sample, GEN = ["C", "B", "A"];',
                "function decodeSamples() {",
                "const bin = atob(b64)",
                "AC.decodeAudioData(bytes.buffer.slice(0))",
                "const buf = SAMP ? SAMP[GEN[stringIdx]] : null;",
-               "src.playbackRate.value = Math.pow(2, (midi - OPEN[stringIdx]) / 12);",
+               "src.playbackRate.value = Math.pow(2, (midi - SAMPLE[stringIdx]) / 12);",
                "src.buffer = ksBuffer(stringIdx);",       # repli Karplus-Strong
                "src.playbackRate.value = f / 110;"):      # repli KS (hauteur)
     assert needle in html1, needle
@@ -122,7 +141,7 @@ if _node:
     r = subprocess.run([_node, "--check", jsf], capture_output=True, text=True)
     os.unlink(jsf)
     assert r.returncode == 0, r.stderr
-print("OK JS player : atob+decodeAudioData (pas de fetch), playbackRate=2^((midi-OPEN)/12), repli KS, node --check OK")
+print("OK JS player : atob+decodeAudioData (pas de fetch), playbackRate=2^((midi-SAMPLE)/12), repli KS, node --check OK")
 
 # --------------------------------------------------------------------------- #
 # 4. CLI : --player --samples DIR / --samples sans --player / dossier faux

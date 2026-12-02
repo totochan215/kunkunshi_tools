@@ -6400,7 +6400,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
 "use strict";
 const DATA = __DATA__;
 const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects, NOTES = DATA.notes;
-const SAMPLES = DATA.samples || null, OPEN = DATA.open, GEN = ["C", "B", "A"];   // --samples : MP3 embarqués + cordes à vide
+const SAMPLES = DATA.samples || null, SAMPLE = DATA.sample, GEN = ["C", "B", "A"];   // --samples : MP3 embarqués + hauteur enregistrée de chaque échantillon (gen05)
 const CHOSHI = DATA.choshi || "本調子", BASEN = DATA.base;   // accordage du KKML (défaut 本調子)
 const W = DATA.W, H = DATA.H;
 let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
@@ -6489,7 +6489,7 @@ function pluck(midi, stringIdx, when) {               // B4 : note midi sur la c
   const buf = SAMP ? SAMP[GEN[stringIdx]] : null;     // --samples : vrai échantillon de la corde
   if (buf) {
     src.buffer = buf;
-    src.playbackRate.value = Math.pow(2, (midi - OPEN[stringIdx]) / 12);   // hauteur / corde à vide (formule Portama audio.js)
+    src.playbackRate.value = Math.pow(2, (midi - SAMPLE[stringIdx]) / 12);   // = scaleVal Portama : (NN-5)+(chogen-5)+choshiOffset
   } else {
     src.buffer = ksBuffer(stringIdx);                 // Karplus-Strong (défaut)
     src.playbackRate.value = f / 110;
@@ -6596,9 +6596,16 @@ render();
 # grave/milieu/aiguë) par fetch + decodeAudioData (main.js l.123-126, audio.js
 # AudioHelper). Ici : mêmes fichiers lus dans --samples DIR, embarqués en base64
 # dans le player (file://-safe) et décodés côté JS par atob + decodeAudioData
-# (AUCUN fetch en file://) ; hauteur = playbackRate = 2^((midi − corde à
-# vide)/12), corde à vide = base + offsets @choshi (champ "open" du DATA).
+# (AUCUN fetch en file://) ; hauteur = playbackRate = 2^((midi − hauteur
+# échantillon)/12) — les échantillons sont les positions gen05 de la puaAudioMap
+# Portama (老/中/五, PAS les cordes à vide C01/B01/A03), enregistrés en 本調子
+# chogen 5 (C3 = 60) : SAMPLE_MIDI = C:64 (老), B:69 (中), A:74 (五), champ
+# "sample" du DATA (fixe) ; le midi de la note inclut déjà @base_note/@chogen
+# et @choshi, donc rate = scaleVal = (NN−5)+(chogen−5)+choshiOffset de Portama.
 SAMPLE_FILES = {"C": "C05.mp3", "B": "B05.mp3", "A": "A05.mp3"}   # gen (0/1/2 = grave/milieu/aiguë) -> fichier
+SAMPLE_OPEN_NN = {"C": 1, "B": 1, "A": 3}   # puaAudioMap : corde à vide = C01/B01/A03
+SAMPLE_STR = {"C": 0, "B": 5, "A": 12}       # stringBaseOffset : offset de corde en 本調子
+SAMPLE_MIDI = {g: 60 + SAMPLE_STR[g] + (5 - SAMPLE_OPEN_NN[g]) for g in "CBA"}   # {C:64, B:69, A:74}
 
 
 def load_samples_dir(dirpath):
@@ -6805,8 +6812,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         print(f"kkml2svg: WARNING: @choshi {choshi!r} inconnu pour les hauteurs, "
               "offsets 本調子 appliqués", file=sys.stderr)
     base = base_note_midi(song.meta)
-    offs = choshi_offsets(choshi) or CHOSHI_BASE
-    open_midi = [base + o for o in offs]   # corde à vide par corde (grave/milieu/aiguë) — --samples
+    sample_midi = [SAMPLE_MIDI[g] for g in ("C", "B", "A")]   # hauteur enregistrée des échantillons gen05 (fixe : 本調子 C3=60) — --samples
     notes = {}
     for e in events:
         r = kandokoro_midi(e["token"], e.get("part"), choshi, base)
@@ -6821,7 +6827,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "notes": notes,
         "choshi": choshi,
         "base": base,
-        "open": open_midi,
+        "sample": sample_midi,
         "samples": samples,
         "speed": speed_bpm(song),
         "W": W, "H": H,
@@ -6867,8 +6873,8 @@ def main():
                     help="banque de sons du lecteur --player : dossier contenant C05.mp3, B05.mp3, A05.mp3 "
                          "(échantillons sanshin Portama /editor/MP3/CFC, cordes grave/milieu/aiguë) ; "
                          "embarqués en base64 dans le HTML (file://-safe : décodés par atob + "
-                         "decodeAudioData, aucun fetch) et joués par playbackRate = 2^((midi − corde "
-                         "à vide)/12). Échantillon absent ou sans synchro MPEG = WARNING + corde en "
+                         "decodeAudioData, aucun fetch) et joués par playbackRate = 2^((midi − hauteur "
+                         "de l’échantillon gen05)/12). Échantillon absent ou sans synchro MPEG = WARNING + corde en "
                          "Karplus-Strong. Ignoré sans --player")
     args = ap.parse_args()
 
