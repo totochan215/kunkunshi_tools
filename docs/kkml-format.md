@@ -116,12 +116,19 @@ De même, les fautes de frappe usuelles sont acceptées comme alias et rectifié
 en nom canonique par `kkml_clean.py` (avec une info stderr au parsing) :
 `::tabs` → `::tab`, `::vocals` → `::vocal`, `::lyric` → `::lyrics`, `::parts`/`::songs`/`::song`/`::section` → `::part`.
 
-### Sauts de mise en page (layout `mega` uniquement)
-`::block` — ferme le bloc horizontal courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de colonnes prévues (`dans_per_block` du bloc). `::page` — idem, puis la page courante est complétée de blocs vides et on passe à la page suivante. Sans contenu ; ignorés par les autres layouts.
-
 ### Partie de chanson nommée
 
 TODO:
+
+### Saut de bloc (uniquement si supporté par le layout)
+`::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
+
+NB: actuellement supporté uniquement par `mega`
+
+### Saut de page (uniquement si supporté par le layout)
+`::page` — ferme la page courante et passe à la page suivante. Le ou les bloc(s) de tablatures de la page en cours sont complétés de *dans* vides.
+
+NB: actuellement supporté uniquement par `mega`
 
 ### Tab
 `::tab` — section de tablature, organisée en temps (figures), séparés par des espaces.
