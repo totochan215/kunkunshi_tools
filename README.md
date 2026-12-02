@@ -30,7 +30,7 @@ Gère : notes, ornements (uchi-utu, kaki-utu, nuchi-utu), altérations (dièse, 
 
 ### kkml2svg.py
 
-Rend un fichier KKML sous forme de **fichier SVG**, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande.
+Rend un fichier KKML sous forme d'**un ou plusieurs fichier(s) SVG**, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande. En option, un lecteur interactif en HTML incorporant les fichiers SVG produits peut être généré.
 
     python3 kkml2svg.py chanson.kkml -o chanson.svg
     python3 kkml2svg.py chanson.kkml                  # -> chanson.svg
