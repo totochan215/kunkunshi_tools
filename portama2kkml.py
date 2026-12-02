@@ -183,15 +183,18 @@ def cell_to_note(cell, is_main):
     return kanji + suffix, yubii
 
 
-def dan_to_tokens(dan):
+def dan_to_tokens(dan, rhythm_mode="0"):
     """Convertit un dan (tableau de cellules) en liste de tokens KKML.
+    rhythm_mode = champ rhythmMode du morceau ('0'/'50'/'100') : '50' = shuffle
+    de croches (agogic long/court dans chaque temps) -> les paires a 2 notes
+    passent en A:B (hayabiki, shuffle VISIBLE dans la tablature) au lieu de A/B.
 
     Structure : paires (main, straddle) — index pair = note principale,
     index impair = note à cheval. Une cellule terminale isolée (dan de
     longueur impaire) est traitée comme une note principale seule.
     - Main seule → noire : A
-    - Main + straddle → croche : A/B  (si main isSmall=false)
-    - Main + straddle, main isSmall → shuffle : A:B  (si main isSmall=true)
+    - Main + straddle → croche : A/B  (si main isSmall=false ET rhythm_mode != '50')
+    - Main + straddle, main isSmall OU rhythm_mode='50' → shuffle : A:B
     - Main vide + straddle → note à cheval seule : -/B
     - Main vide + straddle vide → case vide : -
     - repeatStart → préfixe |: ; repeatEnd → suffixe :|
@@ -227,8 +230,10 @@ def dan_to_tokens(dan):
             tokens.append(f"{prefix}-/{straddle_note}{suffix}{yubii}")
         elif straddle_note is not None:
             # Deux notes dans la paire
-            if main_cell.get("isSmall", False):
-                # Shuffle 早弾き (deux notes égales, petites)
+            if main_cell.get("isSmall", False) or rhythm_mode == "50":
+                # Shuffle 早弾き (deux notes égales, petites) OU rhythmMode '50'
+                # (shuffle de croches au niveau du morceau : paire longue/courte ->
+                #  A:B hayabiki 0/0,75, shuffle visible ; ratio 3:1 vs 5:3 Portama, cf. roadmap)
                 tokens.append(f"{prefix}{main_note}:{straddle_note}{suffix}{yubii}")
             else:
                 # Croche (main pleine taille + straddle petite)
@@ -370,7 +375,7 @@ def convert_portama_to_kkml(data):
 
     score = data.get("score", [])
     for dan in score:
-        tokens = dan_to_tokens(dan)
+        tokens = dan_to_tokens(dan, str(data.get("rhythmMode") or "0"))
         lines.append(" ".join(tokens))
 
     lines.append("::")

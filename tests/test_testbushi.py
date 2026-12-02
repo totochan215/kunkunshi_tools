@@ -285,6 +285,16 @@ toks = p2k.dan_to_tokens(dan)
 assert toks == [f"(:合", f"合:)"], toks
 print("OK vocalRepStart/End -> (:合 / 合:)")
 
+# --- 8b. rhythmMode '50' -> paire a 2 notes en A:B (shuffle visible) ---------
+dan2 = [{"note": chr(0xE000)}, {"note": chr(0xE020)}]
+assert p2k.dan_to_tokens(dan2) == [f"合/工"], p2k.dan_to_tokens(dan2)          # défaut / '0' / '100'
+assert p2k.dan_to_tokens(dan2, "0") == [f"合/工"]
+assert p2k.dan_to_tokens(dan2, "100") == [f"合/工"]
+assert p2k.dan_to_tokens(dan2, "50") == [f"合:工"], p2k.dan_to_tokens(dan2, "50")  # shuffle de temps -> A:B
+danS = [{"note": chr(0xE000), "isSmall": True}, {"note": chr(0xE020)}]
+assert p2k.dan_to_tokens(danS, "0") == [f"合s:工"]   # isSmall -> kuubanchi s + A:B même sans rhythmMode
+print("OK rhythmMode '50' : paire 2 notes -> A:B (shuffle visible) ; isSmall -> A:B ; défaut/0/100 -> A/B")
+
 v = p2k.dan_to_vocal([{"note": chr(0xE000), "vocalPosMarkers": {"mid": "vocalStart"}},
                       {},
                       {"note": ""}, {"note": chr(0xE000), "isSmall": True,

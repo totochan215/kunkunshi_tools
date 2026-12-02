@@ -55,6 +55,15 @@ assert not any(f"@{key} " in kkml for key in p2k.META_TO_PORTAMA_FIELD), kkml
 assert p2k.portama_fields_from_meta(k.parse_kkml(kkml).meta) == {}
 assert "@choshi 本調子" in kkml and "@tuning" not in kkml, kkml
 print("OK absence des champs préservée (pas de méta émise, pas de champ reconstruit)")
+
+# 3b. rhythmMode '50' -> paires a 2 notes en A:B (shuffle visible) ; 0/100 -> A/B ; méta verbatim
+for mode, expected in (("50", "合:工"), ("0", "合/工"), ("100", "合/工")):
+    j = {"title": "t", "choshi": "hon", "rhythmMode": mode,
+         "score": [[{"note": chr(0xE000)}, {"note": chr(0xE020)}]]}
+    kkml = p2k.convert_portama_to_kkml(j)
+    assert expected in kkml, (mode, kkml)
+    assert f"@rythm_mode {mode}" in kkml, (mode, kkml)   # méta toujours verbatim (round-trip)
+print("OK rhythmMode '50' -> A:B (shuffle visible) ; '0'/'100' -> A/B ; @rythm_mode verbatim")
 print("OK choshi 'hon' émis en @choshi 本調子 (CHOSHI_MAP), jamais en @tuning")
 
 # 4. musicno reste utilisé par le rendu chindami (n° > 999 tronqué mod 1000)
