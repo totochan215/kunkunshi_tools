@@ -40,7 +40,7 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizon
 
 ### kkml2pdf.py
 
-Convertit un fichier KKML en **PDF multipage**, en appelant `kkml2svg`.
+Rend un fichier KKML sous forme d'un **PDF multipage**, en appelant `kkml2svg`.
 Réservé aux layouts dont le format de page est prédéfini en cm :
 `chindami` (23 × 15 cm), `nomura` (A4 portrait 21 × 29,7 cm), `mega` (A3 paysage 42 × 29,7 cm). 
 Les layouts libres (page à taille variable) de même que le le layout `tuto` sont refusés.
