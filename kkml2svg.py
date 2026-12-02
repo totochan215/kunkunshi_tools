@@ -6439,12 +6439,12 @@ function render() {
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
-function click(accent) {                              // clic métronome — Web Audio, SANS fichier son
-  if (!soundOn) return;
-  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume();
+function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
+  if (!soundOn) return;                               // tGrid = temps de la grille at() : clic programmé
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // EN ABSOLU sur l'horloge AC (acAt),
+  if (AC.state === "suspended") AC.resume();          // comme les notes (Portama : plannedTime sur horloge AC)
   decodeSamples();   // --samples : pré-décodage pendant le count-in
-  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  const t = (tGrid === undefined) ? AC.currentTime : acAt(tGrid), o = AC.createOscillator(), g = AC.createGain();
   o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // accent (count-in) plus aigu
   g.gain.setValueAtTime(accent ? 0.5 : 0.3, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);              // décroissance ~50 ms (claves)
@@ -6512,19 +6512,20 @@ function pluckAt(ev) {                                // à chaque onset dans ti
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   decodeSamples();
-  pluck(m[0], m[1], AC.currentTime + Math.max(0, (at(ev.t) - performance.now()) / 1000));
+  pluck(m[0], m[1], acAt(ev.t));                       // même conversion grille -> horloge AC que le métronome
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
-function metroStart(startT) {                        // métronome calé sur les TEMPS (beats) :
-  if (metroTimer) clearTimeout(metroTimer);          // même horloge absolue t0/at() que les notes :
-  t0 = performance.now() - startT * beatMs();         // LED à chaque temps entier, sans décalage
-  metroBeat = Math.floor(startT) + 1;                 // ni dérive (pas d'intervalle cumulatif)
-  ledBlink(); click(false);                           // LED + clic au départ (fréquence normale)
+function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }   // grille at(t) -> horloge AC (jamais dans le passé)
+function metroStart(startT) {                        // métronome calé sur les TEMPS (beats), même grille absolue
+  if (metroTimer) clearTimeout(metroTimer);          // t0/at() que les notes : LED à chaque temps, clic programmé
+  t0 = performance.now() - startT * beatMs();         // EN ABSOLU via acAt(t) sur l'horloge AC — comme les notes,
+  metroBeat = Math.floor(startT) + 1;                 // sans dérive (setTimeout sur at(), pas d'intervalle cumulatif)
+  ledBlink(); click(false, startT);                   // LED + clic au départ (fréquence normale)
   metroTimer = setTimeout(function metroStep() {
-    ledBlink(); click(false);
+    ledBlink(); click(false, metroBeat);              // LED + clic à chaque temps entier, même horloge que les notes
     metroBeat++;
     metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
   }, Math.max(0, at(metroBeat) - performance.now()));
