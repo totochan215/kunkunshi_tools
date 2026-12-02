@@ -26,8 +26,8 @@ contenu
 ::
 
 ::tab
-<tablature sous forme de cellules représentant des temps, séparées par des espaces ;
-au sein de chaque cellule, figures représentant des notes, leurs altérations et leurs
+<tablature sous forme de cellules représentant des temps, séparées par des espaces.
+Au sein de chaque cellule, figures représentant des notes, leurs altérations et leurs
 techniques de jeu. Ajout possible de boucles instrumentales ou vocales.>
 ::
 
@@ -40,7 +40,7 @@ début et de fin du chant.>
 
 ::lyrics
 <paroles en texte libre organisées par couplets, indépendamment des temps. 
-Ruby supporté>
+Ruby supporté.>
 ::
 
 ```
