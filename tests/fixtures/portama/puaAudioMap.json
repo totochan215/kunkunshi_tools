@@ -1,0 +1,80 @@
+{
+  "source": "main.js V2.55 + audio.js (portama.com/editor/js/), fournis par l'utilisateur le 2026-12-01 (le site bloque les robots)",
+  "puaAudioMap": {
+    "U+E000": "C01",
+    "U+E001": "C03",
+    "U+E002": "C05",
+    "U+E003": "C06",
+    "U+E004": "C08",
+    "U+E005": "C10",
+    "U+E006": "C12",
+    "U+E007": "C13",
+    "U+E008": "C15",
+    "U+E010": "B01",
+    "U+E011": "B03",
+    "U+E012": "B05",
+    "U+E013": "B06",
+    "U+E014": "B08",
+    "U+E015": "B10",
+    "U+E016": "B12",
+    "U+E017": "B13",
+    "U+E018": "B15",
+    "U+E020": "A03",
+    "U+E021": "A05",
+    "U+E022": "A07",
+    "U+E023": "A08",
+    "U+E024": "A10",
+    "U+E025": "A12",
+    "U+E026": "A14",
+    "U+E027": "A15",
+    "U+E028": "A17",
+    "U+E030": "000"
+  },
+  "kanji": {},
+  "playFormula": "pitch = sample base (C05/B05/A05) decallee de scaleVal demi-tons, playbackRate = 2^(scaleVal/12) (audio.js playTone) ; scaleVal = (NN-5) + (chogen-5) + choshiOffset[gen] (main.js playSingleNote), gen = C/B/A = grave/milieu/aiguë",
+  "openSamples": {
+    "C": "C01",
+    "B": "B01",
+    "A": "A03"
+  },
+  "stringBaseOffset": {
+    "C": 0,
+    "B": 5,
+    "A": 12
+  },
+  "choshiCodes": {
+    "hon": {
+      "C": 0,
+      "B": 0,
+      "A": 0
+    },
+    "ichiniage": {
+      "C": 2,
+      "B": 2,
+      "A": 0
+    },
+    "niage": {
+      "C": 0,
+      "B": 2,
+      "A": 0
+    },
+    "sansage": {
+      "C": 0,
+      "B": 0,
+      "A": -2
+    },
+    "ichiage": {
+      "C": 2,
+      "B": 0,
+      "A": 0
+    }
+  },
+  "chogen": {
+    "formula": "maleBaseNote = 48 + (chogen - 5)",
+    "getFreq": "440 * 2^((n-69)/12)  (numerotation MIDI standard)",
+    "note": "chogen=5 -> 合 = MIDI 48 = leur « C3 » ; chez nous convention Yamaha C3 = 60 (decalage d'octave +12 documente) ; nos outils : midi = 55 + chogen"
+  },
+  "quirks": {
+    "U+E023 (七)": "+1 semiton en niage/ichiniage/sansage (contournement banque de samples)"
+  }
+}

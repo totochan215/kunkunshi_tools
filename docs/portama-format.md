@@ -219,6 +219,14 @@ Portama peut jouer l'audio des tablatures en interprétant chaque kandokoro comm
 Le rendu audio se base sur `speed`, `rhythm` et `rhythmMode`. Les boucles instrumentales et vocales sont suivies ; `trackCount` indique le nombre de boucles à parcourir, et `currentTrack` l'indice actuel de répétition.
 `puaAudioMap` de main.js donne les positions exactes par corde.
 
+### Hauteur exacte d'une position (main.js V2.55 + audio.js, fournis par l'utilisateur le 2026-12-01)
+
+- `puaAudioMap` (main.js) : PUA → échantillon `gen+NN` (`C` = corde grave/男弦, `B` = milieu/中弦, `A` = aiguë/女弦 ; `000` = silence). Lecture (main.js `playSingleNote`, audio.js `playTone` : `playbackRate = 2^(scaleVal/12)` sur le sample de base C05/B05/A05) :
+  `scaleVal = (NN − 5) + (chogen − 5) + choshiOffset[gen]`, en demi-tons au-dessus de la corde à vide (ouvert : C01 = 合, B01 = 四, A03 = 工).
+- `choshi` : **5 codes seulement** (liste `choshiOptions`) : `hon` = (0,5,12), `niage` = (0,7,12), `sansage` = (0,5,10), `ichiage` = (2,5,12), `ichiniage` = (2,7,12) — identiques à notre table calibrée `CHOSHI_OFFSETS` (recoupement automatisé : `tests/test_pitch.py` + fixture `tests/fixtures/portama/puaAudioMap.json`). Les 8 accordages « absolus » de l'éditeur (G-C-G … D-G-D) sont des valeurs de `chogen` (0..7), pas des `choshi`.
+- `chogen` : **champ maître** — `maleBaseNote = 48 + (chogen − 5)` (main.js ; numérotation MIDI standard `getFreq(n) = 440·2^((n−69)/12)`), donc `chogen=5` → 合 = MIDI 48 = leur « C3 ». Chez nous, convention Yamaha C3 = 60 (calibré à l'oreille) : décalage d'octave +12 documenté ; nos outils appliquent `midi = 55 + chogen`.
+- Divergences connues `puaAudioMap` vs notre règle (composites) : ロ尺, 下尺 et イ尺 sont joués **+1** chez Portama (son échelle de samples est diatonique : pas de position en 6/10 après 尺=5) ; notre calibration utilisateur 2026-12-01 fait foi (下=+1 partout, 下尺 = si3 = 71). Quirk : 七 (U+E023) jouée +1 en `niage`/`ichiniage`/`sansage`.
+
 ## Limitations de Portama vs. KKML
 
 Portama ne connaît ni les positions イ non cartographiées (上半老, 上老, イ六, イ七, etc.) ni aucun kanji hors de sa carte PUA.

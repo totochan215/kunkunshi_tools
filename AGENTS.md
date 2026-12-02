@@ -232,7 +232,7 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 ### Phase C — MIDI
 
 - ✅ (2026-12-01) C1 kkml2midi.py : KKML → **SMF format 1, 2 pistes** — piste 0 tempo (méta 60e6/BPM de @speed, défaut 104, 1 temps = 1 beat = 1 noire) + mesure 4/4, piste 1 notes avec **program change 106 = GM n°107 (Shamisen)** canal 0 (décision validée 2026-12-01, corrigée : GM n°111 = Fiddle, le violon entendu dans les lecteurs) ; carte d'événements tuto (pivot n↔t) + `expand_playback` (boucles développées, moteur B2) ; hauteur par `kandokoro_midi` avec `@choshi`/`@base_note` embarqués (accordage inconnu = WARNING + 本調子) ; PPQ 480 (`--ppq`), tick = round(t·PPQ), anacrose t<0 décalée (1er onset à tick 0), durées = écart inter-onset (1 temps pour la dernière), silences ignorées (temps consommé), accords = note-on multiples au même tick, ornements (suffixes ' ⌝ ゜ u) = vélocité 112 (vs 100) ; CLI `-o` (défaut `<base>.mid`, stdin `-` → stdout), `-c`/`-p`, `--ppq`/`--program`/`--channel`/`--speed`, stderr `kkml2midi: LEVEL:` ; tests `tests/test_midi.py` (parseur SMF ; échantillon かぎやで風節 : 257 ev, 264 onsets, 251 notes) ; docs README.md + docs/kkml-format.md.
-- 🚧 C2 Calibration des hauteurs : les 5 accordages connus sont calibrés 2026-12-01 (règle « N »=corde N, 揚げ=+2, 下げ=−2 — CHOSHI_OFFSETS dans kkml2svg.py, tests test_pitch.py) ; reste : autres accordages + recoupement tables Portama (puaAudioMap, chogen) ;
+- ✅ (2026-12-01) C2 Calibration des hauteurs — recoupement main.js V2.55 + audio.js Portama (fournis par l'utilisateur ; le site bloque sinon les robots) : `puaAudioMap` extrait en fixture (`tests/fixtures/portama/puaAudioMap.json`), 25/27 positions identiques à notre table calibrée, 3 divergences documentées (ロ尺/下尺/イ尺 joués +1 chez Portama — échelle diatonique des samples ; notre calibration 下=+1, 下尺=si3=71 fait foi) + quirk 七 +1 en niage/ichiniage/sansage ; les 5 codes choshi Portama (hon/niage/sansage/ichiage/ichiniage) = CHOSHI_OFFSETS exactement, `CHOSHI_MAP` corrigé dans portama2kkml.py (coquilles 二調子/三調子 retirées) ; règle générale implémentée (`choshi_offsets`, toute combinaison 一二三揚げ/下げ) ; **chogen = MAÎTRE** (main.js : `maleBaseNote = 48+(chogen−5)`, leur « C3 » = MIDI 48, décalage d'octave +12 vs notre Yamaha C3=60 ; formule validée `midi = 55+chogen`, 5 ⇔ C3=60), `@base_note` esclave (déduit à l'export `chogen = midi−55`, `portama_fields_from_meta`) ; conflit = WARNING + @chogen retenu ; helpers `base_note_name`/`chogen_of_base` ; tests `tests/test_pitch.py` §C2. Reste : `@choshi` par chanson dans un medley (ligne 282, à faire après).
 - ⬜ C3 Pilotage MIDI → n via la carte (déjà arbitré : le MIDI traduit ses temps en n, puis déclenche).
 
 ### Phase D — Vidéo didactique
@@ -247,7 +247,7 @@ Dépendances : B2 requis avant C1 et D1 ; B4 et C indépendants ; D1 dépend du 
 ## 3. Backlog Portama (conversion JSON → KKML)
 
 - ⬜ Compléter le mapping des ornements (`orn` au-delà de `"u"`).
-- ⬜ Comprendre la sémantique audio de `chogen` (4 vs 5), `rhythm`, `rhythmMode` — passthrough verbatim en place depuis le 2026-11-19 (`@chogen`/`@rythm`/`@rythm_mode`), la déduction `@base_note` ↔ `chogen` reste à définir.
+- 🚧 Sémantique audio de `chogen` résolue 2026-12-01 (main.js : chogen maître, `midi = 55+chogen`, 5 ⇔ C3 = 60 ; `@base_note` esclave) ; `rhythm`/`rhythmMode` restent du passthrough verbatim (depuis le 2026-11-19).
 - ⬜ Recenser les autres accordages (`choshi` : ni, san…) et leur mapping PUA.
 - ⬜ Round-trip Portama : variante « raw » de `::ruby` (ligne allRubyData littérale, sans perte).
 - ⬜ Contrepartie `::vocal` : règle note = floor(unités/3), validée sans collision sur かぎやで風節.
@@ -633,7 +633,7 @@ Calibrage Inkscape nov. 2026 (grille de test + こぐやで風節, てぃんさ�
 - Structure du tableau `allRubyData` : 1 array par page, 1 ligne par dan, 3 unités double largeur par cellule. Description détaillée à documenter.
 - Structure du tableau `allLyricsData` : `id`, `content`, `x`, `y`, `width`, `height`, `fontSize` — description détaillée à documenter.
 - Mapping conversion restant à définir : orn `nu` → suffixe `n` (proposition ; `"` en place depuis 2026-11-04). ✅ yubii et vocalPosMarkers encodés depuis le 2026-11-19 (vocalPosMarkers : seules les cellules isSmall mid → `::vocal`, le reste ignoré avec info stderr).
-- `choshi` + `chogen` → `@choshi` (chogen − 5 = demi-tons ; pas encore implémenté).
+- `chogen` déduit de `@base_note` implémenté 2026-12-01 (`portama_fields_from_meta`, chogen = midi − 55) ; codes `choshi` Portama → `@choshi` via `CHOSHI_MAP` (hon/niage/sansage/ichiage/ichiniage).
 - Point ouvert : `repeatStart`/`repeatEnd`/`vocalRepStart`/`vocalRepEnd` ne rendent RIEN dans テスト節.pdf (dan 1, cases 13–19 : aucun graphique ni flèche), alors que d'autres pièces rendent des flèches dans la colonne marker. Le déclencheur exact du rendu des flèches reste à élucider.
 - ✅ `kkml2pdf.py` (2026-11-19) : KKML → PDF multipage pour les layouts à format cm prédéfini (chindami/nomura/mega) — voir la section architecture `kkml2pdf.py` ci-dessous.
 ## Modèles de page — état (2026-11-15)

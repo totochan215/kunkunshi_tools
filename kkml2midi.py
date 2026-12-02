@@ -132,8 +132,8 @@ def build_midi_bytes(song, ppq=DEFAULT_PPQ, program=DEFAULT_PROGRAM,
     controls = k.build_control_map(song, cols=cols, page_dans=page_dans)
     seq = k.expand_playback(events, controls)
     choshi = (song.meta.get("choshi", "") or DEFAULT_CHOSHI).strip() or DEFAULT_CHOSHI
-    if choshi not in k.CHOSHI_OFFSETS:
-        print(f"{TOOL}: WARNING: @choshi {choshi!r} non calibré pour les hauteurs, "
+    if k.choshi_offsets(choshi) is None:
+        print(f"{TOOL}: WARNING: @choshi {choshi!r} inconnu pour les hauteurs, "
               f"offsets {DEFAULT_CHOSHI} appliqués", file=sys.stderr)
         choshi = DEFAULT_CHOSHI
     base = k.base_note_midi(song.meta)

@@ -6592,26 +6592,76 @@ CHOSHI_OFFSETS = {"本調子": (0, 5, 12), "二揚げ": (0, 7, 12), "三下げ":
                   "一揚げ": (2, 5, 12), "一二揚げ": (2, 7, 12)}
 DEFAULT_BASE_NOTE = "C3"   # = MIDI 60 (convention Yamaha : do central = C3 = 60)
 
+CHOSHI_BASE = (0, 5, 12)   # 本調子 : grave do3, milieu fa3, aiguë do4
+_CHOSHI_STR = {"一": 0, "二": 1, "三": 2, "1": 0, "2": 1, "3": 2}
+
+
+def choshi_offsets(name):
+    """Offsets (grave, milieu, aiguë) en demi-tons d'un @choshi : d'abord la table
+    calibrée CHOSHI_OFFSETS (les 5 accordages de la spec Portama : 本調子, 二揚げ,
+    三下げ, 一揚げ, 一二揚げ — codes Portama hon/niage/sansage/ichiage/ichiniage), sinon
+    la règle générale « N » = corde N (1=grave, 2=milieu, 3=aiguë ; 一二三 ou 123),
+    揚げ = +2, 下げ = −2 (ex. 下一... : 一下げ -> (−2, 5, 12), 三揚げ -> (0, 5, 14)).
+    Retourne None si inconnu (appelants : WARNING + 本調子)."""
+    name = (name or "").strip()
+    if not name or name == "本調子":
+        return CHOSHI_BASE
+    if name in CHOSHI_OFFSETS:
+        return CHOSHI_OFFSETS[name]
+    m = re.fullmatch(r"([一二三123]+)(揚げ|下げ)", name)
+    if not m:
+        return None
+    shift = 2 if m.group(2) == "揚げ" else -2
+    off = list(CHOSHI_BASE)
+    for ch in m.group(1):
+        off[_CHOSHI_STR[ch]] += shift
+    return tuple(off)
+
+
+def _parse_base_note_name(bn):
+    """@base_note "C3"/"F#3"/"Bb3" -> n° MIDI (convention Yamaha, C3 = 60), ou None."""
+    m = re.fullmatch(r"([A-Ga-g])([#b♯♭]?)(-?\d+)", bn) if bn else None
+    if not m:
+        return None
+    pc = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[m.group(1).upper()]
+    if m.group(2) in ("#", "♯"):
+        pc += 1
+    elif m.group(2) in ("b", "♭"):
+        pc -= 1
+    return 12 * (int(m.group(3)) + 2) + pc      # C3 = 60
+
 
 def base_note_midi(meta):
-    """Note de base (position 合 de 本調子) en numéro MIDI : @base_note (ex. "C3" = 60),
-    sinon @chogen (défaut 5 ; midi = 55 + chogen). Les offsets par accordage sont
-    dans CHOSHI_OFFSETS (appliqués dans kandokoro_midi)."""
-    bn = (meta.get("base_note") or "").strip()
-    m = re.fullmatch(r"([A-Ga-g])([#b♯♭]?)(-?\d+)", bn) if bn else None
-    if m:
-        pc = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[m.group(1).upper()]
-        if m.group(2) in ("#", "♯"):
-            pc += 1
-        elif m.group(2) in ("b", "♭"):
-            pc -= 1
-        base = 12 * (int(m.group(3)) + 2) + pc      # C3 = 60
-    else:
+    """Note de base (position 合) en n° MIDI (convention Yamaha, C3 = 60).
+    @chogen est MAÎTRE (champ natif Portama, main.js V2.55 : tout découle de lui) :
+    midi = 55 + chogen (chogen = 5 <=> C3 = 60, unité = demi-ton — validé 2026-12-01) ;
+    @base_note (ex. "C3") est ESCLAVE : utilisé si @chogen absent, et déduit de
+    @base_note à l'export Portama (chogen = midi − 55). Conflit incohérent :
+    WARNING + @chogen retenu. Défaut : C3 = 60."""
+    cg = (meta.get("chogen") or "").strip()
+    if cg:
         try:
-            base = 55 + int(str(meta.get("chogen", "5")).strip())
+            base = 55 + int(cg)
         except ValueError:
-            base = 60
-    return base
+            _warn_once(f"@chogen {cg!r} invalide (entier attendu, 5 = C3 = 60) : @base_note ou défaut C3 utilisé")
+        else:
+            bn_midi = _parse_base_note_name((meta.get("base_note") or "").strip())
+            if bn_midi is not None and bn_midi != base:
+                _warn_once(f"@chogen {cg!r} et @base_note {meta.get('base_note')!r} incohérents "
+                           f"({base} vs {bn_midi} MIDI) : @chogen retenu")
+            return base
+    return _parse_base_note_name((meta.get("base_note") or "").strip()) or 60
+
+
+def base_note_name(midi):
+    """Nom de note (convention Yamaha, C3 = 60) d'un n° MIDI — affichage."""
+    names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    return f"{names[midi % 12]}{midi // 12 - 2}"
+
+
+def chogen_of_base(midi):
+    """@chogen déduit d'une note de base MIDI (chogen = MIDI − 55 ; 5 <=> C3 = 60)."""
+    return midi - 55
 
 
 def kandokoro_midi(token, part=None, choshi="本調子", base=60):
@@ -6641,7 +6691,7 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     semi = KANDOKORO_SEMITONE[b]
     if half and b == "八":          # 下八 : 24,3 cm, position propre (pas 八+1)
         semi, half = 9, 0
-    offsets = CHOSHI_OFFSETS.get(choshi, CHOSHI_OFFSETS["本調子"])
+    offsets = choshi_offsets(choshi) or CHOSHI_BASE
     return (base + offsets[string] + semi + half + oct_up, string)
 
 
@@ -6681,8 +6731,8 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         rects[e["n"]] = [round(bx - pad, 4), round(by - pad, 4),
                          round(bw + 2 * pad, 4), round(bh + 2 * pad, 4)]
     choshi = song.meta.get("choshi", "本調子")
-    if choshi not in CHOSHI_OFFSETS:
-        print(f"kkml2svg: WARNING: @choshi {choshi!r} non calibré pour les hauteurs, "
+    if choshi_offsets(choshi) is None:
+        print(f"kkml2svg: WARNING: @choshi {choshi!r} inconnu pour les hauteurs, "
               "offsets 本調子 appliqués", file=sys.stderr)
     base = base_note_midi(song.meta)
     notes = {}
