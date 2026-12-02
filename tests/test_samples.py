@@ -91,7 +91,7 @@ d0, d1 = data_of(html0), data_of(html1)
 assert d1["samples"] == {"C": "QUJD", "B": "REVG", "A": "R0hJ"}
 assert d0["samples"] is None                                  # défaut : Karplus-Strong
 assert d1["sample"] == [64, 69, 74]                            # échantillons gen05 老/中/五 (PAS les cordes à vide [60,65,72])
-assert d1["notes"] == {"1": [60, 0], "2": [72, 2], "3": [69, 1]}, d1["notes"]
+assert d1["notes"] == {"1": [60, 0, ""], "2": [72, 2, ""], "3": [69, 1, ""]}, d1["notes"]   # B10 : 3e champ = suffixe d’ornement
 # @chogen 7 + @choshi 一揚げ : base = 62 ; les échantillons restent fixes
 with contextlib.redirect_stderr(io.StringIO()):
     s2 = k.parse_kkml("@title t\n@chogen 7\n@choshi 一揚げ\n::tab\n合\n::\n")

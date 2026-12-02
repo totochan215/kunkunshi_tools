@@ -102,9 +102,9 @@ with contextlib.redirect_stderr(io.StringIO()):
     song = k.parse_kkml("@title t\n::tab\n" + GO + " " + GO5 + "/" + SHAKU + " " + SI + "\n::\n")
     html = k.build_player_html(song)
 data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
-assert data["notes"]["1"] == [60, 0], data["notes"]
-assert data["notes"]["2"] == [74, 2]
-assert data["notes"]["3"] == [70, 1]
+assert data["notes"]["1"] == [60, 0, ""], data["notes"]   # B10 : 3e champ = suffixe d’ornement
+assert data["notes"]["2"] == [74, 2, ""]
+assert data["notes"]["3"] == [70, 1, ""]
 assert data["notes"]["4"] is None
 # le player récupère l'accordage du KKML (défaut 本調子) et l'affiche dans le HUD
 assert data["choshi"] == "\u672c\u8abf\u5b50" and data["base"] == 60, (data["choshi"], data["base"])
@@ -115,18 +115,18 @@ with contextlib.redirect_stderr(io.StringIO()):
     html_n = k.build_player_html(song_n)
 data_n = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_n, re.S).group(1))
 assert data_n["choshi"] == "\u4e8c\u63da\u3052" and data_n["base"] == 60
-assert data_n["notes"]["1"] == [67, 1], data_n["notes"]   # 二揚げ : 四 = milieu +2 = sol3 = 67
+assert data_n["notes"]["1"] == [67, 1, ""], data_n["notes"]   # 二揚げ : 四 = milieu +2 = sol3 = 67
 # base_note récupérée elle aussi : @base_note A2 -> base 57, notes décalées de -3
 with contextlib.redirect_stderr(io.StringIO()):
     song_b = k.parse_kkml("@title t\n@base_note A2\n::tab\n\u5408\n::\n")
     html_b = k.build_player_html(song_b)
 data_b = json.loads(re.search(r"const DATA = (\{.*?\});\n", html_b, re.S).group(1))
-assert data_b["base"] == 57 and data_b["notes"]["1"] == [57, 0], (data_b["base"], data_b["notes"])
+assert data_b["base"] == 57 and data_b["notes"]["1"] == [57, 0, ""], (data_b["base"], data_b["notes"])
 # idem via @chogen (55 + chogen) si pas de @base_note
 with contextlib.redirect_stderr(io.StringIO()):
     song_c = k.parse_kkml("@title t\n@chogen 9\n::tab\n\u5408\n::\n")
     data_c = json.loads(re.search(r"const DATA = (\{.*?\});\n", k.build_player_html(song_c), re.S).group(1))
-assert data_c["base"] == 64 and data_c["notes"]["1"] == [64, 0], (data_c["base"], data_c["notes"])
+assert data_c["base"] == 64 and data_c["notes"]["1"] == [64, 0, ""], (data_c["base"], data_c["notes"])
 for needle in ("NOTES = DATA.notes", "function ksBuffer(", "function pluck(",
                "createBuffer", "playbackRate", "pluckAt(SEQ[pos - 1]);"):
     assert needle in html, needle
@@ -141,7 +141,8 @@ played = 0
 for e in ev2:
     r = k.kandokoro_midi(e["token"], e.get("part"), "\u672c\u8abf\u5b50", 60)
     exp = [r[0], r[1]] if r else None
-    assert data2["notes"][str(e["n"])] == exp, (e, exp)      # wiring player == kandokoro_midi
+    nv = data2["notes"][str(e["n"])]
+    assert (nv[:2] if nv else None) == exp, (e, exp, nv)   # wiring player == kandokoro_midi ([:2] : 3e champ = orn B10)
     if exp is not None:
         played += 1
     sub = e["token"].replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")
@@ -229,7 +230,7 @@ with contextlib.redirect_stderr(err):
     html = k.build_player_html(song)
 assert "WARNING" not in err.getvalue(), err.getvalue()
 data = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
-assert data["notes"]["1"] == [58, 0] and data["notes"]["2"] == [65, 1]
+assert data["notes"]["1"] == [58, 0, ""] and data["notes"]["2"] == [65, 1, ""]
 err = io.StringIO()
 with contextlib.redirect_stderr(err):
     song = k.parse_kkml("@title t\n@choshi 四揚げ\n::tab\n合\n::\n")
