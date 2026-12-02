@@ -54,21 +54,21 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | Clé              | Défaut     | Description                       |
 |------------------|------------|-----------------------------------|
 | `@format`        | `KKML`     | Format de fichier                 |
-| `@version`       | —          | Numéro de version du format       |
+| `@version`       | 0.1        | Numéro de version du format       |
 | `@title`         | —          | Titre du morceau (ruby supporté)  |
-| `@genre`         | —          | Genre musical (ruby supporté)      |
+| `@genre`         | —          | Genre musical (ruby supporté)     |
 | `@author`        | —          | Auteur du morceau (ruby supporté) |
 | `@composer`      | —          | Compositeur (ruby supporté)       |
 | `@lyricist`      | —          | Parolier (ruby supporté)          |
 | `@origin`        | —          | Origine (ruby supporté)           |
-| `@source`        | —          | Source de la version du morceau (recueil chindami, recueil nomura, site web, production personnelle, etc.) — texte libre.|
-| `@comment`       | —          | Commentaire — texte libre.        |
-| `@choshi`        | `本調子`    | Accordage relatif. Les 5 valeurs de la spec Portama (codes `hon`/`niage`/`sansage`/`ichiage`/`ichiniage`) : `本調子`, `二揚げ`, `三下げ`, `一二揚げ`, `一揚げ` (table calibrée) + règle générale pour toute combinaison « N揚げ/下げ » (N = 一二三 ou 123 = corde 1/2/3, 揚げ = +2, 下げ = −2 ; ex. 一下げ, 三揚げ) ; inconnu = WARNING + 本調子. Ancien nom `@tuning` accepté (alias) |
-| `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ; pour 一揚げ/一二揚げ la corde grave est montée d'un ton, donc 合 = base + 2 (base_note = 合 − 2 demi-tons). **Esclave de `@chogen`** (maître) : utilisé si `@chogen` absent ; conflit incohérent = WARNING + `@chogen` retenu ; `chogen` s'en déduit à l'export Portama (`chogen` = midi − 55). |
+| `@source`        | —          | Source de la version du morceau (recueil chindami, recueil nomura, site web, production personnelle, etc.). Texte libre.|
+| `@comment`       | —          | Commentaire. Texte libre.        |
+| `@choshi`        | `本調子`    | Accordage relatif. Les 5 valeurs autorisées par Portama (codes `hon`/`niage`/`sansage`/`ichiage`/`ichiniage`) : `本調子`, `二揚げ`, `三下げ`, `一二揚げ`, `一揚げ` (table calibrée) + règle générale pour toute combinaison « N揚げ/下げ » (N = 一二三 ou 123 = corde 1/2/3, 揚げ = +2, 下げ = −2 ; ex. 一下げ, 三揚げ). Si accordage inconnu, WARNING + 本調子. Ancien nom `@tuning` accepté (alias) |
+| `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ; pour 一揚げ/一二揚げ la corde grave est montée d'un ton, donc 合 = base + 2 (base_note = 合 − 2 demi-tons). **Esclave de `@chogen`** (maître) : utilisé si `@chogen` absent. En cas d'incohérence : WARNING + `@chogen` retenu ; `@chogen` est déduit à l'export Portama (`chogen` = midi − 55). |
 | `@layout`        | `vertical` | Modèle de mise en page : `vertical`, `horizontal`, `nomura`, `chindami`, `tuto` ou `mega` (voir [svg-layout.md](svg-layout.md)) |
-| `@dans_per_page` | —          | **Déprécié** — Nombre max de *dans* par page avant un saut de page forcé. La capacité de page est dérivée du layout (`tab_blocks` × `dans_per_block`, propriété `page_dans_cap` du `LayoutSpec`) ; cette méta n'est conservée que comme simple plafond (vertical/tuto/mega), sans effet en nomura/chindami/horizontal (page imposée). Ancien nom `@page_dans` accepté (alias) |
 | `@page_base`     | `1`        | Numéro affiché sur la 1ère page (layouts à page fixe `nomura`/`chindami`/`mega`, sous la forme –n– ; les pages suivantes s'incrémentent automatiquement. Entier >= 1 |
 | `@tuto_page_size` | `1280x720` | Layout `tuto` uniquement : dimensions de la page en pixels (`LxH`) ; chaque page SVG fait exactement LxH. Ancien nom `@tuto_block` accepté (alias) |
+| `@dans_per_page` | —          | **Déprécié** — Nombre max de *dans* par page avant un saut de page forcé. La capacité de page est dérivée du layout (`tab_blocks` × `dans_per_block`, propriété `page_dans_cap` du `LayoutSpec`) ; cette méta n'est conservée que comme simple plafond (vertical/tuto/mega), sans effet en nomura/chindami/horizontal (page imposée). Ancien nom `@page_dans` accepté (alias) |
 | `@mega_dans`     | `32`       | **Déprécié** — Layout `mega` uniquement : ancienne surcharge du nombre de colonnes (*dans*) par bloc horizontal. Remplacé par le champ `dans_per_block` du `LayoutSpec` mega (propriété du bloc fixée par le layout ; 2 blocs/page A3, donc 64 dans/page par défaut, la largeur des cases s'adapte). Conservé comme simple surcharge de la valeur effective en mega |
 | `@cells_per_dan` | —          | Nombre de cellules par *dan*. Utilisé par `kkml_clean.py` comme indice de repli pour ::tab et ::vocals. Utilisé par les mises en page `vertical` et `horizontal` (défaut `12`) et `tuto` (défaut `8`), mais pas par `chindami`, `nomura` et `mega`, qui imposent la valeur `12`). `-c n` en CLI. Ancien nom `@cols` accepté mais non canonique. |
 | `@marker`        | `on`       | Active/désactive les colonnes/lignes de marker : `on` : activé, `off`, désactivé. Certaines mises en pages surchargent cette valeur. |
