@@ -113,7 +113,22 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
 assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
 assert "ledBlink(); click(false);" not in html            # plus de clic relatif au firing du timer
-assert "pluck(m[0], m[1], acAt(ev.t));" in html           # notes : même conversion grille -> horloge AC
+assert "pluck(m[0], m[1], acAt(ev.t), m[2]);" in html    # notes : même conversion grille -> horloge AC + B10 orn
+
+# B10 : articulation des ornements — suffixe transmis dans le DATA et appliqué dans pluck()
+with contextlib.redirect_stderr(io.StringIO()):
+    songO = k.parse_kkml("@title t\n::tab\n合' 尺^ 工\"\n::\n")
+    htmlO = k.build_player_html(songO)
+dO = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlO, re.S).group(1))
+assert dO["notes"] == {"1": [60, 0, "'"], "2": [70, 1, "^"], "3": [72, 2, '"']}, dO["notes"]
+for needle in ("function pluck(midi, stringIdx, when, orn)",
+               "orn.indexOf(\"'\") >= 0",
+               "flt.frequency.value = 1200",
+               "g.gain.linearRampToValueAtTime(vol, when + 0.035)",
+               "vol = 0.4 * 0.8"):
+    assert needle in htmlO, needle
+# note seule sans suffixe -> orn "" (pas d'articulation)
+assert dO is not None and json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))["notes"] is not None
 assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
 assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
 assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille

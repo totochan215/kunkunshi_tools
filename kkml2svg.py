@@ -6488,7 +6488,7 @@ function decodeSamples() {                           // base64 embarquée -> ato
     } catch (e) { /* idem */ }
   });
 }
-function pluck(midi, stringIdx, when) {               // B4 : note midi sur la corde stringIdx
+function pluck(midi, stringIdx, when, orn) {          // B4/B10 : note midi sur la corde stringIdx
   const f = 440 * Math.pow(2, (midi - 69) / 12);      // à l'instant AudioContext `when`
   const src = AC.createBufferSource();
   const gen = GEN[stringIdx];
@@ -6502,8 +6502,22 @@ function pluck(midi, stringIdx, when) {               // B4 : note midi sur la c
     src.buffer = ksBuffer(stringIdx);                 // Karplus-Strong (défaut)
     src.playbackRate.value = f / 110;
   }
-  const g = AC.createGain(); g.gain.value = 0.4;
-  src.connect(g); g.connect(AC.destination);
+  const g = AC.createGain();
+  let vol = 0.4;
+  const isU = orn && (orn.indexOf("'") >= 0 || orn.indexOf("*") >= 0 || orn.indexOf('"') >= 0);
+  if (isU) {                                           // B10 : uchi/nuchi-utu (orn u/nu Portama) : timbre étouffé,
+    const flt = AC.createBiquadFilter();              // attaque douce 35 ms, volume 0,5 (audio.js playTone isU)
+    flt.type = "lowpass"; flt.frequency.value = 1200; flt.Q.value = 0.8;
+    src.connect(flt); flt.connect(g);
+    vol = 0.4 * 0.5;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + 0.035);
+  } else {
+    src.connect(g);
+    if (orn && orn.indexOf("^") >= 0) vol = 0.4 * 0.8;   // B10 : kaki-utu (orn k Portama) -> volume 0,8
+    g.gain.value = vol;
+  }
+  g.connect(AC.destination);
   src.start(when, offset);
 }
 function pluckAt(ev) {                                // à chaque onset dans tick() : même
@@ -6512,7 +6526,7 @@ function pluckAt(ev) {                                // à chaque onset dans ti
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   decodeSamples();
-  pluck(m[0], m[1], acAt(ev.t));                       // même conversion grille -> horloge AC que le métronome
+  pluck(m[0], m[1], acAt(ev.t), m[2]);                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
@@ -6748,6 +6762,22 @@ def chogen_of_base(midi):
     return midi - 55
 
 
+def _ornament_suffix(token, part=None):
+    """Suffixe technique d'un token de case (ornement ' ^ " ⌝ ゙ u…, yubii ①-④…),
+    transmis au player pour l'articulation (B10) : sous-token de la part, marques de
+    boucle et préfixes イ/ロ/下 retirés, kanji de base retiré. "" sinon (accords exclus)."""
+    if not token:
+        return ""
+    tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")
+    if "/" in tok:
+        sides = tok.split("/")
+        tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
+    core = re.sub(r"^[イロ下]+", "", tok)
+    if len(core) > 1 and core[0] in KANDOKORO_SEMITONE and not any(c in core for c in "+=-"):
+        return core[1:]
+    return ""
+
+
 def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     """Hauteur d'un événement de la carte : (midi, corde 0/1/2), ou None (silence).
     token = sous-token de la part (A/B après "/") ; préfixes イ = +12, 下 = +1
@@ -6825,7 +6855,11 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
     notes = {}
     for e in events:
         r = kandokoro_midi(e["token"], e.get("part"), choshi, base)
-        notes[str(e["n"])] = [r[0], r[1]] if r else None
+        if r:
+            orn = _ornament_suffix(e["token"], e.get("part"))   # B10 : suffixe technique -> articulation
+            notes[str(e["n"])] = [r[0], r[1], orn]
+        else:
+            notes[str(e["n"])] = None
     data = {
         "title": _title_plain(song.meta.get("title", "") or "kunkunshi"),
         "pages": svgs,
