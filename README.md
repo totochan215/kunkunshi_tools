@@ -52,7 +52,7 @@ Les layouts libres (page à taille variable) de même que le le layout `tuto` so
 Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout nomura|chindami|mega`, `--engine auto|rsvg-convert|inkscape|cairosvg`, `--merger auto|pypdf|pdfunite|gs`, `--keep-temp DIR` (conserve les SVG/PDF intermédiaires).
 
 La taille de page PDF (MediaBox) est celle du SVG en cm. Dépendances externes
-optionnelles (hors stdlib) : un moteur SVG→PDF détecté automatiquement
+optionnelles (hors *stdlib*) : un moteur SVG→PDF détecté automatiquement
 (`rsvg-convert`, `inkscape`, ou module python `cairosvg`) et un outil de fusion
 (`pypdf`, `pdfunite` ou `gs`) — l'embed des polices CJK est du ressort du moteur.
 Préférer rsvg-convert sur Mac.
