@@ -125,8 +125,12 @@ for needle in ('const SAMPLES = DATA.samples || null, SAMPLE = DATA.sample, GEN 
                "function decodeSamples() {",
                "const bin = atob(b64)",
                "AC.decodeAudioData(bytes.buffer.slice(0))",
-               "const buf = SAMP ? SAMP[GEN[stringIdx]] : null;",
+               "const buf = SAMP ? SAMP[gen] : null;",
                "src.playbackRate.value = Math.pow(2, (midi - SAMPLE[stringIdx]) / 12);",
+               "function sampleTrim(buf) {",
+               "SAMPT[gen] = sampleTrim(buf);",
+               "offset = Math.min(SAMPT[gen] || 0, Math.max(0, buf.duration - 0.05));",
+               "src.start(when, offset);",
                "src.buffer = ksBuffer(stringIdx);",       # repli Karplus-Strong
                "src.playbackRate.value = f / 110;"):      # repli KS (hauteur)
     assert needle in html1, needle
@@ -141,7 +145,19 @@ if _node:
     r = subprocess.run([_node, "--check", jsf], capture_output=True, text=True)
     os.unlink(jsf)
     assert r.returncode == 0, r.stderr
-print("OK JS player : atob+decodeAudioData (pas de fetch), playbackRate=2^((midi-SAMPLE)/12), repli KS, node --check OK")
+    mtrim = re.search(r"function sampleTrim\(buf\) \{.*?\n\}", html1, re.S)
+    assert mtrim, "sampleTrim absent du player"
+    js = mtrim.group(0) + "\n" + (
+        "const sr=48000, d=new Float32Array(sr);"
+        "for(let i=0;i<sr;i++) d[i]= i<4800?0:0.5;"          # 100 ms de silence puis attaque
+        "const b1={sampleRate:sr,duration:1,getChannelData:()=>d};"
+        "const d2=new Float32Array(sr); d2[0]=0.5;"            # attaque au sample 0
+        "const b2={sampleRate:sr,duration:1,getChannelData:()=>d2};"
+        "console.log('TRIM='+sampleTrim(b1).toFixed(4),'TRIM0='+sampleTrim(b2).toFixed(4));")
+    r = subprocess.run([_node, "-e", js], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "TRIM=0.1000 TRIM0=0.0000" in r.stdout, r.stdout
+print("OK JS player : atob+decodeAudioData (pas de fetch), playbackRate=2^((midi-SAMPLE)/12), trim attaque start(when,offset) [node: 0.1s silence -> 0.1000], repli KS, node --check OK")
 
 # --------------------------------------------------------------------------- #
 # 4. CLI : --player --samples DIR / --samples sans --player / dossier faux
