@@ -44,6 +44,8 @@ Ruby (guide phonétique) dans @title et ::lyrics :
 import sys
 import re
 import json
+import os
+import base64
 import unicodedata
 import argparse
 from dataclasses import dataclass, field
@@ -6398,6 +6400,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
 "use strict";
 const DATA = __DATA__;
 const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects, NOTES = DATA.notes;
+const SAMPLES = DATA.samples || null, SAMPLE = DATA.sample, GEN = ["C", "B", "A"];   // --samples : MP3 embarqués + hauteur enregistrée de chaque échantillon (gen05)
 const CHOSHI = DATA.choshi || "本調子", BASEN = DATA.base;   // accordage du KKML (défaut 本調子)
 const W = DATA.W, H = DATA.H;
 let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
@@ -6436,11 +6439,12 @@ function render() {
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
-function click(accent) {                              // clic métronome — Web Audio, SANS fichier son
-  if (!soundOn) return;
-  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume();
-  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
+  if (!soundOn) return;                               // tGrid = temps de la grille at() : clic programmé
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // EN ABSOLU sur l'horloge AC (acAt),
+  if (AC.state === "suspended") AC.resume();          // comme les notes (Portama : plannedTime sur horloge AC)
+  decodeSamples();   // --samples : pré-décodage pendant le count-in
+  const t = (tGrid === undefined) ? AC.currentTime : acAt(tGrid), o = AC.createOscillator(), g = AC.createGain();
   o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // accent (count-in) plus aigu
   g.gain.setValueAtTime(accent ? 0.5 : 0.3, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);              // décroissance ~50 ms (claves)
@@ -6464,33 +6468,64 @@ function ksBuffer(stringIdx) {                        // corde pincée : burst d
   KS[stringIdx] = buf;
   return buf;
 }
+let SAMP = null, SAMPT = null;                       // --samples : AudioBuffer C/B/A décodés + trim d'attaque (s) ; null = Karplus-Strong
+function sampleTrim(buf) {                           // offset d'attaque dans le buffer décodé (s) : on saute le
+  const d = buf.getChannelData(0), lim = Math.floor(buf.sampleRate * 0.25);   // pré-attaque (silence / delay encodeur MP3),
+  for (let i = 0; i < Math.min(d.length, lim); i++) if (Math.abs(d[i]) > 0.02) return i / buf.sampleRate;   // recherché dans les 250 premières ms
+  return 0;                                        // attaque dès le début (ou buffer muet)
+}
+function decodeSamples() {                           // base64 embarquée -> atob -> decodeAudioData (file://-safe, AUCUN fetch)
+  if (!SAMPLES || SAMP || !AC) return;
+  SAMP = {}; SAMPT = {};
+  GEN.forEach(function (gen) {
+    const b64 = SAMPLES[gen];
+    if (!b64) return;
+    try {
+      const bin = atob(b64), n = bin.length, bytes = new Uint8Array(n);
+      for (let i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+      AC.decodeAudioData(bytes.buffer.slice(0)).then(function (buf) { SAMP[gen] = buf; SAMPT[gen] = sampleTrim(buf); },
+                                                      function () { /* illisible : corde en Karplus-Strong */ });
+    } catch (e) { /* idem */ }
+  });
+}
 function pluck(midi, stringIdx, when) {               // B4 : note midi sur la corde stringIdx
   const f = 440 * Math.pow(2, (midi - 69) / 12);      // à l'instant AudioContext `when`
   const src = AC.createBufferSource();
-  src.buffer = ksBuffer(stringIdx);
-  src.playbackRate.value = f / 110;
+  const gen = GEN[stringIdx];
+  const buf = SAMP ? SAMP[gen] : null;                // --samples : vrai échantillon de la corde
+  let offset = 0;                                      // KS : attaque au début du buffer (sample 0)
+  if (buf) {
+    src.buffer = buf;
+    src.playbackRate.value = Math.pow(2, (midi - SAMPLE[stringIdx]) / 12);   // = scaleVal Portama : (NN-5)+(chogen-5)+choshiOffset
+    offset = Math.min(SAMPT[gen] || 0, Math.max(0, buf.duration - 0.05));     // trim du pré-attaque : l'attaque tombe sur l'onset
+  } else {
+    src.buffer = ksBuffer(stringIdx);                 // Karplus-Strong (défaut)
+    src.playbackRate.value = f / 110;
+  }
   const g = AC.createGain(); g.gain.value = 0.4;
   src.connect(g); g.connect(AC.destination);
-  src.start(when);
+  src.start(when, offset);
 }
 function pluckAt(ev) {                                // à chaque onset dans tick() : même
   const m = NOTES[String(ev.n)];                      // horloge absolue at(t) que LED/rects
   if (!m || !soundOn) return;
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
-  pluck(m[0], m[1], AC.currentTime + Math.max(0, (at(ev.t) - performance.now()) / 1000));
+  decodeSamples();
+  pluck(m[0], m[1], acAt(ev.t));                       // même conversion grille -> horloge AC que le métronome
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
-function metroStart(startT) {                        // métronome calé sur les TEMPS (beats) :
-  if (metroTimer) clearTimeout(metroTimer);          // même horloge absolue t0/at() que les notes :
-  t0 = performance.now() - startT * beatMs();         // LED à chaque temps entier, sans décalage
-  metroBeat = Math.floor(startT) + 1;                 // ni dérive (pas d'intervalle cumulatif)
-  ledBlink(); click(false);                           // LED + clic au départ (fréquence normale)
+function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }   // grille at(t) -> horloge AC (jamais dans le passé)
+function metroStart(startT) {                        // métronome calé sur les TEMPS (beats), même grille absolue
+  if (metroTimer) clearTimeout(metroTimer);          // t0/at() que les notes : LED à chaque temps, clic programmé
+  t0 = performance.now() - startT * beatMs();         // EN ABSOLU via acAt(t) sur l'horloge AC — comme les notes,
+  metroBeat = Math.floor(startT) + 1;                 // sans dérive (setTimeout sur at(), pas d'intervalle cumulatif)
+  ledBlink(); click(false, startT);                   // LED + clic au départ (fréquence normale)
   metroTimer = setTimeout(function metroStep() {
-    ledBlink(); click(false);
+    ledBlink(); click(false, metroBeat);              // LED + clic à chaque temps entier, même horloge que les notes
     metroBeat++;
     metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
   }, Math.max(0, at(metroBeat) - performance.now()));
@@ -6561,6 +6596,55 @@ render();
 </html>
 """
 
+
+
+# --------------------------------------------------------------------------- #
+# Banque de sons --samples (B4) : échantillons Portama embarqués en base64
+# --------------------------------------------------------------------------- #
+# Portama charge /editor/MP3/CFC/{C05,B05,A05}.mp3 (ids 'C'/'B'/'A' = cordes
+# grave/milieu/aiguë) par fetch + decodeAudioData (main.js l.123-126, audio.js
+# AudioHelper). Ici : mêmes fichiers lus dans --samples DIR, embarqués en base64
+# dans le player (file://-safe) et décodés côté JS par atob + decodeAudioData
+# (AUCUN fetch en file://) ; hauteur = playbackRate = 2^((midi − hauteur
+# échantillon)/12) — les échantillons sont les positions gen05 de la puaAudioMap
+# Portama (老/中/五, PAS les cordes à vide C01/B01/A03), enregistrés en 本調子
+# chogen 5 (C3 = 60) : SAMPLE_MIDI = C:64 (老), B:69 (中), A:74 (五), champ
+# "sample" du DATA (fixe) ; le midi de la note inclut déjà @base_note/@chogen
+# et @choshi, donc rate = scaleVal = (NN−5)+(chogen−5)+choshiOffset de Portama.
+SAMPLE_FILES = {"C": "C05.mp3", "B": "B05.mp3", "A": "A05.mp3"}   # gen (0/1/2 = grave/milieu/aiguë) -> fichier
+SAMPLE_OPEN_NN = {"C": 1, "B": 1, "A": 3}   # puaAudioMap : corde à vide = C01/B01/A03
+SAMPLE_STR = {"C": 0, "B": 5, "A": 12}       # stringBaseOffset : offset de corde en 本調子
+SAMPLE_MIDI = {g: 60 + SAMPLE_STR[g] + (5 - SAMPLE_OPEN_NN[g]) for g in "CBA"}   # {C:64, B:69, A:74}
+
+
+def load_samples_dir(dirpath):
+    """--samples DIR : lit C05.mp3/B05.mp3/A05.mp3 (échantillons sanshin Portama,
+    /editor/MP3/CFC) -> {"C"|"B"|"A": base64}. Dossier introuvable, fichier
+    illisible ou sans synchro MPEG (0xFF 0xEx) : WARNING + échantillon ignoré
+    (la corde retombe en Karplus-Strong côté player). {} si aucun valide."""
+    out = {}
+    if not os.path.isdir(dirpath):
+        print(f"kkml2svg: WARNING: --samples {dirpath!r} : dossier introuvable, "
+              "échantillons ignorés (Karplus-Strong)", file=sys.stderr)
+        return out
+    for gen, fname in SAMPLE_FILES.items():
+        p = os.path.join(dirpath, fname)
+        try:
+            with open(p, "rb") as f:
+                data = f.read()
+        except OSError:
+            print(f"kkml2svg: WARNING: --samples : {fname} illisible dans {dirpath!r} "
+                  "(attendus : C05.mp3, B05.mp3, A05.mp3) — corde {gen} en Karplus-Strong",
+                  file=sys.stderr)
+            continue
+        if len(data) < 4 or data[0] != 0xFF or (data[1] & 0xE0) != 0xE0:
+            print(f"kkml2svg: WARNING: --samples : {fname} sans synchro MPEG (FF Ex), "
+                  "échantillon ignoré — corde " + gen + " en Karplus-Strong", file=sys.stderr)
+            continue
+        out[gen] = base64.b64encode(data).decode("ascii")
+        print(f"kkml2svg: INFO: échantillon {fname} embarqué ({len(data)} octets, corde {gen})",
+              file=sys.stderr)
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -6695,13 +6779,15 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     return (base + offsets[string] + semi + half + oct_up, string)
 
 
-def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR):
+def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR, samples=None):
     """Lecteur HTML autonome (B3, --player, layout tuto) : pages SVG + carte
     d'événements + contrôles + séquence expansée (expand_playback) embarquées
     en JSON. Navigation en n : position 0 = page de titre, n > dernier
     événement = page de fin (dernière page tuto) ; clavier <-/-> et molette ;
     lecture au tempo (speed BPM, t en beats). Rectangle de focus superposé
-    sur la note (même géométrie que _focus_rect_svg)."""
+    sur la note (même géométrie que _focus_rect_svg). samples = {gen: base64}
+    (--samples DIR : échantillons MP3 Portama C05/B05/A05 embarqués) ou None
+    (Karplus-Strong, défaut)."""
     if page_dans is None:
         page_dans = song.page_dans
     events = build_events_map(song, cols=cols, page_dans=page_dans)
@@ -6735,6 +6821,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         print(f"kkml2svg: WARNING: @choshi {choshi!r} inconnu pour les hauteurs, "
               "offsets 本調子 appliqués", file=sys.stderr)
     base = base_note_midi(song.meta)
+    sample_midi = [SAMPLE_MIDI[g] for g in ("C", "B", "A")]   # hauteur enregistrée des échantillons gen05 (fixe : 本調子 C3=60) — --samples
     notes = {}
     for e in events:
         r = kandokoro_midi(e["token"], e.get("part"), choshi, base)
@@ -6749,6 +6836,8 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "notes": notes,
         "choshi": choshi,
         "base": base,
+        "sample": sample_midi,
+        "samples": samples,
         "speed": speed_bpm(song),
         "W": W, "H": H,
         "color": color,
@@ -6789,6 +6878,13 @@ def main():
                          "navigation en n (0 = page de titre, n > dernier = page de fin), clavier <-/-> et "
                          "molette, lecture au tempo (@speed BPM). UN seul fichier en sortie (player, pas "
                          "de SVG) : nom = -o si présent, sinon <base>-player.html déduit de l'entrée")
+    ap.add_argument("--samples", metavar="DIR", default=None,
+                    help="banque de sons du lecteur --player : dossier contenant C05.mp3, B05.mp3, A05.mp3 "
+                         "(échantillons sanshin Portama /editor/MP3/CFC, cordes grave/milieu/aiguë) ; "
+                         "embarqués en base64 dans le HTML (file://-safe : décodés par atob + "
+                         "decodeAudioData, aucun fetch) et joués par playbackRate = 2^((midi − hauteur "
+                         "de l’échantillon gen05)/12). Échantillon absent ou sans synchro MPEG = WARNING + corde en "
+                         "Karplus-Strong. Ignoré sans --player")
     args = ap.parse_args()
 
     if args.input == "-":
@@ -6812,6 +6908,9 @@ def main():
     player_active = args.player and layout == "tuto"
     if args.player and not player_active:
         print("kkml2svg: WARNING: --player non supporté pour ce layout, rendu SVG normal",
+              file=sys.stderr)
+    if args.samples and not player_active:
+        print("kkml2svg: WARNING: --samples sans --player : ignoré (son du lecteur uniquement)",
               file=sys.stderr)
     if args.events_map is not None or args.focus is not None or args.player:
         events = build_events_map(song, cols=args.cols, page_dans=args.page_dans)
@@ -6864,11 +6963,14 @@ def main():
                   f"valide (#rgb, #rrggbb ou nom CSS), défaut {FOCUS_DEFAULT_COLOR} appliqué",
                   file=sys.stderr)
             pcolor = FOCUS_DEFAULT_COLOR
-        html = build_player_html(song, cols=args.cols, page_dans=args.page_dans, color=pcolor)
+        samples = load_samples_dir(args.samples) if args.samples else None
+        html = build_player_html(song, cols=args.cols, page_dans=args.page_dans, color=pcolor, samples=samples)
         with open(player_path, "w", encoding="utf-8") as f:
             f.write(html)
+        n_s = len(samples) if samples else 0
         print(f"OK: {player_path}  ({len(html)} octets, {html.count(chr(60) + 'svg xmlns')} pages SVG embarquées, "
-              f"{len(events)} événements)", file=sys.stderr)
+              f"{len(events)} événements" + (f", {n_s} échantillon(s) MP3 embarqué(s)" if n_s else "") + ")",
+              file=sys.stderr)
         return 0
 
     svgs = render_svg(song, cols=args.cols, layout=args.layout,

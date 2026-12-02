@@ -102,15 +102,18 @@ assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à
 for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metroTimer",
                "pos++; render();", "function beatMs() { return 60000 / SPEED; }",
                "function at(t) { return t0 + t * beatMs(); }",
+               "function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }",
                "t0 = performance.now() - startT * beatMs();",
                'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
                'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {",
                'id="soundBtn"', "let soundOn = true;", "soundBtn.onclick",
                'title="🔊 on/off">🔊 on</button>', '"🔊 " + (soundOn ? "on" : "off")',
-               "function click(accent)", "AudioContext", "if (!soundOn) return;"):
+               "function click(accent, tGrid)", "AudioContext", "if (!soundOn) return;"):
     assert needle in html, needle
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
-assert html.count("ledBlink(); click(false);") == 2   # départ + chaque temps : fréquence normale (pas de temps fort)
+assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
+assert "ledBlink(); click(false);" not in html            # plus de clic relatif au firing du timer
+assert "pluck(m[0], m[1], acAt(ev.t));" in html           # notes : même conversion grille -> horloge AC
 assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
 assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
 assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille
