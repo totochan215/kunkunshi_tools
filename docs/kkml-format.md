@@ -108,7 +108,9 @@ Les mises en page ou la ligne de commande peuvent surcharger certaines métadonn
 ## Sections
 
 ### Chanson nommée
-`::part nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant (rendu en en-tête de section en `vertical`/`horizontal`, au-dessus des colonnes de la chanson en `mega` ; **non rendu en `tuto`**). `::parts nom` (pluriel), `::song nom` et `::section nom` sont d'anciens noms acceptés comme alias de `::part nom` (renommés avec une info stderr) — `::song` renommé en `::part` le 2026-11-23 ; `::section` était trop générique, `::tab` étant déjà une section.
+`::part nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant. 
+
+`::parts nom` (pluriel), `::song nom` et `::section nom` sont d'anciens noms acceptés comme alias de `::part nom` (renommés avec une info stderr) — `::song` renommé en `::part` ; `::section` était trop générique, `::tab` étant déjà une section.
 
 De même, les fautes de frappe usuelles sont acceptées comme alias et rectifiées
 en nom canonique par `kkml_clean.py` (avec une info stderr au parsing) :
