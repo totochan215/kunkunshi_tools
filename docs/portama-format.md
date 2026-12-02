@@ -142,10 +142,12 @@ La combinaison d'une cellule paire et d'une cellule impaire donne les figures ry
 | note                 | vide     | Noire           | `A`              |
 | note (isSmall=false) | note     | Croche          | `A/B`            |
 | note (isSmall=true)  | note     | Shuffle (早弾き) | `A:B`            |
+| note (isSmall quelconque) + `rhythmMode` = `'50'` au niveau du morceau | note | Shuffle de temps (agogic long/court 5:3 dans chaque temps) | `A:B` |
 | note (isSmall=true)  | vide     | Kuubanchi       | `As`             |
 | vide                 | vide     | Case vide       | `-`              |
 | vide                 | note     | Note à cheval seule (pas de note principale) | `-/B` |
 
+NB: `rhythmMode` n’est appliqué que sur les paires à 2 notes : `'50'` → `A:B`, `'0'`/`'100'` → `A/B` (`'100'` = agogic au niveau du temps sur 2 temps, non représentable dans une case, il reste en méta `@rythm_mode` verbatim). Règle de précédence (futur player appliquant `@rythm_mode`) : une subdivision explicite dans la case (`:` ou `/`) prime sur `@rythm_mode`.
 NB: une cellule de KKML correspond donc à **deux** cellules de Portama : une cellule paire et une cellule impaire. Une cellule terminale impaire isolée (dan de longueur impaire) est convertie comme une note principale seule. Les paires vides terminales d'un dan (ni note ni marqueur de boucle) ne figurent pas dans la ligne `::tab` (mais restent dans `::vocal` si elles portent des marqueurs vocaux).
 
 Codage KKML (portama2kkml.py) des champs de boucle/marqueurs : `repeatStart`/`repeatEnd` → `|:B` / `B:|`, `vocalRepStart`/`vocalRepEnd` → `(:B` / `B:)` dans `::tab` ; `vocalPosMarkers` → ligne `::vocal` de même index (une ligne par dan, complétée par des `-`), à la position de la paire : cellule **principale** → `(` (vocalStart) / `)` (vocalEnd), marqueur nu ; cellule **à cheval** (`isSmall`), seule dans la paire → le nombre de points encode la hauteur : `top` → `(` / `)` (nu), `mid` → `.(` / `.)` (1 point), `bot` → `..(` / `..)` (2 points) ; si la paire a aussi un marqueur principal, les deux se combinent en un token nu (ex. `()`) ; position inconnue non encodée (info stderr).
