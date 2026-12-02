@@ -54,8 +54,8 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout nomura|chindami|
 La taille de page PDF (MediaBox) est celle du SVG en cm. Dépendances externes
 optionnelles (hors *stdlib*) : un moteur SVG→PDF détecté automatiquement
 (`rsvg-convert`, `inkscape`, ou module python `cairosvg`) et un outil de fusion
-(`pypdf`, `pdfunite` ou `gs`) — l'embed des polices CJK est du ressort du moteur.
-Préférer rsvg-convert sur Mac.
+(`pypdf`, `pdfunite` ou `gs`). L'incorporation des polices CJK est du ressort du moteur.
+Préférer le moteur `rsvg-convert` sur Mac.
 
 ### kkml2mid.py
 
