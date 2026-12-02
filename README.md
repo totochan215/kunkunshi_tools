@@ -39,40 +39,29 @@ Normalise un fichier KKML sous sa forme canonique.
 
 Options CLI : `-n/--dry-run`, `-o/--output`
 
-### kkml_beautify.py
-
-Beautifie un fichier KKML pour l'édition en chasse fixe : dans les sections `::tab` et `::vocal`, les tokens sont normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent, et le rendu SVG est inchangé.
-
-    python3 kkml_beautify.py morceau.kkml                  # réécrit le fichier en place
-    python3 kkml_beautify.py -n morceau.kkml               # mode test (dry run)
-    python3 kkml_beautify.py -n -o beau.kkml m.kkml
-
-Options CLI : `-n/--dry-run`, `-o/--output`
-
 ### kkml2svg.py
 
-Rend un fichier KKML sous forme de mise en page SVG, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande.
+Rend un fichier KKML sous forme de **fichier SVG**, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande.
 
     python3 kkml2svg.py chanson.kkml -o chanson.svg
     python3 kkml2svg.py chanson.kkml                  # -> chanson.svg
     cat chanson.kkml | python3 kkml2svg.py -          # stdin -> stdout
 
-Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `-p/--dans-per-page` (déprécié : plafond de la capacité de page dérivée du layout), `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` : UN seul fichier `<base>-focus-<n>.svg`, rectangle autour de la note), `--focus-color COULEUR`, `--events-map FICHIER.json` (carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (génère un lecteur interactif en HTML).
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML).
 
 ### kkml2pdf.py
 
 Convertit un fichier KKML en **PDF multipage**, en appelant `kkml2svg`.
 Réservé aux layouts dont le format de page est prédéfini en cm :
-`chindami` (23 × 15 cm), `nomura` (A4 portrait 21 × 29,7 cm),
-`mega` (A3 paysage 42 × 29,7 cm). 
-Les layouts libres (page à taille variable) sont refusés : utiliser `kkml2svg.py` puis
+`chindami` (23 × 15 cm), `nomura` (A4 portrait 21 × 29,7 cm), `mega` (A3 paysage 42 × 29,7 cm). 
+Les layouts libres (page à taille variable) de même que le le layout `tuto` sont refusés : utiliser `kkml2svg.py` puis
 l'export du logiciel d'édition.
 
     python3 kkml2pdf.py chanson.kkml -o chanson.pdf
     python3 kkml2pdf.py chanson.kkml                  # -> chanson.pdf
     cat chanson.kkml | python3 kkml2pdf.py -          # stdin -> output.pdf
 
-Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout nomura|chindami|mega`, `-p/--dans-per-page` (déprécié : plafond de la capacité de page dérivée du layout), `--engine auto|rsvg-convert|inkscape|cairosvg`, `--merger auto|pypdf|pdfunite|gs`, `--keep-temp DIR` (conserve les SVG/PDF intermédiaires).
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout nomura|chindami|mega`, `--engine auto|rsvg-convert|inkscape|cairosvg`, `--merger auto|pypdf|pdfunite|gs`, `--keep-temp DIR` (conserve les SVG/PDF intermédiaires).
 
 La taille de page PDF (MediaBox) est celle du SVG en cm. Dépendances externes
 optionnelles (hors stdlib) : un moteur SVG→PDF détecté automatiquement
@@ -82,7 +71,7 @@ Préférer rsvg-convert sur Mac.
 
 ### kkml2midi.py
 
-Convertit un fichier KKML en **fichier MIDI standard (SMF, format 1)** : la carte d'événements de `kkml2svg.py` (layout `tuto`) sert de pivot — les boucles sont expansées (moteur B2) et chaque événement devient une note dont la hauteur vient de l'accordage du KKML (`@choshi`, `@base_note`/`@chogen`, calibration 2026-12-01).
+Convertit un fichier KKML en **fichier MIDI standard (SMF, format 1)** : la carte d'événements de `kkml2svg.py` (layout `tuto`) sert de pivot — les boucles sont développées et chaque événement devient une note dont la hauteur vient de l'accordage du KKML (`@choshi` et `@base_note`/`@chogen`).
 
     python3 kkml2midi.py chanson.kkml -o chanson.mid
     python3 kkml2midi.py chanson.kkml                  # -> chanson.mid
@@ -95,6 +84,16 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 ### kkml2portama.py
 
 Conversion KKML → JSON Portama : script non écrit à ce jour.
+
+### kkml_beautify.py
+
+Beautifie un fichier KKML pour l'édition en chasse fixe : dans les sections `::tab` et `::vocal`, les tokens sont normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent, et le rendu SVG est inchangé.
+
+    python3 kkml_beautify.py morceau.kkml                  # réécrit le fichier en place
+    python3 kkml_beautify.py -n morceau.kkml               # mode test (dry run)
+    python3 kkml_beautify.py -n -o beau.kkml m.kkml
+
+Options CLI : `-n/--dry-run`, `-o/--output`
 
 ## Le format KKML
 
