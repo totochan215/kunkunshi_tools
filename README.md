@@ -57,7 +57,7 @@ Rend un fichier KKML sous forme de mise en page SVG, en appliquant les options d
     python3 kkml2svg.py chanson.kkml                  # -> chanson.svg
     cat chanson.kkml | python3 kkml2svg.py -          # stdin -> stdout
 
-Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `-p/--dans-per-page` (déprécié : plafond de la capacité de page dérivée du layout), `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` : UN seul fichier `<base>-focus-<n>.svg`, rectangle autour de la note), `--focus-color COULEUR`, `--events-map FICHIER.json` (carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), --player (génère un lecteur interactif en HTML).
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `-p/--dans-per-page` (déprécié : plafond de la capacité de page dérivée du layout), `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` : UN seul fichier `<base>-focus-<n>.svg`, rectangle autour de la note), `--focus-color COULEUR`, `--events-map FICHIER.json` (carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (génère un lecteur interactif en HTML).
 
 ### kkml2pdf.py
 
