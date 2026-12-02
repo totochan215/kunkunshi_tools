@@ -1,7 +1,7 @@
 # kunkunshi_tools
 
 Outils d'édition de tablatures 工工四 (kunkunshi) pour le sanshin d'Okinawa.
-Python 3 autonome, aucune dépendance hors *stdlib*.
+Python 3 autonome, aucune dépendance hormis *stdlib*.
 En bref, un outil pour sanshin 🪕 ... sous python ! 🐍 😂
 
 - Pipeline 1 : Saisie graphique dans l'éditeur Portama → JSON Portama → KKML
