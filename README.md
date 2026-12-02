@@ -94,6 +94,30 @@ Beautifie un fichier KKML pour l'édition en chasse fixe : dans les sections `::
 
 Options CLI : `-n/--dry-run`, `-o/--output`
 
+### kkml_doubler.py / kkml_halver.py
+
+Déformation temporelle d'un fichier KKML (moteur commun `kkml_timewarp.py`), pour la
+portabilité grille KKML (1 case = 1 temps) ↔ Portama (1 cellule = 1 croche = ½ temps) :
+
+- `kkml_doubler.py` : croches → noires, toutes les durées ×2 en temps (`A` → `A .`,
+  `A/B` → `A B`, `A:B` → `A -/B`), `::vocal` réaligné, `@speed` ×2 ;
+- `kkml_halver.py` : inverse — noires → croches, durées ÷2 (`A B` → `A/B`,
+  `A/B C/D` → `A:B:C:D`), `::vocal` réaligné, `@speed` ÷2. Pas toujours possible :
+  si la fusion conduit à une granularité non supportée (offsets hors grille intra-case
+  `0, 0,25, 0,5, 0,75`, ex. hayabiki `A:B` 0,75 → 0,375), WARNING + paire laissée telle quelle.
+
+Dans les deux cas la **durée absolue est conservée** (`@speed` ajusté ; inséré avec le
+défaut 104 BPM × facteur s'il est absent). Case vide `-` (0 temps) et straddle de tête
+`/B` (anacrise) : conservés tels quels (WARNING pour le straddle). Le reste du fichier
+(`::lyrics`, métadonnées, commentaires) est inchangé, ligne par ligne.
+
+    python3 kkml_doubler.py morceau.kkml                # réécrit le fichier en place
+    python3 kkml_doubler.py -n morceau.kkml             # mode test (dry run)
+    python3 kkml_doubler.py -n -o double.kkml m.kkml
+    python3 kkml_halver.py -n -o mita.kkml m.kkml
+
+Options CLI : `-n/--dry-run`, `-o/--output`
+
 ## Le format KKML
 
 Format texte permettant de saisir et mettre en forme des tablatures 工工四 (kunkunshi) sous une forme simple et intuitive. KKML pour KunKunshi Markup Language. Et si ça marche pas, c'est 💩
