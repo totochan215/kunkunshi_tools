@@ -28,17 +28,6 @@ Options CLI : `-o/--output`
 
 Gère : notes, ornements (uchi-utu, kaki-utu, nuchi-utu), altérations (dièse, bémol), figures rythmiques (noire, deux croches, croche pointée + double croche, silence, demi silence + croche, croche + demi-silence), positions composites (下老, ロ上, イ合, 下尺, イ五...), styles rythmiques (standard, hayabichi), repères de répétition (instrumental, chant), repères de respiration (koedashi, koekiri), yubii (㊀㊁㊂㊃), accordages (`本調子`, `二揚げ`, `三下げ`, `一揚げ`, `一二揚げ`), numéro de morceau (`musicno`), accordage absolu (`chogen`), tempo (`speed`), rythme (`rhythm`/`rhythmMode`), hauteur de base, autres métadonnées (`@musicno`, `@chogen`, `@speed`, `@rhythm`, `@rhythm_mode`), paroles, etc.
 
-### kkml_clean.py
-
-Normalise un fichier KKML sous sa forme canonique. 
-(idempotent : `clean(clean(x)) == clean(x)`) :
-
-    python3 kkml_clean.py dirty.kkml                  # réécrit le fichier en place
-    python3 kkml_clean.py -n dirty.kkml               # mode test (dry run)
-    python3 kkml_clean.py -n -o clean.kkml dirty.kkml # écrit dans un autre morceau
-
-Options CLI : `-n/--dry-run`, `-o/--output`
-
 ### kkml2svg.py
 
 Rend un fichier KKML sous forme de **fichier SVG**, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande.
@@ -84,6 +73,17 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 ### kkml2portama.py
 
 Conversion KKML → JSON Portama : script non écrit à ce jour.
+
+### kkml_clean.py
+
+Normalise un fichier KKML sous sa forme canonique. 
+(idempotent : `clean(clean(x)) == clean(x)`) :
+
+    python3 kkml_clean.py dirty.kkml                  # réécrit le fichier en place
+    python3 kkml_clean.py -n dirty.kkml               # mode test (dry run)
+    python3 kkml_clean.py -n -o clean.kkml dirty.kkml # écrit dans un autre morceau
+
+Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_beautify.py
 
