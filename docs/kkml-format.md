@@ -183,8 +183,6 @@ Détails :
 - Les liens ne sont pas interprétés dans les paroles (`::lyrics`) ni dans `::tab`/`::vocal`.
 - En KKML, le ruby peut être utilisé dans les métadonnées affichées `@title` `@author`, `@composer`, `@lyricist`, `@origin`, `@genre` ainsi que dans les sections `::lyrics` (et ses variantes `::lyrics-kanji` `::lyrics-ruby` `::lyrics-kana` et `::lyrics-romaji`). Il n'est pas utilisable pour les autres métadonnées et sections. En particulier, `::tab` est basé sur une syntaxe qui ne doit pas être altérée par un ruby,  et `::vocal` est par construction déjà écrit en phonétique.
 
-- ✅ (2026-11-20) Décision : les délimiteurs restent `《》` / `｛｝` (pas de passage aux yamakakko `〈〉`) ; le besoin de caractères littéraux est couvert par l'échappement par antislash ci-dessus.
-
 ## Cellules de tablature
 
 Chaque cellule de tablature correspond à un temps. Les tablatures Kunkunshi ignorent la notion de mesure (regroupement de temps tels que 3/4 ou 4/4).
