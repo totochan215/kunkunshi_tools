@@ -58,6 +58,8 @@ jobs:
         run: python3 tests/test_speed.py
       - name: Lancer les tests de kkml_timewarp (kkml_doubler / kkml_halver)
         run: python3 tests/test_timewarp.py
+      - name: Lancer les tests de kkml_expand (développement des boucles, B5)
+        run: python3 tests/test_expand.py
       - name: Lancer les tests d'alignement des bornes ◯/□ (tiers inférieur de case en horizontal)
         run: python3 tests/test_koe_lower_third.py
       - name: Lancer les tests de la constante md_spacing (espacement homogène des métadonnées)
