@@ -78,7 +78,7 @@ Chaque cellule est un objet avec :
 | `repeatEnd`       | bool   | Indique si la cellule correspond à une fin de répétition. `true` = oui, non renseigné = non. Défaut : non renseigné |
 | `vocalRepStart`   | bool   | Indique si la cellule correspond à un début de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
 | `vocalRepEnd`     | bool   | Indique si la cellule correspond à une fin de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
-| `vocalPosMarkers` | array  | 1D : vocalStart = ○ (声だし), vocalEnd = □ (声切り), pos = "top" : haut de cellule; pos = "mid" : milieu de cellule; pos = "bot" : bas de cellule (clé `bot`, pas `bottom` — observé dans テスト節-3.json, dan 5). NB : l'éditeur graphique Portama semblait ne placer que `mid` (observation utilisateur 2026-11-19), mais des fichiers contenant `top`/`bot` existent |
+| `vocalPosMarkers` | array  | 1D : vocalStart = ○ (声だし), vocalEnd = □ (声切り), pos = "top" : haut de cellule; pos = "mid" : milieu de cellule; pos = "bot" : bas de cellule (clé `bot`, pas `bottom` — observé dans tests/fixtures/portama/テスト節-3.json, dan 5). NB : l'éditeur graphique Portama semblait ne placer que `mid` (observation utilisateur 2026-11-19), mais des fichiers contenant `top`/`bot` existent |
 | `note2`           | string | Deuxième note par case        |
 | `acc2`            | string | Deuxième altération par case  |
 | `orn2`            | string | Deuxième ornement par case    |
@@ -238,4 +238,4 @@ Portama ne connaît ni les positions イ non cartographiées (上半老, 上老,
 
 ## Source
 
-Ce document a été construit par analyse du moteur `main.js` V2.55 de Portama ([portama.com/editor/js/main.js?V=2.55](https://www.portama.com/editor/js/main.js?V=2.55)), recoupée avec celle de quelques paires de fichiers JSON/PDF et d'un morceau de test créé pour l'analyse : テスト節.json / テスト節.pdf.
+Ce document a été construit par analyse du moteur `main.js` V2.55 de Portama ([portama.com/editor/js/main.js?V=2.55](https://www.portama.com/editor/js/main.js?V=2.55)), recoupée avec celle de quelques paires de fichiers JSON/PDF et d'un morceau de test créé pour l'analyse : tests/fixtures/portama/テスト節.json / samples/portama-pdf/テスト節.pdf.

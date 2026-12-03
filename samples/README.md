@@ -18,7 +18,11 @@ correspond à `国頭ジントヨー.kkml`).
   passés au nettoyeur (`kkml_clean.py`).
 - Les versions « sales » d'origine sont conservées comme fixtures de test
   dans [tests/fixtures/dirty/](../tests/fixtures/dirty/).
-- `samples/kkml/` ne contient que des **chansons/medleys réels**. Les fichiers
+- `samples/kkml/` ne contient que des **chansons/medleys réels**.
+- De même, `samples/portama-json/` ne contient que des **chansons réelles** (7 fichiers) ; les fixtures synthétiques
+  `テスト節.json`, `テスト節-2.json`, `テスト節-3.json` sont dans
+  [tests/fixtures/portama/](../tests/fixtures/portama/) (avec `danjukari-yushi.json`, `tenyo-bushi.json`, `puaAudioMap.json`).
+  Les PDF `テスト節*.pdf` restent dans `samples/portama-pdf/` (affichés « pas de .kkml/.json : ignoré » par `run_tests.py`). Les fichiers
   synthétiques de test (`テスト節.kkml`, `テスト節-2.kkml`, `medley-samples.kkml`,
   et leurs rendus de référence `medley-samples-mega-p1/p2.svg`) sont dans
   [tests/fixtures/synthetic/](../tests/fixtures/synthetic/).

@@ -25,8 +25,12 @@ import portama2kkml as p2k
 FIELDS = ("musicno", "chogen", "speed", "rhythm", "rhythmMode")
 
 # 1. Round-trip des 5 champs sur tous les échantillons Portama
-for fn in sorted(os.listdir("samples/portama-json")):
-    j = json.load(open(f"samples/portama-json/{fn}", encoding="utf-8"))
+JSON_PATHS = [f"samples/portama-json/{n}" for n in sorted(os.listdir("samples/portama-json"))] + \
+             [f"tests/fixtures/portama/{n}" for n in sorted(os.listdir("tests/fixtures/portama"))
+              if n != "puaAudioMap.json"]   # テスト節* en fixtures depuis 2026-12-03
+for path in JSON_PATHS:
+    fn = path
+    j = json.load(open(path, encoding="utf-8"))
     kkml = p2k.convert_portama_to_kkml(j)
     meta = k.parse_kkml(kkml).meta
     back = p2k.portama_fields_from_meta(meta)
@@ -37,7 +41,7 @@ for fn in sorted(os.listdir("samples/portama-json")):
         if field in j and j[field] not in (None, ""):
             assert f"@{key} {j[field]}" in kkml, (fn, key)
 print(f"OK round-trip @musicno/@chogen/@speed/@rythm/@rythm_mode sur "
-      f"{len(os.listdir('samples/portama-json'))} échantillons (valeurs et types exacts)")
+      f"{len(JSON_PATHS)} échantillons (samples + fixtures ; valeurs et types exacts)")
 
 # 2. Tolérance @cléValeur collé (ces clés sont dans META_KEYS)
 song = k.parse_kkml("@musicno5172\n@chogen5\n@speed100\n@rythm0\n@rythm_mode0\n::tab\n合\n::\n")
