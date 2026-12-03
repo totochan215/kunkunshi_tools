@@ -118,6 +118,26 @@ défaut 104 BPM × facteur s'il est absent). Case vide `-` (0 temps) et straddle
 
 Options CLI : `-n/--dry-run`, `-o/--output`
 
+### kkml_expand.py
+
+Développe un fichier KKML en KKML **linéaire** (boucles complètement déroulées), avec le même
+moteur que le player (`expand_playback` + carte des contrôles B2) appliqué aux **cases** de chaque
+bloc `::tab` : boucle instrumentale `|: ... :|` = corps × `passes` (défaut 2, `@track_count`) puis on
+continue ; boucle vocale `(: ... :)` = × nombre de couplets de la section hors hayashi (défaut 1,
+`@vocal_track_count`). Le bloc `::vocal` attenant est déroulé en même temps ; les marqueurs de boucle
+sont retirés des tokens émis (un pur marqueur devient un tenu `.` qui garde le temps) ; case vide `-`
+rattachée à sa case précédente ; straddle de tête `/B` conservé. Le reste du fichier (métadonnées —
+`@speed` inchangé, la durée absolue croît, c'est le but — `::lyrics`, `::part`, commentaires) est
+conservé tel quel. Sans boucle : texte inchangé (INFO). Note : expansion au niveau des cases, donc une
+sous-partie à cheval (gobu `A/B`) de la case de fin de boucle est répétée à chaque passage, alors que
+le player (niveau événements) ignore les onsets fractionnaires > t_end de la case de fin (quirk connu).
+
+    python3 kkml_expand.py morceau.kkml                  # réécrit le fichier en place
+    python3 kkml_expand.py -n morceau.kkml               # mode test (dry run)
+    python3 kkml_expand.py -n -o developpe.kkml m.kkml
+
+Options CLI : `-n/--dry-run`, `-o/--output`
+
 ## Le format KKML
 
 Format texte permettant de saisir et mettre en forme des tablatures 工工四 (kunkunshi) sous une forme simple et intuitive. KKML pour KunKunshi Markup Language. Et si ça marche pas, c'est 💩
