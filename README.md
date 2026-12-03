@@ -71,7 +71,33 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 
 ### kkml2portama.py
 
-Conversion KKML → JSON Portama : script non écrit à ce jour.
+Convertit un fichier KKML en JSON [Portama](https://portama.com/) (sens inverse de
+`portama2kkml.py`, **v1**). Utilisé par `kkml_split.py` pour les medleys :
+**un JSON Portama par chanson** (`<base>-<n>.json`).
+
+    python3 kkml2portama.py morceau.kkml               # -> morceau.json
+    python3 kkml2portama.py morceau.kkml -o out/x.json
+    python3 kkml2portama.py medley.kkml                # -> medley-1.json, medley-2.json, ...
+    cat morceau.kkml | python3 kkml2portama.py -       # stdin -> stdout (morceau simple)
+
+Gère : cases -> paires de cellules (principale/straddle, `isSmall`), notes (PUA U+E000+),
+altérations, ornements uchi-utu/kaki-utu/nuchi-utu (`'`, `^`, `"`), yubii (㊀-㊃),
+accords (`note2`), silences, tenus, répétitions `|: :|` / `(: :)`, shuffle `A:B`
+(1re paire : principale isSmall ; au-delà de 2 notes : WARNING, 2 premières conservées),
+`::vocal` -> `allRubyData` (1 ligne par dan, 3 caractères par paire, complété d'U+3000)
++ `vocalPosMarkers` (`(`/`)` -> principale `mid`, `.(` -> straddle `mid`, `..(` -> straddle `bot`),
+`::lyrics` -> `allLyricsData` (1 frame par couplet ; placeholder `歌詞を入力` sans paroles),
+métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rythm`, `@rhythm_mode`,
+`@musicno`, `@base_note` <-> `chogen`, `@cells_per_dan` -> `cellsPerDan`, `@track_count` /
+`@vocal_track_count` -> `trackCount`), `orientation` forcé « landscape ».
+
+Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrise, non représentable
+en Portama), `@track_count` instrumental non représentable, ornements hors grille (`v`, `<`),
+positions des 6 sous-positions vocales réduites à 3 (perte documentée), layouts KKML ignorés.
+Round-trip vérifié : `portama2kkml` -> `kkml2portama` redonne score + métadonnées identiques
+(sur les 12 JSON du dépôt, après normalisation des cellules vides terminales).
+
+Options CLI : `-o/--output`
 
 ### kkml_clean.py
 
@@ -137,6 +163,40 @@ le player (niveau événements) ignore les onsets fractionnaires > t_end de la c
     python3 kkml_expand.py -n -o developpe.kkml m.kkml
 
 Options CLI : `-n/--dry-run`, `-o/--output`
+
+### kkml_split.py
+
+Sépare un medley KKML en **un fichier KKML par chanson** (`::part` ; `::song`/`::section` = alias).
+Portama ne gère pas les medleys : ce séparateur produit N fichiers mono-morceau.
+
+- les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
+- le label du `::part` devient le `@title` du fichier produit (remplacé en place) ;
+- un fichier sans `::part` est laissé inchangé ;
+- les lignes vides de fin de part sont supprimées (forme canonique).
+
+    python3 kkml_split.py medley.kkml                  # -> medley-1.kkml, medley-2.kkml, ...
+    python3 kkml_split.py medley.kkml -o out/base      # -> out/base-1.kkml, ...
+    python3 kkml_split.py -n medley.kkml               # mode test : affiche les morceaux sur stdout
+
+Options CLI : `-n/--dry-run`, `-o/--output`
+
+### kkml_merge.py
+
+Fusionne plusieurs morceaux KKML en **une compilation** (inverse de `kkml_split.py`) : chaque
+fichier devient une part `::part <label>` (label = `@title` du fichier, ou son nom de fichier sans
+extension sans `@title`). En-tête commun = métadonnées du 1er fichier, ordre conservé (même clé, valeurs différentes
+→ WARNING, le 1er fichier fait foi) ; `-t` donne un `@title` à la compilation elle-même.
+
+    python3 kkml_merge.py m1.kkml m2.kkml                  # -> stdout
+    python3 kkml_merge.py -o medley.kkml m1.kkml m2.kkml
+    python3 kkml_merge.py -t "Mon medley" -o out.kkml *.kkml
+
+Options CLI : `-o/--output`, `-t/--title`
+
+Round-trip **byte-identique sur fichiers canoniques** (`kkml_clean`) : `kkml_merge(kkml_split(c))` == c
+(avec `-t` = `@title` de la compilation) et `kkml_split(kkml_merge(parts))` == parts — vérifié sur
+`samples/kkml/PSC-eisa-medley.kkml` (10 parts), en API et en CLI ; sur fichier non canonique,
+égalité à lignes vides près.
 
 ## Le format KKML
 
