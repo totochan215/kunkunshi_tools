@@ -71,7 +71,33 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 
 ### kkml2portama.py
 
-Conversion KKML → JSON Portama : script non écrit à ce jour.
+Convertit un fichier KKML en JSON [Portama](https://portama.com/) (sens inverse de
+`portama2kkml.py`, **v1**). Utilisé par `kkml_split.py` pour les medleys :
+**un JSON Portama par chanson** (`<base>-<n>.json`).
+
+    python3 kkml2portama.py morceau.kkml               # -> morceau.json
+    python3 kkml2portama.py morceau.kkml -o out/x.json
+    python3 kkml2portama.py medley.kkml                # -> medley-1.json, medley-2.json, ...
+    cat morceau.kkml | python3 kkml2portama.py -       # stdin -> stdout (morceau simple)
+
+Gère : cases -> paires de cellules (principale/straddle, `isSmall`), notes (PUA U+E000+),
+altérations, ornements uchi-utu/kaki-utu/nuchi-utu (`'`, `^`, `"`), yubii (㊀-㊃),
+accords (`note2`), silences, tenus, répétitions `|: :|` / `(: :)`, shuffle `A:B`
+(1re paire : principale isSmall ; au-delà de 2 notes : WARNING, 2 premières conservées),
+`::vocal` -> `allRubyData` (1 ligne par dan, 3 caractères par paire, complété d'U+3000)
++ `vocalPosMarkers` (`(`/`)` -> principale `mid`, `.(` -> straddle `mid`, `..(` -> straddle `bot`),
+`::lyrics` -> `allLyricsData` (1 frame par couplet ; placeholder `歌詞を入力` sans paroles),
+métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rythm`, `@rhythm_mode`,
+`@musicno`, `@base_note` <-> `chogen`, `@cells_per_dan` -> `cellsPerDan`, `@track_count` /
+`@vocal_track_count` -> `trackCount`), `orientation` forcé « landscape ».
+
+Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrise, non représentable
+en Portama), `@track_count` instrumental non représentable, ornements hors grille (`v`, `<`),
+positions des 6 sous-positions vocales réduites à 3 (perte documentée), layouts KKML ignorés.
+Round-trip vérifié : `portama2kkml` -> `kkml2portama` redonne score + métadonnées identiques
+(sur les 12 JSON du dépôt, après normalisation des cellules vides terminales).
+
+Options CLI : `-o/--output`
 
 ### kkml_clean.py
 
@@ -153,35 +179,21 @@ Portama ne gère pas les medleys : ce séparateur produit N fichiers mono-morcea
 
 Options CLI : `-n/--dry-run`, `-o/--output`
 
-### kkml2portama.py
+### kkml_merge.py
 
-Convertit un fichier KKML en JSON [Portama](https://portama.com/) (sens inverse de
-`portama2kkml.py`, **v1**). Utilisé par `kkml_split.py` pour les medleys :
-**un JSON Portama par chanson** (`<base>-<n>.json`).
+Fusionne plusieurs morceaux KKML en **une compilation** (inverse de `kkml_split.py`) : chaque
+fichier devient une part `::part <label>` (label = `@title` du fichier, ou son nom de fichier sans
+extension sans `@title`). En-tête commun = métadonnées du 1er fichier, ordre conservé (même clé, valeurs différentes
+→ WARNING, le 1er fichier fait foi) ; `-t` donne un `@title` à la compilation elle-même.
 
-    python3 kkml2portama.py morceau.kkml               # -> morceau.json
-    python3 kkml2portama.py morceau.kkml -o out/x.json
-    python3 kkml2portama.py medley.kkml                # -> medley-1.json, medley-2.json, ...
-    cat morceau.kkml | python3 kkml2portama.py -       # stdin -> stdout (morceau simple)
+    python3 kkml_merge.py m1.kkml m2.kkml                  # -> stdout
+    python3 kkml_merge.py -o medley.kkml m1.kkml m2.kkml
+    python3 kkml_merge.py -t "Mon medley" -o out.kkml *.kkml
 
-Gère : cases -> paires de cellules (principale/straddle, `isSmall`), notes (PUA U+E000+),
-altérations, ornements uchi-utu/kaki-utu/nuchi-utu (`'`, `^`, `"`), yubii (㊀-㊃),
-accords (`note2`), silences, tenus, répétitions `|: :|` / `(: :)`, shuffle `A:B`
-(1re paire : principale isSmall ; au-delà de 2 notes : WARNING, 2 premières conservées),
-`::vocal` -> `allRubyData` (1 ligne par dan, 3 caractères par paire, complété d'U+3000)
-+ `vocalPosMarkers` (`(`/`)` -> principale `mid`, `.(` -> straddle `mid`, `..(` -> straddle `bot`),
-`::lyrics` -> `allLyricsData` (1 frame par couplet ; placeholder `歌詞を入力` sans paroles),
-métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rythm`, `@rhythm_mode`,
-`@musicno`, `@base_note` <-> `chogen`, `@cells_per_dan` -> `cellsPerDan`, `@track_count` /
-`@vocal_track_count` -> `trackCount`), `orientation` forcé « landscape ».
+Options CLI : `-o/--output`, `-t/--title`
 
-Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrise, non représentable
-en Portama), `@track_count` instrumental non représentable, ornements hors grille (`v`, `<`),
-positions des 6 sous-positions vocales réduites à 3 (perte documentée), layouts KKML ignorés.
-Round-trip vérifié : `portama2kkml` -> `kkml2portama` redonne score + métadonnées identiques
-(sur les 12 JSON du dépôt, après normalisation des cellules vides terminales).
-
-Options CLI : `-o/--output`
+Round-trip vérifié : `kkml_split` → `kkml_merge` redonne la compilation d'origine (à lignes vides près,
+`@title` de compilation restitué via `-t`) sur `samples/kkml/PSC-eisa-medley.kkml` (10 parts).
 
 ## Le format KKML
 
