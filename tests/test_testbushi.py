@@ -44,7 +44,7 @@ SHI = chr(0x5C3A)        # 尺
 SHI_SHARP = SHI + SHARP  # 尺♯ (cas spécial @shaku_sharp)
 Y1, Y2, Y4 = chr(0x3280), chr(0x3281), chr(0x3283)
 
-JSON_PATH = ROOT / "samples" / "portama-json" / "テスト節.json"
+JSON_PATH = ROOT / "tests" / "fixtures" / "portama" / "テスト節.json"
 KKML_PATH = ROOT / "tests" / "fixtures" / "synthetic" / "テスト節.kkml"
 
 
@@ -315,7 +315,7 @@ assert p2k.dan_to_tokens(dan) == ["合"], p2k.dan_to_tokens(dan)
 print("OK paires vides terminales retirées de la ligne ::tab")
 
 # --- 9. テスト節-2 : dan 5 à 11 cellules, marqueurs vocaux sur cases vides -----
-JSON2 = ROOT / "samples" / "portama-json" / "テスト節-2.json"
+JSON2 = ROOT / "tests" / "fixtures" / "portama" / "テスト節-2.json"
 KKML2 = ROOT / "tests" / "fixtures" / "synthetic" / "テスト節-2.kkml"
 data2 = json.load(open(JSON2, encoding="utf-8"))
 with contextlib.redirect_stderr(io.StringIO()):
@@ -338,7 +338,7 @@ print("OK テスト節-2 : ::tab sans paires vides terminales, ::vocal avec () .
       "rendu sans avertissement (convertisseur et correction)")
 
 # --- 10. テスト節-3 : positions top/bot des cellules à cheval -----------------
-JSON3 = ROOT / "samples" / "portama-json" / "テスト節-3.json"
+JSON3 = ROOT / "tests" / "fixtures" / "portama" / "テスト節-3.json"
 data3 = json.load(open(JSON3, encoding="utf-8"))
 with contextlib.redirect_stderr(io.StringIO()):
     kkml3 = p2k.convert_portama_to_kkml(data3)

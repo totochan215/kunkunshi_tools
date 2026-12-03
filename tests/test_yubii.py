@@ -124,26 +124,29 @@ print("OK portama2kkml : yubii=4 -> 合㊃, PUA E043 -> ㊂ sans note")
 #    dan 2, cellules 18/20/22 -> 合㊀ 合㊁ 合㊃). Localisation via le JSON :
 #    os.listdir n'a pas d'ordre garanti (テンヨー節 commence aussi par テ).
 import json as _json
+JSON_PATHS = [f"samples/portama-json/{n}" for n in sorted(os.listdir("samples/portama-json"))] + \
+             [f"tests/fixtures/portama/{n}" for n in sorted(os.listdir("tests/fixtures/portama"))
+              if n != "puaAudioMap.json"]   # テスト節* déplacés en fixtures (2026-12-03)
 target = None
-for n in sorted(os.listdir("samples/portama-json")):
-    j = _json.load(open(f"samples/portama-json/{n}", encoding="utf-8"))
+for path in JSON_PATHS:
+    j = _json.load(open(path, encoding="utf-8"))
     hits = [(di, c["yubii"]) for di, dan in enumerate(j.get("score", []))
             for c in dan if c.get("yubii")]
     if hits:
-        target = (n, hits)
+        target = (path, hits)
+        break
 assert target, "aucun échantillon Portama avec yubii"
-fn, hits = target
-r = subprocess.run([sys.executable, "portama2kkml.py",
-                    f"samples/portama-json/{fn}"],
+path, hits = target
+r = subprocess.run([sys.executable, "portama2kkml.py", path],
                    capture_output=True, text=True)
 assert r.returncode == 0, r.stderr
 tab_lines = [ln for ln in r.stdout.split("::tab")[1].splitlines() if ln.strip()]
 for di, yb in hits:
     assert di < len(tab_lines), (di, len(tab_lines))
-    assert GO + Y[yb] in tab_lines[di], (fn, di, tab_lines[di])
+    assert GO + Y[yb] in tab_lines[di], (path, di, tab_lines[di])
 n_yb = sum(ln.count(y) for ln in tab_lines for y in Y.values())
 assert n_yb == len(hits), (n_yb, len(hits))
-print(f"OK {fn} -> {len(hits)} doigtés convertis (ex. dan {hits[0][0]} : {GO}{Y[hits[0][1]]})")
+print(f"OK {path} -> {len(hits)} doigtés convertis (ex. dan {hits[0][0]} : {GO}{Y[hits[0][1]]})")
 
 # 9. Extraction inverse (préparation kkml2portama) : suffixe final -> int yubii
 SUFFIX_TO_INT = {v: i for i, v in Y.items()}
