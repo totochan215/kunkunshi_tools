@@ -15,7 +15,7 @@ Règles :
   EN HAUT de chaque fichier produit (ordre conservé) ;
 - si le morceau a un label ::part, il devient le `@title` du fichier produit
   (le @title global est remplacé ; sans label, le @title global est conservé) ;
-- tout le reste (sections, commentaires, lignes vides) est conservé tel quel ;
+- tout le reste (sections, commentaires, lignes vides) est conservé tel quel, SAUF les lignes vides de fin de part (supprimées : forme canonique, round-trip split/merge byte-identique sur fichiers canoniques) ;
 - un fichier sans aucun ::part retourne un seul morceau (texte inchangé).
 
 Utilisé par kkml2portama.py (qui produit alors un JSON Portama par chanson).
@@ -93,6 +93,10 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
     out = []
     has_title = any(re.match(r"\s*@title\b", m) for m in meta_lines)
     for label, content in parts:
+        # forme canonique : pas de lignes vides de fin de part (la s\u00e9paration entre
+        # parts est rajout\u00e9e par kkml_merge) -> round-trip split/merge byte-identique
+        while content and not content[-1].strip():
+            content.pop()
         metas = list(meta_lines)
         if label is not None:
             # le label ::part devient le @title du morceau (remplac\u00e9 EN PLACE,

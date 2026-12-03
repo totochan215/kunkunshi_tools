@@ -18,6 +18,7 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 
 import kkml2svg as k
+import kkml_clean as kc
 import kkml_merge as mg
 import kkml_split as sp
 
@@ -74,6 +75,35 @@ with contextlib.redirect_stderr(io.StringIO()):
     song = k.parse_kkml(merged)
     assert k.render_svg(song, layout="mega")
 print("OK 2 round-trip : merge(split(PSC-eisa)) == original (10 parts), split(merge) == parts, rendable")
+
+# --------------------------------------------------------------------------- #
+# 2b. Round-trip BYTE-IDENTIQUE sur fichiers canoniques (kkml_clean)
+# --------------------------------------------------------------------------- #
+with contextlib.redirect_stderr(io.StringIO()):
+    c = kc.clean(orig)                      # compilation canonique
+assert kc.clean(c) == c                     # clean idempotent
+title_c = re.search(r"^\s*@title\s+(.+)$", c, re.M).group(1).strip()
+parts_c = sp.split_text(c, **SILENT)
+merged_c = mg.merge_texts([t for _l, t in parts_c],
+                          labels=[l if l else f"part{i+1}" for i, (l, _t) in enumerate(parts_c)],
+                          title=title_c, **SILENT)
+assert merged_c == c, "merge(split(clean(x))) doit etre BYTE-IDENTIQUE a clean(x)"
+# sens inverse : parts canoniques -> merge -> split == parts, byte-identique
+with contextlib.redirect_stderr(io.StringIO()):
+    parts_clean = [(l, kc.clean(t)) for l, t in parts_c]
+merged2 = mg.merge_texts([t for _l, t in parts_clean],
+                         labels=[l if l else f"part{i+1}" for i, (l, _t) in enumerate(parts_clean)],
+                         title=title_c, **SILENT)
+reparts2 = sp.split_text(merged2, **SILENT)
+assert reparts2 == parts_clean, "split(merge(parts clean)) doit etre BYTE-IDENTIQUE aux parts"
+# morceaux simples canoniques (métadonnées communes hors @title)
+with contextlib.redirect_stderr(io.StringIO()):
+    c1, c2 = kc.clean(S1), kc.clean(S2)
+m3 = mg.merge_texts([c1, c2], title="Medley", **SILENT)
+r3 = sp.split_text(m3, **SILENT)
+assert r3 == [("｛南風｝《なんだき》", c1), ("Sans titre 2", c2)]
+print("OK 2b round-trip BYTE-IDENTIQUE sur canonique : merge(split(clean(x))) == clean(x), "
+      "split(merge(parts clean)) == parts clean (PSC-eisa 10 parts + 2 morceaux simples)")
 
 # --------------------------------------------------------------------------- #
 # 3. Conflits de métadonnées : 1er fichier fait foi (WARNING) ; méta tardive (INFO)
@@ -135,6 +165,19 @@ with tempfile.TemporaryDirectory() as td:
                        capture_output=True, text=True)
     assert r.returncode == 0
     assert norm((td / "back.kkml").read_text(encoding="utf-8")) == norm(orig)
+    # round-trip BYTE-IDENTIQUE en CLI sur fichier canonique : clean -> split -> merge -t
+    with contextlib.redirect_stderr(io.StringIO()):
+        cc = kc.clean(orig)
+    (td / "clean.kkml").write_text(cc, encoding="utf-8")
+    title_cc = re.search(r"^\s*@title\s+(.+)$", cc, re.M).group(1).strip()
+    r = subprocess.run([sys.executable, str(SPLIT), str(td / "clean.kkml"), "-o", str(td / "cp")],
+                       capture_output=True, text=True)
+    assert r.returncode == 0
+    inputs = [str(td / f"cp-{i}.kkml") for i in range(1, 11)]
+    r = subprocess.run([sys.executable, str(MERGE), "-t", title_cc, "-o", str(td / "back2.kkml")] + inputs,
+                       capture_output=True, text=True)
+    assert r.returncode == 0
+    assert (td / "back2.kkml").read_bytes() == (td / "clean.kkml").read_bytes(), "CLI: byte-identique attendu" 
     # un seul entrée -> INFO, marche
     r = subprocess.run([sys.executable, str(MERGE), str(td / "a.kkml")], capture_output=True, text=True)
     assert r.returncode == 0 and "une seule part" in r.stderr and "::part" in r.stdout
