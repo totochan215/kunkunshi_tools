@@ -90,3 +90,13 @@ jobs:
         run: python3 tests/test_empty_token.py
       - name: Lancer les tests de la carte d'événements et du focus (--focus/-F, --events-map, layout tuto)
         run: python3 tests/test_focus.py
+      - name: Lancer les tests des événements de contrôle B2 (boucles, fixtures Portama, @track_count)
+        run: python3 tests/test_controls.py
+      - name: Lancer les tests du player HTML (--player, transport, count-in, son, karaoké B11)
+        run: python3 tests/test_player.py
+      - name: Lancer les tests de hauteurs (kandokoro_midi, chogen/base_note, puaAudioMap C2)
+        run: python3 tests/test_pitch.py
+      - name: Lancer les tests de --samples (banque MP3 base64 dans le player)
+        run: python3 tests/test_samples.py
+      - name: Lancer les tests de kinsoku (--kinsoku simple|strict|off)
+        run: python3 tests/test_kinsoku.py
