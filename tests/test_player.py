@@ -202,7 +202,71 @@ mL = re.search(r'<rect x="(-?[0-9.]+)" y="(-?[0-9.]+)" width="([0-9.]+)" height=
 assert all(abs(dataL["rects"]["1"][i] - float(mL.group(i + 1))) < 1e-3 for i in range(4)), \
     (dataL["rects"]["1"], mL.groups())
 assert dataL["sequence"][0] == {"n": 1, "t": -0.5}
-print("OK player : straddle de tête /B (t=-0,5) — rect bord gauche identique au focus, séquence avec anacrose")
+print("OK player : straddle de t\u00eate /B (t=-0,5) \u2014 rect bord gauche identique au focus, s\u00e9quence avec anacrose")
+
+# --------------------------------------------------------------------------- #
+# 2b. B11 v1 : barre karaok\u00e9 (overlay HTML, CSS pur) \u2014 s\u00e9rie vocale [t, d, s, b]
+#     dans le DATA (temps EXPANS\u00c9S comme SEQ), 1 span par syllabe, syllabe courante
+#     surlign\u00e9e (.now : couleur + gras), auto-scroll, mise \u00e0 jour \u00e0 chaque rendu + intervalle 100 ms
+# --------------------------------------------------------------------------- #
+SRC_V = """@title t
+@speed 120
+
+::tab
+|:\u5408 \u56db \u5de5/\u4e94 \u5408:\u5de5 \u26aa\ufe0e . \u5408:|
+\u5408 \u56db
+::
+
+::vocal
+\u3042 \u3044 \u3046\u3048 \u304a .\u304b \u304d
+\u304f \u3051
+::
+"""
+with contextlib.redirect_stderr(io.StringIO()):
+    songV = k.parse_kkml(SRC_V)
+    vs = k.build_vocal_series(songV)
+    htmlV = k.build_player_html(songV)
+dV = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlV, re.S).group(1))
+assert dV["vocal"] == vs and len(vs) == 18, vs
+# alignement ::vocal <-> cases : gobu \u5de5/\u4e94 (case t=2) -> 2 syllabes \u3046\u3048 \u00e0 t=2 et t=2,5 (offsets 0 / 0,5)
+assert [v for v in vs if v[2] in ("\u3046", "\u3048")][:2] == [[2, 0.5, "\u3046", 1], [2.5, 0.5, "\u3048", 0]], vs[:6]
+# point . du token ".\u304b" -> \u00e9l\u00e9ment vide "" (rendu \u30fb c\u00f4t\u00e9 JS) \u00e0 t=4
+assert [4, 0.05, "", 1] in vs and [4, 1.0, "\u304b", 0] in vs, vs
+# boucle |: ... :| passes=2 -> syllabes r\u00e9p\u00e9t\u00e9es (t=0..5 puis t=7..12), comme SEQ
+assert [v[0] for v in vs[:8]] == [0, 1, 2, 2.5, 3, 4, 4, 5], vs[:8]
+assert [v[0] for v in vs[8:]] == [7, 8, 9, 9.5, 10, 11, 11, 12, 14, 15], vs[8:]
+assert all(v[1] >= 0.05 for v in vs)                      # dur\u00e9es : \u00e9cart au suivant, min 0,05
+# template : barre #kara, classes CSS, s\u00e9rie embarqu\u00e9e, synchro rendu + intervalle
+for needle in ('<div id="kara"></div>', "#kara .syl.now { color: #ffd166; font-weight: bold; }",
+               "const VOC = DATA.vocal || [];", "karaEl.innerHTML = VOC.map",
+               "function curT()", "function karaUpdate()", "setInterval(karaUpdate, 100);",
+               "karaUpdate();", 'v[2] === "" ? "\u30fb"', "escHtml"):
+    assert needle in htmlV, needle
+# pas de ::vocal -> barre masqu\u00e9e, s\u00e9rie vide
+with contextlib.redirect_stderr(io.StringIO()):
+    songNV = k.parse_kkml("@title t\n::tab\n\u5408 \u56db\n::\n")
+    vsNV = k.build_vocal_series(songNV)
+    htmlNV = k.build_player_html(songNV)
+assert vsNV == [] and json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlNV, re.S).group(1))["vocal"] == []
+assert 'karaEl.style.display = "none"' in htmlNV
+# export --events-map : champ "vocal" aussi pr\u00e9sent
+with tempfile.TemporaryDirectory() as td:
+    mp = Path(td) / "map.json"
+    r = subprocess.run([sys.executable, str(KKML2SVG), "-", "--events-map", str(mp)],
+                       input=SRC_V, capture_output=True, text=True, cwd=td)
+    assert r.returncode == 0, r.stderr
+    em = json.loads(mp.read_text(encoding="utf-8"))
+    assert em["vocal"] == vs and em["sequence"] and em["speed"] == 120
+# sample r\u00e9el : s\u00e9rie non vide, tri\u00e9e, coh\u00e9rente avec la s\u00e9quence (boucles d\u00e9roul\u00e9es)
+with contextlib.redirect_stderr(io.StringIO()):
+    anba = k.parse_kkml((ROOT / "samples" / "kkml" / "\u5b89\u6ce2\u7bc0.kkml").read_text(encoding="utf-8"))
+    vsA = k.build_vocal_series(anba)
+    seqA = k.expand_playback(k.build_events_map(anba), k.build_control_map(anba))
+assert len(vsA) > 50 and all(vsA[i][0] <= vsA[i + 1][0] for i in range(len(vsA) - 1))
+assert max(v[0] for v in vsA) <= max(e["t"] for e in seqA) + 1
+print("OK B11 v1 : s\u00e9rie vocale [t,d,s,b] (gobu -> offsets 0/0,5, boucle -> passes, point \u30fb), "
+      "barre #kara overlay (1 span/syllabe, .now gras+couleur, auto-scroll, intervalle 100 ms), "
+      "DATA + --events-map, pas de ::vocal -> barre masqu\u00e9e")
 
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si

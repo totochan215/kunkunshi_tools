@@ -4151,6 +4151,55 @@ def expand_playback(events, controls):
     return seq
 
 
+def build_vocal_series(song, cols=None, page_dans=None):
+    """Série vocale pour le karaoké du player (B11) : liste [t, d, s, b] —
+    t = onset en beats dans la lecture EXPANSÉE (boucles déroulées, même moteur
+    qu'expand_playback), d = durée (écart à la syllabe suivante, min 0,05),
+    s = texte de la syllabe ("" = point ・, battement sans syllabe),
+    b = 1 si 1re syllabe de sa case (séparateur visuel).
+    Dérivée de l'alignement ::vocal ↔ lignes de ::tab (même parcours que
+    build_events_map via _tuto_tab_pages : rows/vrows alignés case par case) :
+    les éléments d'un token ::vocal (_vocal_elements) sont posés sur les offsets
+    des sous-parties de la case (_event_offsets), dans l'ordre (élément i ->
+    offset i ; au-delà, on reste sur le dernier offset). Case vide `-` : 0 temps,
+    ignorée. Les parenthèses koedashi/koekiri sont du formatage inline (ignorées,
+    comme au rendu)."""
+    cols, page_dans = _events_map_params(song, cols, page_dans)
+    sections = _build_sections(song, TUTO)
+    lin = []          # (t linéaire, texte, b)
+    t = 0.0
+    for page, sec_title, rows, vrows, dan0, lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
+        for r, row in enumerate(rows):
+            vrow = vrows[r] if vrows and r < len(vrows) else []
+            for idx, tok in enumerate(row):
+                nature, parts = _classify_token(tok)
+                if nature is None:
+                    continue                       # case vide `-` : aucun temps
+                vtok = vrow[idx] if idx < len(vrow) else "-"
+                elems = _vocal_elements(vtok) if vtok not in ("", EMPTY_TOKEN) else []
+                if elems:
+                    offs = sorted(_event_offsets(nature, [p for p, _ in parts]).values())
+                    for i, e in enumerate(elems):
+                        off = offs[i] if i < len(offs) else (offs[-1] if offs else 0.0)
+                        lin.append((t + off, e, 1 if i == 0 else 0))
+                t += 1
+    if not lin:
+        return []
+    durs = []
+    for i in range(len(lin)):
+        gap = (lin[i + 1][0] - lin[i][0]) if i + 1 < len(lin) else 1.0
+        durs.append(max(0.05, gap))
+    # expansion des boucles sur les temps des syllabes (même moteur qu'expand_playback)
+    controls = build_control_map(song, cols, page_dans)
+    pseudo = [{"n": i, "t": lin[i][0]} for i in range(len(lin))]
+    out = []
+    for e in expand_playback(pseudo, controls):
+        i = e["n"]
+        out.append([e["t"], round(durs[i], 4), lin[i][1], lin[i][2]])
+    out.sort(key=lambda x: x[0])
+    return out
+
+
 def write_events_map(path, events, song, cols=None, page_dans=None):
     """Export JSON complet de la carte d'événements (triée par n) + contrôles
     (B2). Retourne le dict écrit."""
@@ -4167,6 +4216,7 @@ def write_events_map(path, events, song, cols=None, page_dans=None):
         "events": events,
         "controls": controls,
         "sequence": expand_playback(events, controls),
+        "vocal": build_vocal_series(song, cols, page_dans),   # B11 : série vocale (karaoké player)
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -6380,11 +6430,17 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
   #pos { font-variant-numeric: tabular-nums; }
+  #kara { position: fixed; left: 0; right: 0; bottom: 2.4em; z-index: 2; padding: .25em .8em;
+          background: rgba(0,0,0,.55); overflow-x: auto; white-space: nowrap; font-size: 18px; }
+  #kara .syl { color: #999; }                          /* B11 v1 : barre karaoké (overlay HTML, CSS pur) */
+  #kara .syl.done { color: #eee; }
+  #kara .syl.now { color: #ffd166; font-weight: bold; }  /* syllabe courante : couleur + gras */
 </style>
 </head>
 <body>
 <div id="metro"><span id="led"></span></div>
 <div id="stage"></div>
+<div id="kara"></div>
 <div id="hud">
   <button id="begin" title="retour au début (⏮ <<)">⏮</button>
   <button id="prev" title="one step backward (|◀)">|◀</button>
@@ -6403,6 +6459,7 @@ const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events, R = DATA.rects, NOT
 const SAMPLES = DATA.samples || null, SAMPLE = DATA.sample, GEN = ["C", "B", "A"];   // --samples : MP3 embarqués + hauteur enregistrée de chaque échantillon (gen05)
 const CHOSHI = DATA.choshi || "本調子", BASEN = DATA.base;   // accordage du KKML (défaut 本調子)
 const W = DATA.W, H = DATA.H;
+const VOC = DATA.vocal || [];                   // B11 : série vocale [t, d, s, b] (temps expansés, comme SEQ)
 let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (input ♩=)
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
 const led = document.getElementById("led"), playBtn = document.getElementById("play");
@@ -6436,6 +6493,7 @@ function render() {
   posEl.textContent = "position " + pos + " / " + (SEQ.length + 1) +
     " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)") +
     " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED + " — " + CHOSHI + " " + noteName(BASEN);
+  karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
@@ -6604,6 +6662,39 @@ document.addEventListener("keydown", function (e) {
   else if (e.key === " ") { playBtn.onclick(); e.preventDefault(); }
 });
 document.addEventListener("wheel", function (e) { e.preventDefault(); stopPlay(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+const karaEl = document.getElementById("kara");
+function escHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+if (VOC.length) {                                     // B11 v1 : barre karaoké — 1 span par syllabe
+  karaEl.innerHTML = VOC.map(function (v, i) {
+    return (v[3] && i > 0 ? " " : "") + '<span class="syl" id="sy' + i + '">' +
+      (v[2] === "" ? "・" : escHtml(v[2])) + "</span>";   // point ・ pour un battement sans syllabe
+  }).join("");
+} else karaEl.style.display = "none";                 // pas de ::vocal : pas de barre
+let karaIdx = -1;
+function curT() {                                     // temps courant (beats) : lecture -> horloge t0/at(t), sinon position n
+  if (playing && t0 !== null) return (performance.now() - t0) / beatMs();
+  if (pos >= 1 && pos <= SEQ.length) return SEQ[pos - 1].t;
+  if (pos > SEQ.length && SEQ.length) return SEQ[SEQ.length - 1].t + 1;
+  return 0;
+}
+function karaUpdate() {                               // syllabe courante = dernier élément de t <= tNow
+  if (!VOC.length) return;
+  const t = curT();
+  let i = -1;
+  while (i + 1 < VOC.length && VOC[i + 1][0] <= t) i++;
+  if (i === karaIdx) return;
+  const lo = Math.max(0, Math.min(karaIdx, i)), hi = Math.max(karaIdx, i);
+  for (let j = lo; j <= hi; j++) {
+    const sp = document.getElementById("sy" + j);
+    if (sp) sp.className = "syl" + (j < i ? " done" : (j === i ? " now" : ""));
+  }
+  karaIdx = i;
+  if (i >= 0) {                                       // auto-scroll : syllabe courante centrée
+    const sp = document.getElementById("sy" + i);
+    karaEl.scrollLeft = Math.max(0, sp.offsetLeft - karaEl.clientWidth / 2 + sp.offsetWidth / 2);
+  }
+}
+setInterval(karaUpdate, 100);                         // synchro fine entre les onsets (ex. gobu A/B : 2 syllabes dans le temps)
 render();
 </script>
 </body>
@@ -6866,6 +6957,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "events": events,
         "controls": controls,
         "sequence": expand_playback(events, controls),
+        "vocal": build_vocal_series(song, cols=cols, page_dans=page_dans),   # B11 karaoké v1 (overlay HTML)
         "rects": {str(n): r for n, r in rects.items()},
         "notes": notes,
         "choshi": choshi,
