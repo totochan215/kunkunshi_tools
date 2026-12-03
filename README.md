@@ -76,14 +76,14 @@ Rend un fichier KKML sous forme d'**un ou plusieurs fichier(s) SVG**, en appliqu
     python3 kkml2svg.py chanson.kkml                  # -> chanson.svg
     cat chanson.kkml | python3 kkml2svg.py -          # stdin -> stdout
 
-Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML), `--samples DIR` (banque de sons sanshin MP3 embarquée en base64 dans le player, utile avec `--player` — voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)).
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML), `--samples DIR` (banque de sons de sanshin à embarquer dans le player).
 
 ### kkml2pdf.py
 
 Rend un fichier KKML sous forme d'un **PDF multipage**, en appelant `kkml2svg` (cf. ci-dessus) et en assemblant les pages.
-Réservé aux layouts dont le format de page est prédéfini en cm :
+Réservé aux layouts dont le format de page est fixe et prédéfini en cm :
 `chindami` (23 × 15 cm), `nomura` (A4 portrait 21 × 29,7 cm), `mega` (A3 paysage 42 × 29,7 cm). 
-Les layouts libres (page à taille variable) de même que le le layout `tuto` sont refusés.
+Les layouts à taille libre `vertical` et `horizontal` de même que le layout à taille en px `tuto` sont refusés.
 
     python3 kkml2pdf.py chanson.kkml -o chanson.pdf
     python3 kkml2pdf.py chanson.kkml                  # -> chanson.pdf
@@ -152,7 +152,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_beautify.py
 
-Beautifie un fichier KKML pour l'édition en chasse fixe : dans les sections `::tab` et `::vocal`, les tokens sont normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent, et le rendu SVG est inchangé.
+Embellit un fichier KKML pour l'édition en chasse fixe : dans les sections `::tab` et `::vocal`, les tokens sont d'abord normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent. Rendu SVG inchangé.
 
     python3 kkml_beautify.py morceau.kkml                  # réécrit le fichier en place
     python3 kkml_beautify.py -n morceau.kkml               # mode test (dry run)
@@ -162,8 +162,8 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_doubler.py / kkml_halver.py
 
-Déformation temporelle d'un fichier KKML (moteur commun `kkml_timewarp.py`), pour la
-portabilité grille KKML (1 case = 1 temps) ↔ Portama (1 cellule = 1 croche = ½ temps) :
+Déforme temporellement un fichier KKML (moteur commun `kkml_timewarp.py`), pour la
+portabilité de la grille KKML (1 case = 1 temps) ↔ Portama (1 cellule = 1 croche = ½ temps) :
 
 - `kkml_doubler.py` : croches → noires, toutes les durées ×2 en temps (`A` → `A .`,
   `A/B` → `A B`, `A:B` → `A -/B`), `::vocal` réaligné, `@speed` ×2 ;
@@ -186,7 +186,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_expand.py
 
-Développe un fichier KKML en KKML **linéaire** (boucles complètement déroulées), avec le même
+Développe un fichier KKML en KKML **linéaire** (boucles complètement déroulées), en utilisant le même
 moteur que le player (`expand_playback` + carte des contrôles B2) appliqué aux **cases** de chaque
 bloc `::tab` : boucle instrumentale `|: ... :|` = corps × `passes` (défaut 2, `@track_count`) puis on
 continue ; boucle vocale `(: ... :)` = × nombre de couplets de la section hors hayashi (défaut 1,
@@ -207,10 +207,9 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 ### kkml_split.py
 
 Sépare une compilation KKML en **un fichier KKML par chanson** (`::part` ; `::song`/`::section` = alias).
-Portama ne gère pas les compilations : ce séparateur produit N fichiers mono-morceau et permet ensuite une conversion.
 
 - les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
-- le label du `::part` devient le `@title` du fichier produit (remplacé en place) ;
+- le label de `::part` devient le `@title` du fichier produit (remplacé en place) ;
 - un fichier sans `::part` est laissé inchangé ;
 - les lignes vides de fin de part sont supprimées (forme canonique).
 
