@@ -6985,9 +6985,6 @@ def main():
                     help="cellules par dan : lignes par colonne (vertical) ou colonnes par rangée (horizontal)")
     ap.add_argument("-l", "--layout", choices=["vertical", "horizontal", "nomura", "chindami", "tuto", "mega"],
                     help="force le layout (surcharge @layout)")
-    ap.add_argument("-p", "--dans-per-page", "--page-dans", type=int, dest="page_dans",
-                    help="plafond de dans par page (DÉPRÉCIÉ : capacité de page dérivée du layout = "
-                         "blocs x dans_per_block ; surcharge @dans_per_page)")
     ap.add_argument("--kinsoku", choices=["simple", "strict", "off"], default=None,
                     help="kinsoku JLREQ au repli des paroles ::lyrics (surcharge @kinsoku)")
     ap.add_argument("-F", "--focus", metavar="ADRESSE", default=None,
@@ -7039,7 +7036,7 @@ def main():
         print("kkml2svg: WARNING: --samples sans --player : ignoré (son du lecteur uniquement)",
               file=sys.stderr)
     if args.events_map is not None or args.focus is not None or args.player:
-        events = build_events_map(song, cols=args.cols, page_dans=args.page_dans)
+        events = build_events_map(song, cols=args.cols)
     if args.focus is not None and not focus_active:
         print(f"kkml2svg: WARNING: --focus non supporté pour ce layout, rendu sans rectangle",
               file=sys.stderr)
@@ -7074,7 +7071,7 @@ def main():
             focus_num = ev["n"]
 
     if args.events_map is not None:
-        data = write_events_map(args.events_map, events, song, cols=args.cols, page_dans=args.page_dans)
+        data = write_events_map(args.events_map, events, song, cols=args.cols)
         print(f"kkml2svg: INFO: carte d'événements ({len(events)} événement(s), "
               f"{len(data['controls'])} contrôle(s)) écrite dans {args.events_map}", file=sys.stderr)
 
@@ -7090,7 +7087,7 @@ def main():
                   file=sys.stderr)
             pcolor = FOCUS_DEFAULT_COLOR
         samples = load_samples_dir(args.samples) if args.samples else None
-        html = build_player_html(song, cols=args.cols, page_dans=args.page_dans, color=pcolor, samples=samples)
+        html = build_player_html(song, cols=args.cols, color=pcolor, samples=samples)
         with open(player_path, "w", encoding="utf-8") as f:
             f.write(html)
         n_s = len(samples) if samples else 0
@@ -7100,7 +7097,7 @@ def main():
         return 0
 
     svgs = render_svg(song, cols=args.cols, layout=args.layout,
-                      page_dans=args.page_dans, kinsoku=args.kinsoku, focus=focus)
+                      kinsoku=args.kinsoku, focus=focus)
 
     if focus_active:
         # En cas de focus : toujours UN seul fichier SVG (mono-page, jamais de
