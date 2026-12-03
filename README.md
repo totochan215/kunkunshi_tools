@@ -14,7 +14,47 @@ Etat d'avancement : `Proof of Concept`. Le but est de parvenir à une spécifica
 
 Projet réalisé en partie par intelligence artificielle (https://chat.mistral.ai/code/)
 
-## Scripts
+## Le format KKML
+
+Format texte permettant de saisir et mettre en forme des tablatures 工工四 (kunkunshi) sous une forme simple et intuitive. KKML pour KunKunshi Markup Language. Et si ça marche pas, c'est 💩
+
+Exemple :
+
+    @title かぎやで風節
+    @choshi 本調子
+    @cells_per_dan 12
+
+    ::tab
+    |:工 五 四 工 四 乙 四 合/尺:| 工 ◯ 工 五
+    工 尺# 工 合/尺# 工 五 工 尺# 工 合/尺# 工 五
+    工 尺#/工 上 尺* 上 老/四 上 尺# 上 老 四 老
+    ::
+
+    ::vocal
+    - - - - - - - - きゆ - ぬ -
+    - ふ - - - - く - - - ら -
+    しゃ - - - - - - - や - - -
+    ::
+
+    ::lyrics
+    一、｛今日｝《きゆ》の《ぬ》誇《ふく》らしゃや　何をにぎやなたてる　莟で居る花の　露行逢たごと
+    ::
+
+*Extrait de かぎやで風節 (Kajadifu bushi)*
+
+- Métadonnées : `@title`, `@choshi` (`@tuning` = alias accepté), `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
+  `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, etc. (`@source` : source de la
+  version du morceau, texte libre, non affiché dans le SVG — information KKML uniquement)
+- Sections :
+    - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = 1 croche pointée + 1 double croche,
+      `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
+    - `::vocal` — paroles en phonétique alignées sur la tablature,
+    - `::lyrics` — paroles complètes avec support éventuel du guide phonétique (ruby), sans alignement sur la tablature.
+      Variantes : `::lyrics-kanji`, `::lyrics-ruby`, `::lyrics-kana`, `::lyrics-romaji`. `::lyrics` est un alias de `::lyrics-ruby` (kanji + rubys).
+
+Détail complet : [docs/notation.md](docs/notation.md) et [docs/kkml-format.md](docs/kkml-format.md).
+
+## Les scripts
 
 ### portama2kkml.py
 
@@ -166,8 +206,8 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_split.py
 
-Sépare un medley KKML en **un fichier KKML par chanson** (`::part` ; `::song`/`::section` = alias).
-Portama ne gère pas les medleys : ce séparateur produit N fichiers mono-morceau.
+Sépare une compilation KKML en **un fichier KKML par chanson** (`::part` ; `::song`/`::section` = alias).
+Portama ne gère pas les compilations : ce séparateur produit N fichiers mono-morceau et permet ensuite une conversion.
 
 - les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
 - le label du `::part` devient le `@title` du fichier produit (remplacé en place) ;
@@ -197,46 +237,6 @@ Round-trip **byte-identique sur fichiers canoniques** (`kkml_clean`) : `kkml_mer
 (avec `-t` = `@title` de la compilation) et `kkml_split(kkml_merge(parts))` == parts — vérifié sur
 `samples/kkml/PSC-eisa-medley.kkml` (10 parts), en API et en CLI ; sur fichier non canonique,
 égalité à lignes vides près.
-
-## Le format KKML
-
-Format texte permettant de saisir et mettre en forme des tablatures 工工四 (kunkunshi) sous une forme simple et intuitive. KKML pour KunKunshi Markup Language. Et si ça marche pas, c'est 💩
-
-Exemple :
-
-    @title かぎやで風節
-    @choshi 本調子
-    @cells_per_dan 12
-
-    ::tab
-    |:工 五 四 工 四 乙 四 合/尺:| 工 ◯ 工 五
-    工 尺# 工 合/尺# 工 五 工 尺# 工 合/尺# 工 五
-    工 尺#/工 上 尺* 上 老/四 上 尺# 上 老 四 老
-    ::
-
-    ::vocal
-    - - - - - - - - きゆ - ぬ -
-    - ふ - - - - く - - - ら -
-    しゃ - - - - - - - や - - -
-    ::
-
-    ::lyrics
-    一、｛今日｝《きゆ》の《ぬ》誇《ふく》らしゃや　何をにぎやなたてる　莟で居る花の　露行逢たごと
-    ::
-
-*Extrait de かぎやで風節 (Kajadifu bushi)*
-
-- Métadonnées : `@title`, `@choshi` (`@tuning` = alias accepté), `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
-  `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, etc. (`@source` : source de la
-  version du morceau, texte libre, non affiché dans le SVG — information KKML uniquement)
-- Sections :
-    - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = 1 croche pointée + 1 double croche,
-      `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
-    - `::vocal` — paroles en phonétique alignées sur la tablature,
-    - `::lyrics` — paroles complètes avec support éventuel du guide phonétique (ruby), sans alignement sur la tablature.
-      Variantes : `::lyrics-kanji`, `::lyrics-ruby`, `::lyrics-kana`, `::lyrics-romaji`. `::lyrics` est un alias de `::lyrics-ruby` (kanji + rubys).
-
-Détail complet : [docs/notation.md](docs/notation.md) et [docs/kkml-format.md](docs/kkml-format.md).
 
 ## Documentation
 
