@@ -32,7 +32,7 @@ La taille de page PDF (MediaBox) est celle du SVG en cm, prise en charge par
 le moteur ; l'embed des polices CJK est du ressort du moteur.
 
 Options CLI : -o/--output, -c/--cells-per-dan, -l/--layout,
--p/--dans-per-page, --engine, --merger, --keep-temp DIR.
+--engine, --merger, --keep-temp DIR.
 """
 import argparse
 import os
@@ -326,9 +326,6 @@ def main():
                     choices=["vertical", "horizontal", "nomura", "chindami",
                              "tuto", "mega"],
                     help="force le layout (surcharge @layout)")
-    ap.add_argument("-p", "--dans-per-page", "--page-dans", type=int,
-                    dest="page_dans",
-                    help="nombre max de dans par page (surcharge @dans_per_page)")
     ap.add_argument("--engine", choices=["auto", *ENGINES], default="auto",
                     help="moteur SVG->PDF (défaut : auto)")
     ap.add_argument("--merger", choices=["auto", *MERGERS], default="auto",
@@ -346,8 +343,7 @@ def main():
         out_path = args.output or (args.input.rsplit(".", 1)[0] + ".pdf")
 
     try:
-        layout, svgs = render_pages(text, layout=args.layout, cols=args.cols,
-                                    page_dans=args.page_dans)
+        layout, svgs = render_pages(text, layout=args.layout, cols=args.cols)
     except UnsupportedLayout as e:
         print(f"kkml2pdf: ERROR: {e}", file=sys.stderr)
         return 2

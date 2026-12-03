@@ -171,4 +171,31 @@ assert [b[0] for b in k._meta_blocks(song, order=("genre", "author"))] == ["ZZGe
 assert [b[0] for b in k._meta_blocks(song, speed_h=True, order=("author",))] == ["ZZAuteur", TEMPO]
 print("OK 7 : _meta_blocks(order=...)")
 
+# 8. CLI 2026-12-03 : -p/--dans-per-page/--page-dans supprimé de kkml2svg et kkml2pdf
+#    (déprécié ; la méta @dans_per_page reste acceptée comme plafond), --samples conservé
+import subprocess, sys, tempfile
+for tool in ("kkml2svg.py", "kkml2pdf.py"):
+    r = subprocess.run([sys.executable, tool, "--help"], capture_output=True, text=True)
+    assert r.returncode == 0
+    assert "--dans-per-page" not in r.stdout and "--page-dans" not in r.stdout, (tool, r.stdout)
+    with tempfile.TemporaryDirectory() as td:
+        kk = os.path.join(td, "t.kkml")
+        with open(kk, "w", encoding="utf-8") as f:
+            f.write("@title T\n::tab\n合\n::\n")
+        r = subprocess.run([sys.executable, tool, "-p", "3", kk], capture_output=True, text=True)
+        assert r.returncode == 2 and "unrecognized arguments" in r.stderr, (tool, r.returncode, r.stderr)
+r = subprocess.run([sys.executable, "kkml2svg.py", "--help"], capture_output=True, text=True)
+assert "--samples" in r.stdout
+with tempfile.TemporaryDirectory() as td:
+    kk = os.path.join(td, "t.kkml")
+    with open(kk, "w", encoding="utf-8") as f:
+        f.write("@title T\n::tab\n合\n::\n")
+    r = subprocess.run([sys.executable, str(ROOT / "kkml2svg.py"), "--samples", td, "-l", "tuto",
+                        "--player", kk], capture_output=True, text=True)
+    assert r.returncode == 0 and os.path.exists(os.path.join(td, "t-player.html")), (r.returncode, r.stderr)
+# la méta dépréciée @dans_per_page reste acceptée (plafond via song.page_dans)
+song = k.parse_kkml("@dans_per_page 3\n::tab\n合\n::\n")
+assert song.page_dans == 3
+print("OK 8 : -p CLI supprimé (exit 2) sur kkml2svg/kkml2pdf, --samples OK, @dans_per_page méta OK")
+
 print("Tous les tests passent.")
