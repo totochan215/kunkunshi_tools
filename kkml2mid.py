@@ -20,15 +20,15 @@ onset soit à tick 0. Durée d'une note = écart jusqu'à l'onset suivant de la
 séquence expansée (1 temps pour la dernière).
 
 Usage :
-    python3 kkml2midi.py chanson.kkml -o chanson.mid
-    python3 kkml2midi.py chanson.kkml                 # -> chanson.mid
-    cat chanson.kkml | python3 kkml2midi.py - > chanson.mid   # stdin -> stdout
+    python3 kkml2mid.py chanson.kkml -o chanson.mid
+    python3 kkml2mid.py chanson.kkml                 # -> chanson.mid
+    cat chanson.kkml | python3 kkml2mid.py - > chanson.mid   # stdin -> stdout
 
 Options : -o/--output, -c/--cells-per-dan, -p/--dans-per-page (carte tuto),
 --ppq, --program (0-based, défaut 106 = GM n°107 Shamisen), --channel (défaut 0),
 --speed (BPM, surcharge @speed).
 
-Messages stderr : "kkml2midi: LEVEL: message".
+Messages stderr : "kkml2mid: LEVEL: message".
 """
 
 import argparse
@@ -40,7 +40,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import kkml2svg as k
 
-TOOL = "kkml2midi"
+TOOL = "kkml2mid"
 DEFAULT_PPQ = 480           # ticks par noire (1 temps = 1 beat = 1 noire)
 DEFAULT_PROGRAM = 106       # program change 0-based : 106 = GM n°107 (Shamisen) ; 107 = GM n°108 (Koto)
 GM_SHAMISEN = 107          # n° GM 1-based du Shamisen (valeur MIDI 0-based = 106)
@@ -173,7 +173,7 @@ def build_midi_bytes(song, ppq=DEFAULT_PPQ, program=DEFAULT_PROGRAM,
     uspq = int(round(60_000_000 / float(bpm)))     # µs par noire (1 beat)
     title = (song.meta.get("title", "") or "kunkunshi").strip() or "kunkunshi"
     tempo_events = [
-        (0, 0, _meta(0x03, b"kkml2midi")),
+        (0, 0, _meta(0x03, b"kkml2mid")),
         (0, 0, _meta(0x51, uspq.to_bytes(3, "big"))),               # tempo
         (0, 0, _meta(0x58, bytes([4, 2, 24, 8]))),                  # 4/4
     ]

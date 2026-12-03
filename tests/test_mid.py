@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests kkml2midi.py (C1) : KKML -> SMF format 1.
+"""Tests kkml2mid.py (C1) : KKML -> SMF format 1.
 
 - _vlq : variable-length quantity SMF (roundtrip avec le parseur de test).
 - build_midi_bytes : header MThd (format 1, 2 pistes, division PPQ), piste 0
@@ -14,7 +14,7 @@
   inconnu, carte vide).
 
 Usage :
-    python3 tests/test_midi.py
+    python3 tests/test_mid.py
 """
 import contextlib
 import io
@@ -30,7 +30,7 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 
 import kkml2svg as k
-import kkml2midi as m
+import kkml2mid as m
 
 GO, SHI, KO, SHAKU = "合", "四", "工", "尺"          # 合=60, 四=65, 工=72, 尺=70 (本調子 C3)
 REST = "◯"
@@ -141,7 +141,7 @@ print("OK 1 VLQ")
 assert (fmt, ntrks, div) == (1, 2, 480), (fmt, ntrks, div)
 # piste 0 : nom + tempo (60e6/120 = 500000 = 0x07A120) + 4/4
 meta0 = [(t, mt, p) for t, kind, mt, p in tracks[0] if kind == "meta"]
-assert (0, 0x03, b"kkml2midi") in meta0
+assert (0, 0x03, b"kkml2mid") in meta0
 assert (0, 0x51, (500000).to_bytes(3, "big")) in meta0
 assert (0, 0x58, bytes([4, 2, 24, 8])) in meta0      # 4/4
 assert tracks[0][-1][1:] == ("meta", 0x2F, b"")       # fin de piste
@@ -229,32 +229,32 @@ print(f"OK 9 échantillon かぎやで風節 : {st['events']} ev, {st['sequence'
 with tempfile.TemporaryDirectory() as td:
     src = Path(td) / "morceau.kkml"
     src.write_text("@title Morceau\n@speed 120\n::tab\n合 四\n::\n", encoding="utf-8")
-    r = subprocess.run([sys.executable, "kkml2midi.py", str(src), "-o", str(Path(td) / "out.mid")],
+    r = subprocess.run([sys.executable, "kkml2mid.py", str(src), "-o", str(Path(td) / "out.mid")],
                        capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stderr
-    assert "kkml2midi: INFO:" in r.stderr and "2 notes" in r.stderr and "120 BPM" in r.stderr
+    assert "kkml2mid: INFO:" in r.stderr and "2 notes" in r.stderr and "120 BPM" in r.stderr
     data = (Path(td) / "out.mid").read_bytes()
     fmt, ntrks, div, tracks = parse_smf(data)
     assert len(notes_of(tracks[1])) == 2
     # nom par défaut <base>.mid (cwd = td)
-    r = subprocess.run([sys.executable, str(ROOT / "kkml2midi.py"), "morceau.kkml"],
+    r = subprocess.run([sys.executable, str(ROOT / "kkml2mid.py"), "morceau.kkml"],
                        capture_output=True, text=True, cwd=td)
     assert r.returncode == 0, r.stderr
     assert (Path(td) / "morceau.mid").exists()
     fmt, ntrks, div, tracks = parse_smf((Path(td) / "morceau.mid").read_bytes())
     assert div == 480 and len(notes_of(tracks[1])) == 2
     # stdin -> stdout (binaire)
-    r = subprocess.run([sys.executable, "kkml2midi.py", "-"], input=src.read_bytes(),
+    r = subprocess.run([sys.executable, "kkml2mid.py", "-"], input=src.read_bytes(),
                        capture_output=True, cwd=ROOT)
     assert r.returncode == 0, r.stderr
     assert r.stdout[:4] == b"MThd"
     parse_smf(r.stdout)
     # options invalides -> WARNING + défauts, exit 0
-    r = subprocess.run([sys.executable, "kkml2midi.py", str(src), "-o", str(Path(td) / "o2.mid"),
+    r = subprocess.run([sys.executable, "kkml2mid.py", str(src), "-o", str(Path(td) / "o2.mid"),
                         "--ppq", "0", "--program", "200", "--channel", "16", "--speed", "-3"],
                        capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stderr
-    assert r.stderr.count("kkml2midi: WARNING:") == 4, r.stderr
+    assert r.stderr.count("kkml2mid: WARNING:") == 4, r.stderr
     fmt, ntrks, div, tracks = parse_smf((Path(td) / "o2.mid").read_bytes())
     assert div == 480
     midi1 = [(t, s, p) for t, kind, s, p in tracks[1] if kind == "midi"]
@@ -262,7 +262,7 @@ with tempfile.TemporaryDirectory() as td:
     # carte vide -> WARNING + fichier valide (tempo seul), exit 0
     empty = Path(td) / "vide.kkml"
     empty.write_text("@title Vide\n::tab\n::\n", encoding="utf-8")
-    r = subprocess.run([sys.executable, "kkml2midi.py", str(empty), "-o", str(Path(td) / "vide.mid")],
+    r = subprocess.run([sys.executable, "kkml2mid.py", str(empty), "-o", str(Path(td) / "vide.mid")],
                        capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stderr
     assert "aucun événement" in r.stderr
@@ -270,4 +270,4 @@ with tempfile.TemporaryDirectory() as td:
     assert notes_of(tracks[1]) == []
 print("OK 10 CLI (-o, <base>.mid, stdin->stdout, options invalides, carte vide)")
 
-print("\nTous les tests test_midi passent.")
+print("\nTous les tests test_mid passent.")
