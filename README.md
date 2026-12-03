@@ -36,7 +36,7 @@ Rend un fichier KKML sous forme d'**un ou plusieurs fichier(s) SVG**, en appliqu
     python3 kkml2svg.py chanson.kkml                  # -> chanson.svg
     cat chanson.kkml | python3 kkml2svg.py -          # stdin -> stdout
 
-Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML).
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML), `--samples DIR` (banque de sons sanshin MP3 embarquée en base64 dans le player, utile avec `--player` — voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)).
 
 ### kkml2pdf.py
 

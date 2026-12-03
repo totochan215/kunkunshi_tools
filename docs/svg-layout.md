@@ -164,7 +164,7 @@ Calibrage Inkscape de nov. 2026 (grille de test + かぎやで風節, てぃん�
 
 #### Pagination multipage
 
-Par défaut, le rendu vertical produit un seul SVG non contraint. Pour une sortie imprimable (PDF, impression), la méta `@dans_per_page N` (**dépréciée** : simple plafond — en vertical la page est libre, `page_dans_cap = 0` = illimité) ou l'option CLI `-p N` / `--dans-per-page N` limite le nombre de dans par page : le rendu produit alors un SVG complet par page (`chanson-1.svg`, `chanson-2.svg`, …).
+Par défaut, le rendu vertical produit un seul SVG non contraint. Pour une sortie imprimable (PDF, impression), la méta `@dans_per_page N` (**dépréciée** : simple plafond — en vertical la page est libre, `page_dans_cap = 0` = illimité) limite le nombre de dans par page : le rendu produit alors un SVG complet par page (`chanson-1.svg`, `chanson-2.svg`, …).
 
 - Chaque page est un SVG autonome avec ses propres dimensions ; l'en-tête, le titre vertical et la colonne marker sont répétés sur chaque page.
 - Les dans ne sont jamais coupés : la découpe se fait entre colonnes.

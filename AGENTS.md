@@ -292,6 +292,7 @@ Mode test (`--dry-run` / `-n`) : affiche le KKML nettoyé sur stdout (ou écrit 
 Diagnostics : le cleaner émet info / avertissement / erreur sur stderr selon la gravité (ex. normalisation appliquée = info, réalignement refusé = avertissement, KKML malformé et inutilisable par le parser = erreur fatale, exit non nul).
 - ✅ (2026-11-22) `kkml_cleaner.py` renommé en `kkml_clean.py` (objet → verbe d'action) — fait : fichier + imports + tests renommés, références README/`docs/`/CI mises à jour, shim `kkml_cleaner.py` ajouté pour la transition puis supprimé. Voir l'entrée ✅ de la section 0.
 - ✅ (2026-12-03) `kkml2midi.py` renommé en `kkml2mid.py` (la doc disait déjà kkml2mid) : fichier + tests (`tests/test_midi.py` → `tests/test_mid.py`) + références docs/kkml-format.md, AGENTS.md, CI ; préfixe stderr `kkml2mid: LEVEL:`, méta nom de piste 0 `b"kkml2mid"` ; step CI `test_mid.py` ajoutée (`test_midi.py` n'y était pas enregistrée).
+- ✅ (2026-12-03) **CLI `-p/--dans-per-page/--page-dans` supprimée de `kkml2svg.py` et `kkml2pdf.py`** (branche `vibe/remove-p-cli-21b42c`) : option dépréciée, la capacité de page est dérivée du layout (`page_dans_cap`) ; la méta `@dans_per_page` (déjà dépréciée, alias `@page_dans`) reste acceptée comme simple plafond via `song.page_dans` (les appels internes passent désormais `page_dans=None` → repli méta). `kkml2mid.py` garde son `-p` (carte tuto). `--samples DIR` de kkml2svg documenté dans README (ligne Options CLI). Docs mises à jour (README, docs/svg-layout.md, AGENTS). Tests : `-p` rejeté (exit 2) sur les deux CLI, `--samples` toujours accepté. Rendus inchangés (`-p` absent = `page_dans=None` auparavant aussi).
 - ⬜ (2026-11-22) Gestion de medleys (compilations) — trois chantiers liés :
   - `kkml-append.py` → **FAIT 2026-12-02 sous le nom `kkml_merge.py`** (branche `vibe/kkml2portama-21b42c`, avec kkml_split/kkml2portama) : fusion de N morceaux KKML en UNE compilation, chaque morceau → `::part <label>` (label = `@title`, repli = nom de fichier sans extension), en-tête commun = métas du 1er fichier, ordre conservé (conflit de valeur → WARNING, 1er fait foi ; méta absente du 1er → ajoutée + INFO), `@format KKML` assuré en 1re ligne, `-t` = `@title` de la compilation, CLI `-o` (défaut stdout), entrée déjà compilation → WARNING aplati ; round-trip **BYTE-IDENTIQUE sur fichiers canoniques** (kkml_clean) : `merge(split(clean(x)))` == clean(x) (`-t` = @title d'origine) et `split(merge(parts clean))` == parts clean — PSC-eisa 10 parts, API + CLI ; sur non canonique, égalité à lignes vides près (kkml_split supprime les lignes vides de fin de part pour la forme canonique) ; tests `tests/test_merge.py` + step CI. Créer un medley KKML à partir de plusieurs chansons (fichiers KKML individuels) — chaque chanson devient un run `::song <nom>` + son contenu (`::tab`/`::vocal`/`::lyrics`), métadonnées communes du medley en tête de fichier.
   - `kkml-split.py` → **FAIT 2026-12-02 sous le nom `kkml_split.py`** (convention underscore du dépôt) : compilation → N KKML, un par `::part` (`::song`/`::section` = alias), métadonnées copiées en haut de chaque fichier (ordre conservé), label `::part` → `@title` remplacé en place, fichier sans `::part` inchangé ; CLI `-n` (dry-run stdout) / `-o base` → `<base>-<n>.kkml`, création des répertoires parents ; tests `tests/test_split.py` + step CI. Utilisé par `kkml2portama.py` (N JSON Portama) ; inverse : `kkml_merge.py`. Découper un medley en chansons KKML indépendantes — réattribuer à chaque fichier sorti les métadonnées communes du medley (ex. `@title` global) plus les métadonnées spécifiques de la chanson.
@@ -467,14 +468,14 @@ python3 kkml2svg.py chanson.kkml            # -> chanson.svg
 cat chanson.kkml | python3 kkml2svg.py -     # stdin -> stdout
 ```
 
-Options : `-o output`, `-c cells_per_dan`, `-l vertical|horizontal|nomura|chindami|tuto|mega`, `-p/--dans-per-page N`
+Options : `-o output`, `-c cells_per_dan`, `-l vertical|horizontal|nomura|chindami|tuto|mega`
 
 ### Structure du code
 
 ### 0. Rendu multipage (`render_svg`)
 
 - `render_svg(...)` retourne désormais une **liste de SVG** (un par page).
-- Pagination : `@dans_per_page N` (méta ; `@page_dans` accepté comme ancien nom) ou `-p/--dans-per-page N` (CLI ; `--page-dans` reste accepté en alias). Défaut : None = une seule page (comportement historique).
+- Pagination : `@dans_per_page N` (méta dépréciée, simple plafond ; `@page_dans` accepté comme ancien nom). Défaut : None = une seule page (comportement historique). **CLI `-p/--dans-per-page/--page-dans` supprimée le 2026-12-03** (dépréciée, voir entrée ci-dessous).
 - `_render_vertical` découpe les sections tab en pages de N dans ; les colonnes vocales (`vocal_data`) sont tranchées en synchronisation avec les colonnes de tab (même slice).
 - Sections lyrics et titre vertical : répétés sur chaque page.
 - `main()` : 1 page → sortie simple ; n pages → `stem-1.svg` … `stem-n.svg`.
@@ -577,7 +578,7 @@ python3 kkml2pdf.py chanson.kkml            # -> chanson.pdf
 cat chanson.kkml | python3 kkml2pdf.py -     # stdin -> output.pdf
 ```
 
-Options : `-o output`, `-c cells_per_dan`, `-l layout`, `-p/--dans-per-page N` (passés à `render_svg`), `--engine auto|rsvg-convert|inkscape|cairosvg`, `--merger auto|pypdf|pdfunite|gs`, `--keep-temp DIR`.
+Options : `-o output`, `-c cells_per_dan`, `-l layout`, `--engine auto|rsvg-convert|inkscape|cairosvg`, `--merger auto|pypdf|pdfunite|gs`, `--keep-temp DIR` (`-p` CLI supprimé le 2026-12-03).
 
 ### Chaîne
 
