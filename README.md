@@ -111,16 +111,16 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 
 ### kkml2portama.py
 
-Convertit un fichier KKML en JSON [Portama](https://portama.com/) (sens inverse de
-`portama2kkml.py`, **v1**). Utilisé par `kkml_split.py` pour les medleys :
-**un JSON Portama par chanson** (`<base>-<n>.json`).
+Convertit un fichier KKML en JSON [Portama](https://portama.com/) (sens inverse de `portama2kkml.py`). 
+En cas de compilation (multi-chansons), le fichier passe d'abord par `kkml_split.py` car les compilations
+ne sont pas supportées par Portama. Dans ce cas, un JSON Portama est produit par chanson (`<base>-<n>.json`).
 
     python3 kkml2portama.py morceau.kkml               # -> morceau.json
     python3 kkml2portama.py morceau.kkml -o out/x.json
     python3 kkml2portama.py medley.kkml                # -> medley-1.json, medley-2.json, ...
     cat morceau.kkml | python3 kkml2portama.py -       # stdin -> stdout (morceau simple)
 
-Gère : cases -> paires de cellules (principale/straddle, `isSmall`), notes (PUA U+E000+),
+Gère : cellules -> paires de cellules (principale/straddle, `isSmall`), notes (PUA U+E000+),
 altérations, ornements uchi-utu/kaki-utu/nuchi-utu (`'`, `^`, `"`), yubii (㊀-㊃),
 accords (`note2`), silences, tenus, répétitions `|: :|` / `(: :)`, shuffle `A:B`
 (1re paire : principale isSmall ; au-delà de 2 notes : WARNING, 2 premières conservées),
