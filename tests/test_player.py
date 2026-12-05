@@ -282,12 +282,13 @@ assert dC["base"] == 58 and dC["chogen"] == 3 and dC["choff"] == [0, 5, 12], dC 
 assert data["chogen"] == 5 and data["choff"] == [0, 5, 12]          # sans @chogen : C3 = 60 (chougen 5)
 for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curChogen()",
                "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
-               "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "noteName(55 + curChogen())",
+               "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);",
                'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
                "karaBtn.onclick", 'karaEl.style.display = "none"',
                "if (!VOC.length || !karaOn) return;"):
     assert needle in htmlC, needle
-assert "let karaOn = false;" in htmlV and ">\U0001F3A4 off</button>" in htmlV   # m\u00eame avec ::vocal : off par d\u00e9faut
+assert "let karaOn = false;" in htmlV and ">\U0001F3A4 off</button>" in htmlV
+assert '"/" + P.length' not in htmlC and '"position " + pos + " / " + (SEQ.length + 1)' in htmlC   # ligne de position raccourcie (page/♩/accordage retirés)   # m\u00eame avec ::vocal : off par d\u00e9faut
 # valeur r\u00e9sultante (logique JS rejou\u00e9e sous node si dispo) :
 # hon + chougen 5 -> "C F C" ; hon + chougen 3 -> "A# D# A#" (noms en di\u00e8ses, convention noteName)
 if _node:

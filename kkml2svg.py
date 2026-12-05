@@ -6499,8 +6499,7 @@ function render() {
   const n = pos === 0 ? 0 : (pos > SEQ.length ? "fin" : SEQ[pos - 1].n);
   const t = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1].t : null;
   posEl.textContent = "position " + pos + " / " + (SEQ.length + 1) +
-    " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)") +
-    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED + " — " + CHOSHI + " " + noteName(55 + curChogen());
+    " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)");   // B11 v2 : page/♩/accordage retirés (redondants avec l'input ♩= et #tune)
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
