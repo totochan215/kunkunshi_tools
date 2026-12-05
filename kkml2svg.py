@@ -6430,6 +6430,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
                display: inline-flex; align-items: center; justify-content: center; }  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
+  #chogen { width: 3em; }   /* B11 v2 : champ chougen plus étroit (♩= garde 4.5em) */
   #pos { font-variant-numeric: tabular-nums; }
   #kara { position: fixed; left: 0; right: 0; bottom: 2.4em; z-index: 2; padding: .25em .8em;
           background: rgba(0,0,0,.55); overflow-x: auto; white-space: nowrap; font-size: 18px; }
@@ -6451,9 +6452,9 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
   <button id="countinBtn" title="♩ on/off">♩ on</button>
   <button id="soundBtn" title="🔊 on/off">🔊 on</button>
-  <label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)">chougen=<input id="chogen" type="number" min="-19" max="29" step="1"></label>
+    <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
+<label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)">\U0001F3B5<input id="chogen" type="number" min="-19" max="29" step="1"></label>
   <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span>
-  <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
   <span id="pos"></span>
 </div>
 <script>
