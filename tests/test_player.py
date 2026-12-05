@@ -313,6 +313,17 @@ if _node:
 print("OK B11 v2 : s\u00e9lecteur @chougen + accordage r\u00e9sultant (hon 5 -> C F C, hon 3 -> A# D# A#), "
       "karaok\u00e9 off par d\u00e9faut (bouton kara on/off)")
 
+# shuffle A:B (meme temps, 2 sous-notes) : le player joue bien A puis B (pas A:A)
+with contextlib.redirect_stderr(io.StringIO()):
+    songS = k.parse_kkml("@title t\n::tab\n\u56db:\u4e94 \u4e0a\n::\n")   # 四:五 上
+    htmlS = k.build_player_html(songS)
+    evS = k.build_events_map(songS)
+dS = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlS, re.S).group(1))
+assert [(e["n"], e.get("part")) for e in evS] == [(1, "A"), (2, "B"), (3, None)], evS
+assert dS["notes"]["1"] == [65, 1, ""] and dS["notes"]["2"] == [74, 2, ""], dS["notes"]   # 四=65 (milieu), 五=74 (aiguë +2) : pas 65,65
+assert dS["notes"]["3"] == [67, 1, ""], dS["notes"]                                          # 上 = milieu +2 = 67
+print("OK shuffle A:B : 2 notes distinctes jouees (A puis B, pas A:A)")
+
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si
 #    présent, sinon <base>-player.html déduit de l'entrée ; non-tuto = WARNING + SVG

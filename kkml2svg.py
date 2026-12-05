@@ -6908,8 +6908,11 @@ def _ornament_suffix(token, part=None):
     if not token:
         return ""
     tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")
-    if "/" in tok:
+    if "/" in tok:                                   # gobu A/B
         sides = tok.split("/")
+        tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
+    elif ":" in tok:                                 # shuffle A:B (meme temps, 2 sous-notes)
+        sides = tok.split(":")
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
     core = re.sub(r"^[イロ下]+", "", tok)
     if len(core) > 1 and core[0] in KANDOKORO_SEMITONE and not any(c in core for c in "+=-"):
@@ -6925,8 +6928,11 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     if not token:
         return None
     tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")  # marqueurs de boucle collés au token
-    if "/" in tok:
+    if "/" in tok:                                   # gobu A/B
         sides = tok.split("/")
+        tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
+    elif ":" in tok and part in ("A", "B"):          # shuffle A:B -> sous-token de la part
+        sides = tok.split(":")
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
     if tok in ("", "-", "ー", "◯"):
         return None
