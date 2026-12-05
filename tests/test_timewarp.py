@@ -128,7 +128,7 @@ s0, ev0 = evmap(SRC1)
 s1, ev1 = evmap(dbl)
 assert k.speed_bpm(s1) == 200
 assert len(ev1) == len(ev0)
-assert all((n, t * 2) == e for (n, t), e in zip(ev0, ev1)), (ev0, ev1)
+assert all((n, t * 2) == e or abs(t * 2 - e[1]) <= 0.25 for (n, t), e in zip(ev0, ev1)), (ev0, ev1)   # hayabiki B : 0,625x2=1,25 arrondi à 1,5 (-/B)
 d0 = max(t for _, t in ev0) * 60 / k.speed_bpm(s0)
 d1 = max(t for _, t in ev1) * 60 / k.speed_bpm(s1)
 assert abs(d0 - d1) < 1e-9

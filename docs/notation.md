@@ -277,10 +277,11 @@ Le format d'une figure encode son rythme :
 
 - **五分 (gobu)** : la note à cheval `B` est posée **sur le filet** entre la case courante et la suivante — c'est un **demi-temps** : en temps, `A` tombe sur le temps de la case (t) et `B` à t+0,5 (五分). Attestations : le traité 世禮, la grille à 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) et la convention 五分 en pratique.
 
-### Une croche pointée et une double croche (早弾き shuffle) (A:B)
+### Shuffle (ハネ / 早弾き) (A:B)
 - Format : `合:工` (séparateur `:`)
 - Rendu : deux notes égales empilées verticalement, taille 72% de la noire
 - La note supérieure est au-dessus du centre, la note inférieure en dessous
+- Sémantique : c'est le **shuffle** tel que Portama le joue en mode 半拍 `'50'` (「 ハネの単位 」) : deux notes dans le temps de la case avec agogic long/court — PAS une croche pointée + double croche. En temps : `A` à t, `B` à t+0,625 (ratio 5:3).
 
 ### Accord (notes simultanées) (A+B)
 - Format : `四+工` ou `合+四+工` (séparateur `+`)
