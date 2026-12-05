@@ -6450,8 +6450,8 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="next" title="one step forward (▶|)">▶|</button>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
-  <button id="countinBtn" title="♩ on/off">♩ on</button>
-  <button id="soundBtn" title="🔊 on/off">🔊 on</button>
+  <button id="metroBtn" title="métronome sonore on/off">♩ on</button>
+  <button id="soundBtn" title="lecture du sanshin on/off">🔊 on</button>
     <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
 <label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)">\U0001F3B5<input id="chogen" type="number" min="-19" max="29" step="1"></label>
   <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span> — <span id="pos"></span>
@@ -6468,7 +6468,7 @@ let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (inpu
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
 const led = document.getElementById("led"), playBtn = document.getElementById("play");
 const speedIn = document.getElementById("speed");
-const countinBtn = document.getElementById("countinBtn");
+const metroBtn = document.getElementById("metroBtn");
 const soundBtn = document.getElementById("soundBtn");
 const chogenIn = document.getElementById("chogen");
 const tuneEl = document.getElementById("tune");
@@ -6476,10 +6476,11 @@ const karaBtn = document.getElementById("karaBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
-let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
+let countinOn = true;   // B8 : count-in ON par défaut (bouton dédié ultérieurement, ex. 1234)
 let karaOn = false;     // B11 v2 : barre karaoké MASQUÉE par défaut (bouton "kara on/off" du HUD)
 let fadeBeats = 0;    // B11 v2 : métronome prolongé de 4 clics après la page de fin
-let soundOn = true;     // B8 : son du métronome on par défaut (bouton "🔊 on/off" du HUD)
+let metroOn = true;     // bouton ♩ : métronome SONORE on/off (défaut on)
+let notesOn = true;     // bouton 🔊 : lecture du SANSHIN on/off (défaut on, indépendant du métronome)
 let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
 let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
 function pageIdx(p) {
@@ -6506,7 +6507,7 @@ function render() {
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
 function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
 function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
-  if (!soundOn) return;                               // tGrid = temps de la grille at() : clic programmé
+  if (tGrid === undefined ? !countinOn : !metroOn) return;   // ♩ = métronome seul ; count-in à part (countinOn)
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // EN ABSOLU sur l'horloge AC (acAt),
   if (AC.state === "suspended") AC.resume();          // comme les notes (Portama : plannedTime sur horloge AC)
   decodeSamples();   // --samples : pré-décodage pendant le count-in
@@ -6588,7 +6589,7 @@ function pluck(midi, stringIdx, when, orn) {          // B4/B10 : note midi sur 
 }
 function pluckAt(ev) {                                // à chaque onset dans tick() : même
   const m = NOTES[String(ev.n)];                      // horloge absolue at(t) que LED/rects
-  if (!m || !soundOn) return;
+  if (!m || !notesOn) return;                          // 🔊 = sanshin seul (indépendant du métronome)
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   decodeSamples();
@@ -6683,13 +6684,13 @@ speedIn.onchange = function () {                              // B6 : vitesse à
   if (v > 0) { SPEED = v; render(); }
   else speedIn.value = SPEED;
 };
-countinBtn.onclick = function () {                            // B8 : count-in on/off (défaut on)
-  countinOn = !countinOn;
-  countinBtn.textContent = "♩ " + (countinOn ? "on" : "off");
+metroBtn.onclick = function () {                              // bouton ♩ : métronome sonore on/off (défaut on)
+  metroOn = !metroOn;
+  metroBtn.textContent = "♩ " + (metroOn ? "on" : "off");
 };
-soundBtn.onclick = function () {                              // B8 : son du métronome on/off (défaut on)
-  soundOn = !soundOn;
-  soundBtn.textContent = "🔊 " + (soundOn ? "on" : "off");
+soundBtn.onclick = function () {                              // bouton 🔊 : sanshin on/off (défaut on, indépendant)
+  notesOn = !notesOn;
+  soundBtn.textContent = "🔊 " + (notesOn ? "on" : "off");
 };
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }

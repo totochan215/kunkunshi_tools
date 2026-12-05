@@ -104,11 +104,14 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
                "function at(t) { return t0 + t * beatMs(); }",
                "function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }",
                "t0 = performance.now() - startT * beatMs();",
-               'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
-               'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {",
-               'id="soundBtn"', "let soundOn = true;", "soundBtn.onclick",
-               'title="🔊 on/off">🔊 on</button>', '"🔊 " + (soundOn ? "on" : "off")',
-               "function click(accent, tGrid)", "AudioContext", "if (!soundOn) return;"):
+               'id="metroBtn"', "let metroOn = true;", "metroBtn.onclick", "let notesOn = true;",
+               'title="métronome sonore on/off">♩ on</button>', '"♩ " + (metroOn ? "on" : "off")',
+               "let countinOn = true;", "if (countinOn) {",   # count-in conservé, ON par défaut (bouton ultérieur)
+               'id="soundBtn"', "soundBtn.onclick",
+               'title="lecture du sanshin on/off">🔊 on</button>', '"🔊 " + (notesOn ? "on" : "off")',
+               "function click(accent, tGrid)", "AudioContext",
+               "tGrid === undefined ? !countinOn : !metroOn",   # ♩ = métronome seul ; count-in à part
+               "if (!m || !notesOn) return;"):                  # 🔊 = sanshin seul
     assert needle in html, needle
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
 assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
