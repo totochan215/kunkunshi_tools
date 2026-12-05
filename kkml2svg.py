@@ -6476,8 +6476,9 @@ const karaBtn = document.getElementById("karaBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
-let countinOn = true;
-let karaOn = false;     // B11 v2 : barre karaoké MASQUÉE par défaut (bouton "kara on/off" du HUD)   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
+let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
+let karaOn = false;     // B11 v2 : barre karaoké MASQUÉE par défaut (bouton "kara on/off" du HUD)
+let fadeBeats = 0;    // B11 v2 : métronome prolongé de 4 clics après la page de fin
 let soundOn = true;     // B8 : son du métronome on par défaut (bouton "🔊 on/off" du HUD)
 let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
 let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
@@ -6626,6 +6627,7 @@ function metroStart(startT) {                        // métronome calé sur les
   metroTimer = setTimeout(function metroStep() {
     ledBlink(); click(false, metroBeat);              // LED + clic à chaque temps entier, même horloge que les notes
     metroBeat++;
+    if (fadeBeats > 0 && --fadeBeats === 0) { ledStop(); return; }   // B11 v2 : fin -> 4 clics puis arrêt
     metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
   }, Math.max(0, at(metroBeat) - performance.now()));
 }
@@ -6635,12 +6637,18 @@ function ledStop() {
   led.classList.remove("on");
 }
 function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶"; }
+function endPlay() {                                   // B11 v2 : page de fin atteinte — lecture arrêtée,
+  playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null;   // métronome encore 4 clics
+  playBtn.textContent = "▶";
+  if (metroTimer) fadeBeats = 4; else ledStop();
+  render();
+}
 function tick() {
   if (!playing) return;
-  if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
+  if (pos > SEQ.length) { endPlay(); return; }   // page de fin atteinte : arrêt
   pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
   pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
-  if (pos > SEQ.length) { stopPlay(); return; }
+  if (pos > SEQ.length) { endPlay(); return; }
   const k = pos - 1;
   const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
   timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome
