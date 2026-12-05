@@ -6654,8 +6654,8 @@ function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { endPlay(); return; }   // page de fin atteinte : arrêt
   pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
+  if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)
   pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
-  if (pos > SEQ.length) { endPlay(); return; }
   const k = pos - 1;
   const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
   timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome

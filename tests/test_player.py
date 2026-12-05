@@ -291,6 +291,7 @@ for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curCho
                "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
                "function endPlay()", "fadeBeats = 4", "--fadeBeats === 0",
                "if (pos > SEQ.length) { endPlay(); return; }",   # page de fin : métronome encore 4 clics
+               "if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)",
                "const HON = [0, 5, 12];", "- (60 + HON[i]) >= 3", 'color:#e63946',
                "tuneEl.innerHTML = CHOFF.map", "</span> \u2014 <span id=\"pos\">",   # rouge >= 3 demi-tons vs hon/5 + séparateur
                'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
