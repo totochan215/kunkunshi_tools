@@ -182,7 +182,7 @@ def _normalize_rest_token(tk):
 # tablature — dans ::vocal / ::lyrics il reste une voyelle longue légitime.
 FULLWIDTH_MAP = {
     '／': '/',    # deux croches
-    '：': ':',    # croche pointée + double croche (shuffle)
+    '：': ':',    # shuffle ハネ (mode 半拍 '50' Portama), PAS croche pointée + double croche
     '｜': '|',    # marques de répétition, séparateur de couplets
     '＃': '♯',    # dièse
     '#':  '♯',    # dièse

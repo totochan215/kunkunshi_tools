@@ -191,8 +191,8 @@ Séparateurs à l'intérieur d'une figure (dans une cellule) :
 | `//` `/`     | Deux double croches et une croche       | `合//工/中`           |
 | `/` avec `-` à gauche | Note à cheval seule (pas de note principale — Portama : cellule principale vide + note à cheval) | `-/合` |
 | `/` en tête de bloc | **Note à cheval de tête** (rang -1) : note à cheval sur le bord *précédent* de la 1re case (haut en vertical, gauche en horizontal) — token `/B` en tout premier token du bloc `::tab` ; ne consomme pas de case ; hors tête de bloc : avertissement + ignoré. Rendu : vertical, horizontal, mega | `/六` |
-| `:`          | Une croche pointée et une double croche | `合:工`               |
-| `::`         | Une double croche et une croche pointée | `合::工`              |
+| `:`          | Shuffle (ハネ) : deux notes dans le temps de la case, agogic long/court — comme Portama en mode 半拍 `'50'`. PAS une croche pointée + double croche | `合:工` |
+| `::`         | Shuffle inversé (agogic court/long) | `合::工`              |
 | `+` `=` `-`  | Accord (notes simultanées, max 3) — `+` canonique, `=` et `-` variantes acceptées | `四+工`, `四=工` ou `合+四+工` |
 | (aucun)      | Position étendue, altération, etc.      | `下老`, `イ尺`, `尺♯`… |
 
@@ -246,7 +246,7 @@ Au sein des sections `::tab` et `::vocal`, les équivalents pleine largeur des s
 |-----------------|---------------|-----------------------|
 | `　` (U+3000)   | ` `           | séparateur de temps   |
 | `／` (U+FF0F)   | `/`           | deux croches          |
-| `：` (U+FF1A)   | `:`           | croche pointée + double croche, marques de répétition |
+| `：` (U+FF1A)   | `:`           | shuffle (ハネ, mode 半拍 `'50'` Portama), marques de répétition |
 | `｜` (U+FF5C)   | `\|`          | marques de répétition |
 | `＋` (U+FF0B)   | `+`           | accord (taachi / tsuiri-bichi), forme canonique |
 | `＝` (U+FF1D)   | `=`           | accord (taachi / tsuiri-bichi), variante de +   |
@@ -383,7 +383,7 @@ Règles de temps :
 - chaque case non vide = 1 temps ;
 - note seule, accord (`A+B` / `A=B` / `A-B`), silence `◯` : 1 événement à t entier de la case ;
 - **五分 (gobu)** `A/B` (note à cheval sur le filet) : 2 événements à t et t+0,5 — A et B ont 2 numéros distincts ;
-- hayabiki `A:B` : t et t+0,75 ;
+- shuffle `A:B` (ハネ, 早弾き ; ≡ Portama mode 半拍 `'50'`, deux notes dans le temps, agogic long/court) : t et t+0,75 ;
 - shuffle à 3 notes et plus (`A:B:C…`) : N événements répartis sur la grille 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) ;
 - case vide (`-`, ou `ー` / `ｰ` / `－` normalisés) : **aucun rôle musical** — ni événement ni temps (y compris en fin de chanson et entre deux morceaux d'une compilation).
 

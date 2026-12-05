@@ -141,7 +141,7 @@ La combinaison d'une cellule paire et d'une cellule impaire donne les figures ry
 |----------------------|----------|-----------------|------------------|
 | note                 | vide     | Noire           | `A`              |
 | note (isSmall=false) | note     | Croche          | `A/B`            |
-| note (isSmall=true)  | note     | Shuffle (早弾き) | `A:B`            |
+| note (isSmall=true)  | note     | Shuffle ハネ (早弾き) = mode 半拍 `'50'` : deux notes dans le temps, agogic long/court (PAS croche pointée + double croche) | `A:B` |
 | note (isSmall quelconque) + `rhythmMode` = `'50'` au niveau du morceau | note | Shuffle de temps (agogic long/court 5:3 dans chaque temps) | `A:B` |
 | note (isSmall=true)  | vide     | Kuubanchi       | `As`             |
 | vide                 | vide     | Case vide       | `-`              |
