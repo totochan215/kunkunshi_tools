@@ -113,7 +113,7 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
 assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
 assert "ledBlink(); click(false);" not in html            # plus de clic relatif au firing du timer
-assert "pluck(m[0], m[1], acAt(ev.t), m[2]);" in html    # notes : même conversion grille -> horloge AC + B10 orn
+assert "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);" in html   # B11 v2 : transposition chougen    # notes : même conversion grille -> horloge AC + B10 orn
 
 # B10 : articulation des ornements — suffixe transmis dans le DATA et appliqué dans pluck()
 with contextlib.redirect_stderr(io.StringIO()):
@@ -156,7 +156,7 @@ if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
     r = subprocess.run([_node, "--check", jsf], capture_output=True, text=True)
     os.unlink(jsf)
     assert r.returncode == 0, r.stderr
-assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
+assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;" in html   # boutons transport : hauteur uniforme (CSS)   # boutons transport uniformes
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle
@@ -283,11 +283,11 @@ assert data["chogen"] == 5 and data["choff"] == [0, 5, 12]          # sans @chog
 for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curChogen()",
                "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
                "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "noteName(55 + curChogen())",
-               'id="karaBtn"', ">kara off</button>", "let karaOn = false;", "function karaShow()",
+               'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
                "karaBtn.onclick", 'karaEl.style.display = "none"',
                "if (!VOC.length || !karaOn) return;"):
     assert needle in htmlC, needle
-assert "let karaOn = false;" in htmlV and ">kara off</button>" in htmlV   # m\u00eame avec ::vocal : off par d\u00e9faut
+assert "let karaOn = false;" in htmlV and ">\U0001F3A4 off</button>" in htmlV   # m\u00eame avec ::vocal : off par d\u00e9faut
 # valeur r\u00e9sultante (logique JS rejou\u00e9e sous node si dispo) :
 # hon + chougen 5 -> "C F C" ; hon + chougen 3 -> "A# D# A#" (noms en di\u00e8ses, convention noteName)
 if _node:

@@ -6426,7 +6426,8 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
-  #hud button { font: inherit; font-size: 16px; min-width: 2.4em; }  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
+  #hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;
+               display: inline-flex; align-items: center; justify-content: center; }  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
   #pos { font-variant-numeric: tabular-nums; }
@@ -6452,7 +6453,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="soundBtn" title="🔊 on/off">🔊 on</button>
   <label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)">chougen=<input id="chogen" type="number" min="-19" max="29" step="1"></label>
   <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span>
-  <button id="karaBtn" title="paroles façon karaoké on/off">kara off</button>
+  <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
   <span id="pos"></span>
 </div>
 <script>
@@ -6591,7 +6592,7 @@ function pluckAt(ev) {                                // à chaque onset dans ti
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   decodeSamples();
-  pluck(m[0], m[1], acAt(ev.t), m[2]);                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
+  pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);   // B11 v2 : transposition = chougen courant - chougen du KKML                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
@@ -6697,7 +6698,7 @@ function karaShow() {                                  // B11 v2 : karaoké OFF 
 }
 karaBtn.onclick = function () {
   karaOn = !karaOn;
-  karaBtn.textContent = "kara " + (karaOn ? "on" : "off");
+  karaBtn.textContent = "\U0001F3A4 " + (karaOn ? "on" : "off");
   karaShow(); if (karaOn) karaUpdate();
 };
 karaShow();                                           // pas de ::vocal ou kara off : pas de barre                 // pas de ::vocal : pas de barre
