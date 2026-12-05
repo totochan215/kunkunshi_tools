@@ -48,7 +48,7 @@ Portama ([portama.com/kunkun4](https://portama.com/kunkun4/)) est un éditeur en
 | `chogen`              | string  | Ajustement de la note de base par rapport à l'accordage nominal, en demi-tons. Peut varier de -12 à +21. Défaut : `5` (C3) |
 | `choshi`              | string  | Type d'accordage : `hon` (本調子), `niage` (二揚げ), `sansage` (三下げ), `ichiage` (一揚げ), `ichiniage` (一二揚げ). |
 | `rhythm`              | string  | Rythme. `0` = ?, `100` = ?. |
-| `rhythmMode`          | string  | Réglage 「 ハネの単位 」 (unité du ハネ/shuffle) de l'interface Portama : `なし` (aucun) = `'0'`, `半拍` (demi-temps) = `'50'` (shuffle), `1拍` (un temps) = `'100'`. |
+| `rhythmMode`          | string  | Réglage 「 ハネの単位 」 (unité du ハネ/shuffle) de l'interface Portama : `なし` = `'0'` (pas de shuffle), `半拍` = `'50'` (shuffle de croches), `1拍` = `'100'` (shuffle de noires). |
 | `orientation`         | string  | Orientation de la mise en page : `landscape` = paysage, `portrait` = portrait. |
 | `allLyricsData`       | array   | Paroles organisées par cadres, cf. [ci-dessous](#structure-du-tableau-alllyricsdata) |
 | `lyricsPageBreak`     | string  | `auto` = pagination automatique. |
@@ -147,7 +147,7 @@ La combinaison d'une cellule paire et d'une cellule impaire donne les figures ry
 | vide                 | vide     | Case vide       | `-`              |
 | vide                 | note     | Note à cheval seule (pas de note principale) | `-/B` |
 
-NB: dans l'interface Portama, `rhythmMode` s'appelle 「 ハネの単位 」 avec les valeurs `なし` = `'0'`, `半拍` = `'50'`, `1拍` = `'100'`. `rhythmMode` n’est appliqué que sur les paires à 2 notes : `'50'` → `A:B`, `'0'`/`'100'` → `A/B` (`'100'` = agogic au niveau du temps sur 2 temps, non représentable dans une case, il reste en méta `@rythm_mode` verbatim). Règle de précédence (futur player appliquant `@rythm_mode`) : une subdivision explicite dans la case (`:` ou `/`) prime sur `@rythm_mode`.
+NB: dans l'interface Portama, `rhythmMode` s'appelle 「 ハネの単位 」 avec les valeurs `なし` = `'0'` (pas de shuffle), `半拍` = `'50'` (shuffle de croches), `1拍` = `'100'` (shuffle de noires). `rhythmMode` n’est appliqué que sur les paires à 2 notes : `'50'` → `A:B`, `'0'`/`'100'` → `A/B` (`'100'` = agogic au niveau du temps sur 2 temps, non représentable dans une case, il reste en méta `@rythm_mode` verbatim). Règle de précédence (futur player appliquant `@rythm_mode`) : une subdivision explicite dans la case (`:` ou `/`) prime sur `@rythm_mode`.
 NB: une cellule de KKML correspond donc à **deux** cellules de Portama : une cellule paire et une cellule impaire. Une cellule terminale impaire isolée (dan de longueur impaire) est convertie comme une note principale seule. Les paires vides terminales d'un dan (ni note ni marqueur de boucle) ne figurent pas dans la ligne `::tab` (mais restent dans `::vocal` si elles portent des marqueurs vocaux).
 
 Codage KKML (portama2kkml.py) des champs de boucle/marqueurs : `repeatStart`/`repeatEnd` → `|:B` / `B:|`, `vocalRepStart`/`vocalRepEnd` → `(:B` / `B:)` dans `::tab` ; `vocalPosMarkers` → ligne `::vocal` de même index (une ligne par dan, complétée par des `-`), à la position de la paire : cellule **principale** → `(` (vocalStart) / `)` (vocalEnd), marqueur nu ; cellule **à cheval** (`isSmall`), seule dans la paire → le nombre de points encode la hauteur : `top` → `(` / `)` (nu), `mid` → `.(` / `.)` (1 point), `bot` → `..(` / `..)` (2 points) ; si la paire a aussi un marqueur principal, les deux se combinent en un token nu (ex. `()`) ; position inconnue non encodée (info stderr).
