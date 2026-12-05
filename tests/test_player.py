@@ -299,7 +299,7 @@ for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curCho
     assert needle in htmlC, needle
 assert "let karaOn = false;" in htmlV and ">\U0001F3A4 off</button>" in htmlV
 assert htmlC.index('id="karaBtn"') < htmlC.index('id="chogen"')   # bouton karaoké AVANT le sélecteur chougen
-assert "#chogen { width: 3em; }" in htmlC and '><span style="color:#fff; font-size:1.5em; vertical-align:-0.15em">\U0001D11E</span> =<input id="chogen"' in htmlC   # champ étroit + clé de sol blanche agrandie
+assert "#chogen { width: 3em; }" in htmlC and '><span style="color:#fff; font-size:1.5em">\U0001D11E</span> =<input id="chogen"' in htmlC   # clé de sol blanche 1.5em, espace hors span (= même fs que =)
 assert '"/" + P.length' not in htmlC and '"position " + pos + " / " + (SEQ.length + 1)' in htmlC   # ligne de position raccourcie (page/♩/accordage retirés)   # m\u00eame avec ::vocal : off par d\u00e9faut
 # valeur r\u00e9sultante (logique JS rejou\u00e9e sous node si dispo) :
 # hon + chougen 5 -> "C F C" ; hon + chougen 3 -> "A# D# A#" (noms en di\u00e8ses, convention noteName)

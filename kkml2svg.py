@@ -6455,7 +6455,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="metroBtn" title="métronome sonore on/off">♩ on</button>
   <button id="soundBtn" title="lecture du sanshin on/off">🔊 on</button>
     <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
-<label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)"><span style="color:#fff; font-size:1.5em; vertical-align:-0.15em">\U0001D11E</span> =<input id="chogen" type="number" min="-19" max="29" step="1"></label>
+<label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)"><span style="color:#fff; font-size:1.5em">\U0001D11E</span> =<input id="chogen" type="number" min="-19" max="29" step="1"></label>
   <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span> — <span id="pos"></span>
 </div>
 <script>
