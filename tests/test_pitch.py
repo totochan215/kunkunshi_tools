@@ -108,7 +108,7 @@ assert data["notes"]["3"] == [70, 1, ""]
 assert data["notes"]["4"] is None
 # le player récupère l'accordage du KKML (défaut 本調子) et l'affiche dans le HUD
 assert data["choshi"] == "\u672c\u8abf\u5b50" and data["base"] == 60, (data["choshi"], data["base"])
-for needle in ("CHOSHI = DATA.choshi", "noteName(BASEN)", "function noteName("):
+for needle in ("CHOSHI = DATA.choshi", "BASEN = DATA.base", "function noteName("):   # accordage du KKML embarqué (affiché via #tune/chougen)
     assert needle in html, needle
 with contextlib.redirect_stderr(io.StringIO()):
     song_n = k.parse_kkml("@title t\n@choshi \u4e8c\u63da\u3052\n@base_note C3\n::tab\n\u56db\n::\n")
