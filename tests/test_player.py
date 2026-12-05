@@ -284,6 +284,8 @@ for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curCho
                "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
                "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);",
                "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
+               "const HON = [0, 5, 12];", "- (60 + HON[i]) >= 3", 'color:#e63946',
+               "tuneEl.innerHTML = CHOFF.map", "</span> \u2014 <span id=\"pos\">",   # rouge >= 3 demi-tons vs hon/5 + séparateur
                'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
                "karaBtn.onclick", 'karaEl.style.display = "none"',
                "if (!VOC.length || !karaOn) return;"):
@@ -295,11 +297,12 @@ assert '"/" + P.length' not in htmlC and '"position " + pos + " / " + (SEQ.lengt
 # valeur r\u00e9sultante (logique JS rejou\u00e9e sous node si dispo) :
 # hon + chougen 5 -> "C F C" ; hon + chougen 3 -> "A# D# A#" (noms en di\u00e8ses, convention noteName)
 if _node:
-    js = ('const NN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];'
-          'function tune(b,o){return o.map(function(x){return NN[((b+x)%12+12)%12];}).join(" ");}'
-          'console.log(tune(60,[0,5,12]));console.log(tune(58,[0,5,12]));')
+    js = ('const NN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];const HON=[0,5,12];'
+          'function tune(b,o){return o.map(function(x,i){const nm=NN[((b+x)%12+12)%12];'
+          'return (b+x)-(60+HON[i])>=3?"<R>"+nm:nm;}).join(" ");}'
+          'console.log(tune(60,[0,5,12]));console.log(tune(58,[0,5,12]));console.log(tune(63,[0,5,12]));')
     r = subprocess.run([_node, "-e", js], capture_output=True, text=True)
-    assert r.returncode == 0 and r.stdout.split() == ["C", "F", "C", "A#", "D#", "A#"], r.stdout
+    assert r.returncode == 0 and r.stdout.splitlines() == ["C F C", "A# D# A#", "<R>D# <R>G# <R>D#"], r.stdout   # chougen 8 : base 63, +3 vs hon/5 -> tout rouge
 print("OK B11 v2 : s\u00e9lecteur @chougen + accordage r\u00e9sultant (hon 5 -> C F C, hon 3 -> A# D# A#), "
       "karaok\u00e9 off par d\u00e9faut (bouton kara on/off)")
 

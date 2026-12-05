@@ -6454,8 +6454,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="soundBtn" title="🔊 on/off">🔊 on</button>
     <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
 <label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)">\U0001F3B5<input id="chogen" type="number" min="-19" max="29" step="1"></label>
-  <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span>
-  <span id="pos"></span>
+  <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span> — <span id="pos"></span>
 </div>
 <script>
 "use strict";
@@ -6601,9 +6600,14 @@ function curChogen() {                                 // @chougen courant du s�
   const v = parseInt(chogenIn.value, 10);
   return isNaN(v) ? BASEN - 55 : v;
 }
+const HON = [0, 5, 12];                                // honchouushi chougen 5 = C3 F3 C4 (60, 65, 72)
 function tuneUpdate() {                                // accordage résultant : noms des 3 cordes à vide
   const b = 55 + curChogen();                          // ex. hon + chougen 5 -> "C F C"
-  tuneEl.textContent = CHOFF.map(function (o) { return NOTE_NAMES[((b + o) % 12 + 12) % 12]; }).join(" ");
+  tuneEl.innerHTML = CHOFF.map(function (o, i) {
+    const nm = NOTE_NAMES[((b + o) % 12 + 12) % 12];
+    return (b + o) - (60 + HON[i]) >= 3                // corde montée de >= 3 demi-tons vs hon/5 -> rouge
+      ? '<span style="color:#e63946">' + nm + "</span>" : nm;
+  }).join(" ");
 }
 chogenIn.value = BASEN - 55;
 tuneUpdate();
