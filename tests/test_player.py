@@ -161,7 +161,7 @@ if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
     os.unlink(jsf)
     assert r.returncode == 0, r.stderr
 assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;" in html   # boutons transport : hauteur uniforme (CSS)
-assert "#metroBtn, #soundBtn, #karaBtn { min-width: 3.6em; }" in html   # boutons on/off : largeur fixe   # boutons transport uniformes
+assert "#hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn { min-width: 3.6em; }" in html   # boutons on/off : largeur fixe (spécificité)
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle

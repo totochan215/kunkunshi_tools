@@ -6429,7 +6429,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
   #hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;
                display: inline-flex; align-items: center; justify-content: center; }
-  #metroBtn, #soundBtn, #karaBtn { min-width: 3.6em; }   /* boutons on/off : largeur fixe (on = off) */  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
+  #hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn { min-width: 3.6em; }   /* on/off : largeur fixe (spécificité > #hud button) */  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
   #chogen { width: 3em; }   /* B11 v2 : champ chougen plus étroit (♩= garde 4.5em) */
