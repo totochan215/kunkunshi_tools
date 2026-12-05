@@ -110,7 +110,8 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
                'id="soundBtn"', "soundBtn.onclick",
                'title="lecture du sanshin on/off">🔊 on</button>', '"🔊 " + (notesOn ? "on" : "off")',
                "function click(accent, tGrid)", "AudioContext",
-               "tGrid === undefined ? !countinOn : !metroOn",   # ♩ = métronome seul ; count-in à part
+               "if (!metroOn) return;",   # ♩ coupe tous les clics (count-in compris), le count-in visuel a lieu
+               "ledBlink(true); click(true);", "#led.on.countin", 'led.classList.add("countin")',
                "if (!m || !notesOn) return;"):                  # 🔊 = sanshin seul
     assert needle in html, needle
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)

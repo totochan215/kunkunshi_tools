@@ -6424,6 +6424,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #led { display: inline-block; width: 14px; height: 14px; border-radius: 50%;
          background: #511; margin-right: .3em; vertical-align: -2px; }
   #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
+  #led.on.countin { background: #fff; box-shadow: 0 0 8px #fff; }   /* count-in : LED blanche */
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
   #hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;
@@ -6505,9 +6506,10 @@ function render() {
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
-function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
+function ledBlink(countin) { led.classList.add("on"); if (countin) led.classList.add("countin");
+  setTimeout(function () { led.classList.remove("on"); led.classList.remove("countin"); }, 140); }
 function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
-  if (tGrid === undefined ? !countinOn : !metroOn) return;   // ♩ = métronome seul ; count-in à part (countinOn)
+  if (!metroOn) return;   // ♩ coupe tous les clics (count-in compris) ; le count-in VISUEL a lieu quand même
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // EN ABSOLU sur l'horloge AC (acAt),
   if (AC.state === "suspended") AC.resume();          // comme les notes (Portama : plannedTime sur horloge AC)
   decodeSamples();   // --samples : pré-décodage pendant le count-in
@@ -6667,11 +6669,11 @@ playBtn.onclick = function () {
     // (t=0,1,2... via metroStart), pas sur les onsets des notes
     if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
-    ledBlink(); click(true);                          // count-in : 4 clics, tous accentués
+    ledBlink(true); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
       if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
-      else { ledBlink(); click(true); }
+      else { ledBlink(true); click(true); }
     }, 60000 / SPEED);
   } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
 };
