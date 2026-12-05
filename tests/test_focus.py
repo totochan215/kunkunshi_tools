@@ -9,7 +9,7 @@ cases de haut en bas dans chaque dan ; page 1 = titre) :
   morceaux d'une compilation) ;
 - note seule, accord (A-B), silence ◯ : 1 événement à t entier de la case ;
 - gobu (五分, note à cheval A/B) : 2 événements à t et t+0,5 ;
-- hayabiki A:B : t et t+0,75 ; shuffle à 3 notes et plus : N événements
+- hayabiki A:B : t et t+0,625 (shuffle 5:3, mode 半拍 '50' Portama) ; shuffle à 3 notes et plus : N événements
   répartis sur la grille 4 positions intra-case (0, 0,25, 0,5, 0,75) ;
 - n = rang de l'événement (1-based) ; chaque entrée : {n, t, dan, case, page,
   section, token, nature, part}.
@@ -78,9 +78,9 @@ assert gobu[0]["token"] == "五/尺"
 # accord : 1 événement
 acc = [e for e in events if e["nature"] == "accord"]
 assert len(acc) == 1 and acc[0]["n"] == 5 and acc[0]["t"] == 3 and acc[0]["token"] == "四+五"
-# hayabiki A:B : t et t+0,75
+# hayabiki A:B : t et t+0,625 (shuffle 5:3)
 hay = [e for e in events if e["nature"] == "hayabiki"]
-assert [(e["n"], e["t"], e["part"]) for e in hay] == [(6, 4, "A"), (7, 4.75, "B")], hay
+assert [(e["n"], e["t"], e["part"]) for e in hay] == [(6, 4, "A"), (7, 4.625, "B")], hay
 # shuffle 3 notes : 3 événements répartis sur la grille 4 positions
 shu = [e for e in events if e["nature"] == "shuffle"]
 assert [(e["n"], e["t"], e["part"]) for e in shu] == [(8, 5, "1"), (9, 5.5, "2"), (10, 5.75, "3")], shu
@@ -94,7 +94,7 @@ assert [(e["n"], e["t"], e["token"]) for e in ev_tm] == [(1, 0, "中"), (2, 3, "
 with contextlib.redirect_stderr(io.StringIO()):
     ev_g = k.build_events_map(k.parse_kkml("@title t\n::tab\n-/六 中\n::\n"))
 assert [(e["n"], e["t"], e["part"], e["token"]) for e in ev_g] == [(1, 0.5, "B", "-/六"), (2, 1, None, "中")], ev_g
-print("OK carte d'événements : gobu=t/t+0,5, accord=1, hayabiki=t/t+0,75, "
+print("OK carte d'événements : gobu=t/t+0,5, accord=1, hayabiki=t/t+0,625, "
       "shuffle 3 notes sur la grille 4 positions, case vide hors temps, "
       "tenu/marqueur = temps sans événement, -/B = 1 seul événement (B)")
 

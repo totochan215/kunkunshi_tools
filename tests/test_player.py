@@ -84,7 +84,7 @@ assert len(data["pages"]) == 3                      # titre + tab + page de fin
 assert all(pg.startswith("<?xml") and pg.rstrip().endswith("</svg>") for pg in data["pages"])
 assert len(data["events"]) == 10 and len(data["rects"]) == 10
 assert data["sequence"] == [{"n": i, "t": t} for i, t in
-                            zip(range(1, 11), [0, 1, 1.5, 2, 3, 4, 4.75, 5, 5.5, 5.75])], data["sequence"]
+                            zip(range(1, 11), [0, 1, 1.5, 2, 3, 4, 4.625, 5, 5.5, 5.75])], data["sequence"]
 assert data["controls"][-1]["kind"] == "song_end"
 # JS : navigation clavier/molette, position 0 = titre, page de fin, lecture au tempo
 for needle in ("ArrowRight", "ArrowLeft", "wheel", "SEQ.length + 1", "60000 / SPEED", "page de fin"):

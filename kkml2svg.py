@@ -3941,7 +3941,7 @@ def _classify_token(tok):
         notes = base.split(":")
         if len(notes) >= 2 and all(notes):
             if len(notes) == 2:
-                return "hayabiki", [("A", notes[0]), ("B", notes[1])]  # A à t, B à t+0,75
+                return "hayabiki", [("A", notes[0]), ("B", notes[1])]  # A à t, B à t+0,625 (shuffle 5:3)
             return "shuffle", [(str(i + 1), note) for i, note in enumerate(notes)]
         lone = notes[0] or notes[-1]
         return "note", [(None, lone)]       # ":X" / "X:" = note seule
@@ -3951,10 +3951,13 @@ def _classify_token(tok):
 def _event_offsets(nature, labels):
     """Offsets en temps des sous-parties d'une case, relativement au t de la
     case. gobu A/B : 0 et 0,5 (五分). hayabiki/shuffle à N notes : N offsets
-    répartis sur la grille 4 positions EVENT_GRID (N=2 -> 0 et 0,75)."""
+    hayabiki A:B : 0 et 0,625 (shuffle 5:3, mode 半拍 '50' Portama) ; shuffle à N>=3 notes : grille EVENT_GRID."""
     if nature == "gobu":
         return {"A": 0.0, "B": 0.5}
-    if nature in ("hayabiki", "shuffle"):
+    if nature == "hayabiki":
+        # shuffle A:B = mode 半拍 '50' de Portama : ratio 5:3 (amplitude 0,75) -> B à t+0,625
+        return {"A": 0.0, "B": 0.625}
+    if nature == "shuffle":
         n = len(labels)
         g = len(EVENT_GRID) - 1
         return {p: EVENT_GRID[min(g, round(i * g / (n - 1)))] for i, p in enumerate(labels)}

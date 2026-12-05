@@ -383,7 +383,7 @@ Règles de temps :
 - chaque case non vide = 1 temps ;
 - note seule, accord (`A+B` / `A=B` / `A-B`), silence `◯` : 1 événement à t entier de la case ;
 - **五分 (gobu)** `A/B` (note à cheval sur le filet) : 2 événements à t et t+0,5 — A et B ont 2 numéros distincts ;
-- shuffle `A:B` (ハネ, 早弾き ; ≡ Portama mode 半拍 `'50'`, deux notes dans le temps, agogic long/court) : t et t+0,75 ;
+- shuffle `A:B` (ハネ, 早弾き ; ≡ Portama mode 半拍 `'50'`, deux notes dans le temps, agogic long/court) : t et t+0,625 (ratio 5:3, amplitude 0,75) ;
 - shuffle à 3 notes et plus (`A:B:C…`) : N événements répartis sur la grille 4 positions intra-case (拍子 0, 二分五厘 0,25, 五分 0,5, 七分五厘 0,75) ;
 - case vide (`-`, ou `ー` / `ｰ` / `－` normalisés) : **aucun rôle musical** — ni événement ni temps (y compris en fin de chanson et entre deux morceaux d'une compilation).
 
