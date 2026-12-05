@@ -6642,7 +6642,7 @@ function tick() {
 }
 playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
-  if (pos >= SEQ.length + 1) pos = 0;
+  if (pos >= SEQ.length + 1) return;   // B11 v2 : pas de lecture depuis la page de fin (\u23ed ram\u00e8ne au d\u00e9but)
   playing = true; playBtn.textContent = "⏸"; render();
   const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;     // note courante : rejouée au départ (reprise)
   const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);   // grille at(t) ancrée sur la note de départ

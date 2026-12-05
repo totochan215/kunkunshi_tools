@@ -283,6 +283,7 @@ assert data["chogen"] == 5 and data["choff"] == [0, 5, 12]          # sans @chog
 for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curChogen()",
                "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
                "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);",
+               "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
                'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
                "karaBtn.onclick", 'karaEl.style.display = "none"',
                "if (!VOC.length || !karaOn) return;"):
