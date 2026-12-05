@@ -6450,6 +6450,9 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
   <button id="countinBtn" title="♩ on/off">♩ on</button>
   <button id="soundBtn" title="🔊 on/off">🔊 on</button>
+  <label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)">chougen=<input id="chogen" type="number" min="-19" max="29" step="1"></label>
+  <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span>
+  <button id="karaBtn" title="paroles façon karaoké on/off">kara off</button>
   <span id="pos"></span>
 </div>
 <script>
@@ -6466,10 +6469,14 @@ const led = document.getElementById("led"), playBtn = document.getElementById("p
 const speedIn = document.getElementById("speed");
 const countinBtn = document.getElementById("countinBtn");
 const soundBtn = document.getElementById("soundBtn");
+const chogenIn = document.getElementById("chogen");
+const tuneEl = document.getElementById("tune");
+const karaBtn = document.getElementById("karaBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
-let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
+let countinOn = true;
+let karaOn = false;     // B11 v2 : barre karaoké MASQUÉE par défaut (bouton "kara on/off" du HUD)   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
 let soundOn = true;     // B8 : son du métronome on par défaut (bouton "🔊 on/off" du HUD)
 let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
 let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
@@ -6492,7 +6499,7 @@ function render() {
   const t = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1].t : null;
   posEl.textContent = "position " + pos + " / " + (SEQ.length + 1) +
     " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)") +
-    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED + " — " + CHOSHI + " " + noteName(BASEN);
+    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED + " — " + CHOSHI + " " + noteName(55 + curChogen());
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
@@ -6588,6 +6595,21 @@ function pluckAt(ev) {                                // à chaque onset dans ti
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
+const CHOFF = DATA.choff || [0, 5, 12];               // B11 v2 : offsets (grave, milieu, aiguë) du @choushi
+function curChogen() {                                 // @chougen courant du sélecteur (défaut = celui du KKML)
+  const v = parseInt(chogenIn.value, 10);
+  return isNaN(v) ? BASEN - 55 : v;
+}
+function tuneUpdate() {                                // accordage résultant : noms des 3 cordes à vide
+  const b = 55 + curChogen();                          // ex. hon + chougen 5 -> "C F C"
+  tuneEl.textContent = CHOFF.map(function (o) { return NOTE_NAMES[((b + o) % 12 + 12) % 12]; }).join(" ");
+}
+chogenIn.value = BASEN - 55;
+tuneUpdate();
+chogenIn.onchange = function () {                      // sélecteur @chougen à la volée
+  if (isNaN(parseInt(chogenIn.value, 10))) chogenIn.value = BASEN - 55;
+  tuneUpdate(); render();
+};
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
 function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }   // grille at(t) -> horloge AC (jamais dans le passé)
@@ -6669,7 +6691,16 @@ if (VOC.length) {                                     // B11 v1 : barre karaoké
     return (v[3] && i > 0 ? " " : "") + '<span class="syl" id="sy' + i + '">' +
       (v[2] === "" ? "・" : escHtml(v[2])) + "</span>";   // point ・ pour un battement sans syllabe
   }).join("");
-} else karaEl.style.display = "none";                 // pas de ::vocal : pas de barre
+}
+function karaShow() {                                  // B11 v2 : karaoké OFF par défaut (bouton "kara on/off")
+  if (karaOn && VOC.length) karaEl.style.display = ""; else karaEl.style.display = "none";
+}
+karaBtn.onclick = function () {
+  karaOn = !karaOn;
+  karaBtn.textContent = "kara " + (karaOn ? "on" : "off");
+  karaShow(); if (karaOn) karaUpdate();
+};
+karaShow();                                           // pas de ::vocal ou kara off : pas de barre                 // pas de ::vocal : pas de barre
 let karaIdx = -1;
 function curT() {                                     // temps courant (beats) : lecture -> horloge t0/at(t), sinon position n
   if (playing && t0 !== null) return (performance.now() - t0) / beatMs();
@@ -6678,7 +6709,7 @@ function curT() {                                     // temps courant (beats) :
   return 0;
 }
 function karaUpdate() {                               // syllabe courante = dernier élément de t <= tNow
-  if (!VOC.length) return;
+  if (!VOC.length || !karaOn) return;
   const t = curT();
   let i = -1;
   while (i + 1 < VOC.length && VOC[i + 1][0] <= t) i++;
@@ -6962,6 +6993,8 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "notes": notes,
         "choshi": choshi,
         "base": base,
+        "chogen": base - 55,                              # @chougen du KKML (5 <=> C3 = 60) : sélecteur du HUD
+        "choff": list(choshi_offsets(choshi) or CHOSHI_BASE),   # offsets (grave, milieu, aiguë) du @choushi
         "sample": sample_midi,
         "samples": samples,
         "speed": speed_bpm(song),

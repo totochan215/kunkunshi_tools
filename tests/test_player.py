@@ -269,6 +269,37 @@ print("OK B11 v1 : s\u00e9rie vocale [t,d,s,b] (gobu -> offsets 0/0,5, boucle ->
       "DATA + --events-map, pas de ::vocal -> barre masqu\u00e9e")
 
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 2c. B11 v2 : s\u00e9lecteur @chougen (accordage absolu) + valeur r\u00e9sultante tenant
+#     compte du @choushi (ex. hon + chougen 5 -> "C F C"), et barre karaok\u00e9
+#     masqu\u00e9e par d\u00e9faut (bouton "kara on/off")
+# --------------------------------------------------------------------------- #
+with contextlib.redirect_stderr(io.StringIO()):
+    songC = k.parse_kkml("@title t\n@chogen 3\n::tab\n\u5408 \u56db\n::\n")
+    htmlC = k.build_player_html(songC)
+dC = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlC, re.S).group(1))
+assert dC["base"] == 58 and dC["chogen"] == 3 and dC["choff"] == [0, 5, 12], dC   # d\u00e9faut hon -> (0, 5, 12)
+assert data["chogen"] == 5 and data["choff"] == [0, 5, 12]          # sans @chogen : C3 = 60 (chougen 5)
+for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curChogen()",
+               "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
+               "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "noteName(55 + curChogen())",
+               'id="karaBtn"', ">kara off</button>", "let karaOn = false;", "function karaShow()",
+               "karaBtn.onclick", 'karaEl.style.display = "none"',
+               "if (!VOC.length || !karaOn) return;"):
+    assert needle in htmlC, needle
+assert "let karaOn = false;" in htmlV and ">kara off</button>" in htmlV   # m\u00eame avec ::vocal : off par d\u00e9faut
+# valeur r\u00e9sultante (logique JS rejou\u00e9e sous node si dispo) :
+# hon + chougen 5 -> "C F C" ; hon + chougen 3 -> "A# D# A#" (noms en di\u00e8ses, convention noteName)
+if _node:
+    js = ('const NN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];'
+          'function tune(b,o){return o.map(function(x){return NN[((b+x)%12+12)%12];}).join(" ");}'
+          'console.log(tune(60,[0,5,12]));console.log(tune(58,[0,5,12]));')
+    r = subprocess.run([_node, "-e", js], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.split() == ["C", "F", "C", "A#", "D#", "A#"], r.stdout
+print("OK B11 v2 : s\u00e9lecteur @chougen + accordage r\u00e9sultant (hon 5 -> C F C, hon 3 -> A# D# A#), "
+      "karaok\u00e9 off par d\u00e9faut (bouton kara on/off)")
+
+# --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si
 #    présent, sinon <base>-player.html déduit de l'entrée ; non-tuto = WARNING + SVG
 # --------------------------------------------------------------------------- #
