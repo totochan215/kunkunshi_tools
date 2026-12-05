@@ -104,16 +104,20 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
                "function at(t) { return t0 + t * beatMs(); }",
                "function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }",
                "t0 = performance.now() - startT * beatMs();",
-               'id="countinBtn"', "let countinOn = true;", "countinBtn.onclick",
-               'title="♩ on/off">♩ on</button>', '"♩ " + (countinOn ? "on" : "off")', "if (countinOn) {",
-               'id="soundBtn"', "let soundOn = true;", "soundBtn.onclick",
-               'title="🔊 on/off">🔊 on</button>', '"🔊 " + (soundOn ? "on" : "off")',
-               "function click(accent, tGrid)", "AudioContext", "if (!soundOn) return;"):
+               'id="metroBtn"', "let metroOn = true;", "metroBtn.onclick", "let notesOn = true;",
+               'title="métronome sonore on/off">♩ on</button>', '"♩ " + (metroOn ? "on" : "off")',
+               "let countinOn = true;", "if (countinOn) {",   # count-in conservé, ON par défaut (bouton ultérieur)
+               'id="soundBtn"', "soundBtn.onclick",
+               'title="lecture du sanshin on/off">🔊 on</button>', '"🔊 " + (notesOn ? "on" : "off")',
+               "function click(accent, tGrid)", "AudioContext",
+               "if (!metroOn) return;",   # ♩ coupe tous les clics (count-in compris), le count-in visuel a lieu
+               "ledBlink(true); click(true);", "#led.on.countin", 'led.classList.add("countin")',
+               "if (!m || !notesOn) return;"):                  # 🔊 = sanshin seul
     assert needle in html, needle
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
 assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
 assert "ledBlink(); click(false);" not in html            # plus de clic relatif au firing du timer
-assert "pluck(m[0], m[1], acAt(ev.t), m[2]);" in html    # notes : même conversion grille -> horloge AC + B10 orn
+assert "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);" in html   # B11 v2 : transposition chougen    # notes : même conversion grille -> horloge AC + B10 orn
 
 # B10 : articulation des ornements — suffixe transmis dans le DATA et appliqué dans pluck()
 with contextlib.redirect_stderr(io.StringIO()):
@@ -156,7 +160,8 @@ if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
     r = subprocess.run([_node, "--check", jsf], capture_output=True, text=True)
     os.unlink(jsf)
     assert r.returncode == 0, r.stderr
-assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; }" in html   # boutons transport uniformes
+assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;" in html   # boutons transport : hauteur uniforme (CSS)
+assert "#hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn { min-width: 3.6em; }" in html   # boutons on/off : largeur fixe (spécificité)
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle
@@ -267,6 +272,46 @@ assert max(v[0] for v in vsA) <= max(e["t"] for e in seqA) + 1
 print("OK B11 v1 : s\u00e9rie vocale [t,d,s,b] (gobu -> offsets 0/0,5, boucle -> passes, point \u30fb), "
       "barre #kara overlay (1 span/syllabe, .now gras+couleur, auto-scroll, intervalle 100 ms), "
       "DATA + --events-map, pas de ::vocal -> barre masqu\u00e9e")
+
+# --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 2c. B11 v2 : s\u00e9lecteur @chougen (accordage absolu) + valeur r\u00e9sultante tenant
+#     compte du @choushi (ex. hon + chougen 5 -> "C F C"), et barre karaok\u00e9
+#     masqu\u00e9e par d\u00e9faut (bouton "kara on/off")
+# --------------------------------------------------------------------------- #
+with contextlib.redirect_stderr(io.StringIO()):
+    songC = k.parse_kkml("@title t\n@chogen 3\n::tab\n\u5408 \u56db\n::\n")
+    htmlC = k.build_player_html(songC)
+dC = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlC, re.S).group(1))
+assert dC["base"] == 58 and dC["chogen"] == 3 and dC["choff"] == [0, 5, 12], dC   # d\u00e9faut hon -> (0, 5, 12)
+assert data["chogen"] == 5 and data["choff"] == [0, 5, 12]          # sans @chogen : C3 = 60 (chougen 5)
+for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curChogen()",
+               "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
+               "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);",
+               "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
+               "function endPlay()", "fadeBeats = 4", "--fadeBeats === 0",
+               "if (pos > SEQ.length) { endPlay(); return; }",   # page de fin : métronome encore 4 clics
+               "const HON = [0, 5, 12];", "- (60 + HON[i]) >= 3", 'color:#e63946',
+               "tuneEl.innerHTML = CHOFF.map", "</span> \u2014 <span id=\"pos\">",   # rouge >= 3 demi-tons vs hon/5 + séparateur
+               'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
+               "karaBtn.onclick", 'karaEl.style.display = "none"',
+               "if (!VOC.length || !karaOn) return;"):
+    assert needle in htmlC, needle
+assert "let karaOn = false;" in htmlV and ">\U0001F3A4 off</button>" in htmlV
+assert htmlC.index('id="karaBtn"') < htmlC.index('id="chogen"')   # bouton karaoké AVANT le sélecteur chougen
+assert "#chogen { width: 3em; }" in htmlC and '><span style="color:#fff">\U0001D11E</span> =<input id="chogen"' in htmlC   # clé de sol blanche 14px (fs du label), espace et = idem
+assert '"/" + P.length' not in htmlC and '"position " + pos + " / " + (SEQ.length + 1)' in htmlC   # ligne de position raccourcie (page/♩/accordage retirés)   # m\u00eame avec ::vocal : off par d\u00e9faut
+# valeur r\u00e9sultante (logique JS rejou\u00e9e sous node si dispo) :
+# hon + chougen 5 -> "C F C" ; hon + chougen 3 -> "A# D# A#" (noms en di\u00e8ses, convention noteName)
+if _node:
+    js = ('const NN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];const HON=[0,5,12];'
+          'function tune(b,o){return o.map(function(x,i){const nm=NN[((b+x)%12+12)%12];'
+          'return (b+x)-(60+HON[i])>=3?"<R>"+nm:nm;}).join(" ");}'
+          'console.log(tune(60,[0,5,12]));console.log(tune(58,[0,5,12]));console.log(tune(63,[0,5,12]));')
+    r = subprocess.run([_node, "-e", js], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.splitlines() == ["C F C", "A# D# A#", "<R>D# <R>G# <R>D#"], r.stdout   # chougen 8 : base 63, +3 vs hon/5 -> tout rouge
+print("OK B11 v2 : s\u00e9lecteur @chougen + accordage r\u00e9sultant (hon 5 -> C F C, hon 3 -> A# D# A#), "
+      "karaok\u00e9 off par d\u00e9faut (bouton kara on/off)")
 
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si

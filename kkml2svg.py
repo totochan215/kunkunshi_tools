@@ -6424,11 +6424,15 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #led { display: inline-block; width: 14px; height: 14px; border-radius: 50%;
          background: #511; margin-right: .3em; vertical-align: -2px; }
   #led.on { background: #e63946; box-shadow: 0 0 8px #e63946; }
+  #led.on.countin { background: #fff; box-shadow: 0 0 8px #fff; }   /* count-in : LED blanche */
   #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6em;
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
-  #hud button { font: inherit; font-size: 16px; min-width: 2.4em; }  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
+  #hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;
+               display: inline-flex; align-items: center; justify-content: center; }
+  #hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn { min-width: 3.6em; }   /* on/off : largeur fixe (spécificité > #hud button) */  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
+  #chogen { width: 3em; }   /* B11 v2 : champ chougen plus étroit (♩= garde 4.5em) */
   #pos { font-variant-numeric: tabular-nums; }
   #kara { position: fixed; left: 0; right: 0; bottom: 2.4em; z-index: 2; padding: .25em .8em;
           background: rgba(0,0,0,.55); overflow-x: auto; white-space: nowrap; font-size: 18px; }
@@ -6448,9 +6452,11 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="next" title="one step forward (▶|)">▶|</button>
   <button id="end" title="aller à la fin (⏭ >>)">⏭</button>
   <label title="vitesse de lecture (surcharge @speed à la volée)">♩=<input id="speed" type="number" min="20" max="400" step="1"></label>
-  <button id="countinBtn" title="♩ on/off">♩ on</button>
-  <button id="soundBtn" title="🔊 on/off">🔊 on</button>
-  <span id="pos"></span>
+  <button id="metroBtn" title="métronome sonore on/off">♩ on</button>
+  <button id="soundBtn" title="lecture du sanshin on/off">🔊 on</button>
+    <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
+<label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)"><span style="color:#fff">\U0001D11E</span> =<input id="chogen" type="number" min="-19" max="29" step="1"></label>
+  <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span> — <span id="pos"></span>
 </div>
 <script>
 "use strict";
@@ -6464,13 +6470,19 @@ let SPEED = DATA.speed;                 // B6 : surchargeable à la volée (inpu
 const stage = document.getElementById("stage"), posEl = document.getElementById("pos");
 const led = document.getElementById("led"), playBtn = document.getElementById("play");
 const speedIn = document.getElementById("speed");
-const countinBtn = document.getElementById("countinBtn");
+const metroBtn = document.getElementById("metroBtn");
 const soundBtn = document.getElementById("soundBtn");
+const chogenIn = document.getElementById("chogen");
+const tuneEl = document.getElementById("tune");
+const karaBtn = document.getElementById("karaBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
-let countinOn = true;   // B8 : count-in on par défaut (bouton "♩ on/off" du HUD)
-let soundOn = true;     // B8 : son du métronome on par défaut (bouton "🔊 on/off" du HUD)
+let countinOn = true;   // B8 : count-in ON par défaut (bouton dédié ultérieurement, ex. 1234)
+let karaOn = false;     // B11 v2 : barre karaoké MASQUÉE par défaut (bouton "kara on/off" du HUD)
+let fadeBeats = 0;    // B11 v2 : métronome prolongé de 4 clics après la page de fin
+let metroOn = true;     // bouton ♩ : métronome SONORE on/off (défaut on)
+let notesOn = true;     // bouton 🔊 : lecture du SANSHIN on/off (défaut on, indépendant du métronome)
 let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
 let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
 function pageIdx(p) {
@@ -6491,14 +6503,14 @@ function render() {
   const n = pos === 0 ? 0 : (pos > SEQ.length ? "fin" : SEQ[pos - 1].n);
   const t = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1].t : null;
   posEl.textContent = "position " + pos + " / " + (SEQ.length + 1) +
-    " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)") +
-    " — page " + (pg + 1) + "/" + P.length + " — ♩=" + SPEED + " — " + CHOSHI + " " + noteName(BASEN);
+    " — n=" + n + (t === null ? "" : " — t=" + t + " (" + (t * 60 / SPEED).toFixed(2) + " s)");   // B11 v2 : page/♩/accordage retirés (redondants avec l'input ♩= et #tune)
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
-function ledBlink() { led.classList.add("on"); setTimeout(function () { led.classList.remove("on"); }, 140); }
+function ledBlink(countin) { led.classList.add("on"); if (countin) led.classList.add("countin");
+  setTimeout(function () { led.classList.remove("on"); led.classList.remove("countin"); }, 140); }
 function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
-  if (!soundOn) return;                               // tGrid = temps de la grille at() : clic programmé
+  if (!metroOn) return;   // ♩ coupe tous les clics (count-in compris) ; le count-in VISUEL a lieu quand même
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // EN ABSOLU sur l'horloge AC (acAt),
   if (AC.state === "suspended") AC.resume();          // comme les notes (Portama : plannedTime sur horloge AC)
   decodeSamples();   // --samples : pré-décodage pendant le count-in
@@ -6580,14 +6592,34 @@ function pluck(midi, stringIdx, when, orn) {          // B4/B10 : note midi sur 
 }
 function pluckAt(ev) {                                // à chaque onset dans tick() : même
   const m = NOTES[String(ev.n)];                      // horloge absolue at(t) que LED/rects
-  if (!m || !soundOn) return;
+  if (!m || !notesOn) return;                          // 🔊 = sanshin seul (indépendant du métronome)
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   decodeSamples();
-  pluck(m[0], m[1], acAt(ev.t), m[2]);                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
+  pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);   // B11 v2 : transposition = chougen courant - chougen du KKML                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
+const CHOFF = DATA.choff || [0, 5, 12];               // B11 v2 : offsets (grave, milieu, aiguë) du @choushi
+function curChogen() {                                 // @chougen courant du sélecteur (défaut = celui du KKML)
+  const v = parseInt(chogenIn.value, 10);
+  return isNaN(v) ? BASEN - 55 : v;
+}
+const HON = [0, 5, 12];                                // honchouushi chougen 5 = C3 F3 C4 (60, 65, 72)
+function tuneUpdate() {                                // accordage résultant : noms des 3 cordes à vide
+  const b = 55 + curChogen();                          // ex. hon + chougen 5 -> "C F C"
+  tuneEl.innerHTML = CHOFF.map(function (o, i) {
+    const nm = NOTE_NAMES[((b + o) % 12 + 12) % 12];
+    return (b + o) - (60 + HON[i]) >= 3                // corde montée de >= 3 demi-tons vs hon/5 -> rouge
+      ? '<span style="color:#e63946">' + nm + "</span>" : nm;
+  }).join(" ");
+}
+chogenIn.value = BASEN - 55;
+tuneUpdate();
+chogenIn.onchange = function () {                      // sélecteur @chougen à la volée
+  if (isNaN(parseInt(chogenIn.value, 10))) chogenIn.value = BASEN - 55;
+  tuneUpdate(); render();
+};
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
 function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }   // grille at(t) -> horloge AC (jamais dans le passé)
@@ -6599,6 +6631,7 @@ function metroStart(startT) {                        // métronome calé sur les
   metroTimer = setTimeout(function metroStep() {
     ledBlink(); click(false, metroBeat);              // LED + clic à chaque temps entier, même horloge que les notes
     metroBeat++;
+    if (fadeBeats > 0 && --fadeBeats === 0) { ledStop(); return; }   // B11 v2 : fin -> 4 clics puis arrêt
     metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
   }, Math.max(0, at(metroBeat) - performance.now()));
 }
@@ -6608,19 +6641,25 @@ function ledStop() {
   led.classList.remove("on");
 }
 function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶"; }
+function endPlay() {                                   // B11 v2 : page de fin atteinte — lecture arrêtée,
+  playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null;   // métronome encore 4 clics
+  playBtn.textContent = "▶";
+  if (metroTimer) fadeBeats = 4; else ledStop();
+  render();
+}
 function tick() {
   if (!playing) return;
-  if (pos > SEQ.length) { stopPlay(); render(); return; }   // page de fin atteinte : arrêt
+  if (pos > SEQ.length) { endPlay(); return; }   // page de fin atteinte : arrêt
   pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
   pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
-  if (pos > SEQ.length) { stopPlay(); return; }
+  if (pos > SEQ.length) { endPlay(); return; }
   const k = pos - 1;
   const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
   timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome
 }
 playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
-  if (pos >= SEQ.length + 1) pos = 0;
+  if (pos >= SEQ.length + 1) return;   // B11 v2 : pas de lecture depuis la page de fin (\u23ed ram\u00e8ne au d\u00e9but)
   playing = true; playBtn.textContent = "⏸"; render();
   const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;     // note courante : rejouée au départ (reprise)
   const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);   // grille at(t) ancrée sur la note de départ
@@ -6631,11 +6670,11 @@ playBtn.onclick = function () {
     // (t=0,1,2... via metroStart), pas sur les onsets des notes
     if (pos === 0) { forcePage = P.length > 1 ? 1 : 0; render(); }
     let c = 0;
-    ledBlink(); click(true);                          // count-in : 4 clics, tous accentués
+    ledBlink(true); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
       if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
-      else { ledBlink(); click(true); }
+      else { ledBlink(true); click(true); }
     }, 60000 / SPEED);
   } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
 };
@@ -6648,13 +6687,13 @@ speedIn.onchange = function () {                              // B6 : vitesse à
   if (v > 0) { SPEED = v; render(); }
   else speedIn.value = SPEED;
 };
-countinBtn.onclick = function () {                            // B8 : count-in on/off (défaut on)
-  countinOn = !countinOn;
-  countinBtn.textContent = "♩ " + (countinOn ? "on" : "off");
+metroBtn.onclick = function () {                              // bouton ♩ : métronome sonore on/off (défaut on)
+  metroOn = !metroOn;
+  metroBtn.textContent = "♩ " + (metroOn ? "on" : "off");
 };
-soundBtn.onclick = function () {                              // B8 : son du métronome on/off (défaut on)
-  soundOn = !soundOn;
-  soundBtn.textContent = "🔊 " + (soundOn ? "on" : "off");
+soundBtn.onclick = function () {                              // bouton 🔊 : sanshin on/off (défaut on, indépendant)
+  notesOn = !notesOn;
+  soundBtn.textContent = "🔊 " + (notesOn ? "on" : "off");
 };
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
@@ -6669,7 +6708,16 @@ if (VOC.length) {                                     // B11 v1 : barre karaoké
     return (v[3] && i > 0 ? " " : "") + '<span class="syl" id="sy' + i + '">' +
       (v[2] === "" ? "・" : escHtml(v[2])) + "</span>";   // point ・ pour un battement sans syllabe
   }).join("");
-} else karaEl.style.display = "none";                 // pas de ::vocal : pas de barre
+}
+function karaShow() {                                  // B11 v2 : karaoké OFF par défaut (bouton "kara on/off")
+  if (karaOn && VOC.length) karaEl.style.display = ""; else karaEl.style.display = "none";
+}
+karaBtn.onclick = function () {
+  karaOn = !karaOn;
+  karaBtn.textContent = "\U0001F3A4 " + (karaOn ? "on" : "off");
+  karaShow(); if (karaOn) karaUpdate();
+};
+karaShow();                                           // pas de ::vocal ou kara off : pas de barre                 // pas de ::vocal : pas de barre
 let karaIdx = -1;
 function curT() {                                     // temps courant (beats) : lecture -> horloge t0/at(t), sinon position n
   if (playing && t0 !== null) return (performance.now() - t0) / beatMs();
@@ -6678,7 +6726,7 @@ function curT() {                                     // temps courant (beats) :
   return 0;
 }
 function karaUpdate() {                               // syllabe courante = dernier élément de t <= tNow
-  if (!VOC.length) return;
+  if (!VOC.length || !karaOn) return;
   const t = curT();
   let i = -1;
   while (i + 1 < VOC.length && VOC[i + 1][0] <= t) i++;
@@ -6962,6 +7010,8 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "notes": notes,
         "choshi": choshi,
         "base": base,
+        "chogen": base - 55,                              # @chougen du KKML (5 <=> C3 = 60) : sélecteur du HUD
+        "choff": list(choshi_offsets(choshi) or CHOSHI_BASE),   # offsets (grave, milieu, aiguë) du @choushi
         "sample": sample_midi,
         "samples": samples,
         "speed": speed_bpm(song),
