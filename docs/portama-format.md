@@ -15,7 +15,7 @@ allRubyData : objet dont les clés sont des numéros de page en chaîne ("1", "2
 Deux pièges propres à Portama : (1) des valeurs numériques sont stockées comme des chaînes ("speed": "68", pas 68) — un parseur doit convertir explicitement ; (2) les positions, ornements et doigtés sont encodés en caractères de la zone à usage privé Unicode (U+E000–U+E044) illisibles sans les polices kk4font — la table de correspondance ci-dessous est donc indispensable pour toute lecture humaine.
 
 Exemple de cellule réelle annotée :
-
+```json
 {
   "note": "", "acc": "", "orn": "",
   "repeatStart": false, "repeatEnd": false,
@@ -23,11 +23,11 @@ Exemple de cellule réelle annotée :
   "vocalPosMarkers": {},
   "isSmall": false, "isChiribichi": false, "isOsaikudashi": false
 }
-
+```
 Lecture : cellule sans note (chaînes vides = absence, pas de null), pas de marqueur, booléens explicites. Une cellule jouée ressemble à :
-
+```json
 { "note": "", "orn": "u" }
-
+```
 Le caractère PUA a été remplacé par "" ici pour lisibilité ; "orn": "u" = uchi-utu. Les clés absentes ont la valeur par défaut décrite dans la table ci-dessous : Portama omet les clés sans information plutôt que de les écrire vides, d'où des cellules de tailles variables dans le même fichier — un parseur doit tolérer les clés manquantes.
 
 ## Structure du JSON
