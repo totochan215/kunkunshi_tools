@@ -106,7 +106,7 @@ Chaque cellule est un objet avec :
 | `repeatEnd`       | bool   | Indique si la cellule correspond à une fin de répétition. `true` = oui, non renseigné = non. Défaut : non renseigné |
 | `vocalRepStart`   | bool   | Indique si la cellule correspond à un début de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
 | `vocalRepEnd`     | bool   | Indique si la cellule correspond à une fin de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
-| `vocalPosMarkers` | object | Marqueurs vocaux (koedashi, koekiri) et leur position. |
+| `vocalPosMarkers` | object | Marqueurs vocaux (koedashi, koekiri) et leur position. Voir [ci-dessous](#structure-de-lobjet-vocalposmarker) |
 | `note2`           | string | Deuxième note par case        |
 | `acc2`            | string | Deuxième altération par case  |
 | `orn2`            | string | Deuxième ornement par case    |
