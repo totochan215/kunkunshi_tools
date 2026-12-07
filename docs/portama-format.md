@@ -102,10 +102,10 @@ Chaque cellule est un objet avec :
 | `acc`             | string | Altération : `sharp` = Dièse (♯), `flat` = bémol (♭).|
 | `orn`             | string | Ornement/souhou : `k` = kaki-utu, `u` = uchi-utu, `nu` = nuchi-utu. |
 | `yubii`           | int    | Doigté : `1` = 人差指, `2` = 中指, `3` = 無名指, `4` = 小指.|
-| `repeatStart`     | bool   | Indique si la cellule correspond à un début de répétition. `true` = oui, non renseigné = non. Défaut : non renseigné |
-| `repeatEnd`       | bool   | Indique si la cellule correspond à une fin de répétition. `true` = oui, non renseigné = non. Défaut : non renseigné |
-| `vocalRepStart`   | bool   | Indique si la cellule correspond à un début de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
-| `vocalRepEnd`     | bool   | Indique si la cellule correspond à une fin de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
+| `repeatStart`     | bool   | Indique si la cellule correspond à un début de répétition. `true` = oui    |
+| `repeatEnd`       | bool   | Indique si la cellule correspond à une fin de répétition. `true` = oui.    |
+| `vocalRepStart`   | bool   | Indique si la cellule correspond à un début de boucle vocale. `true` = oui |
+| `vocalRepEnd`     | bool   | Indique si la cellule correspond à une fin de boucle vocale. `true` = oui  |
 | `vocalPosMarkers` | object | Marqueurs vocaux (koedashi, koekiri) et leur position. Voir [ci-dessous](#structure-de-lobjet-vocalposmarker) |
 | `note2`           | string | Deuxième note par case        |
 | `acc2`            | string | Deuxième altération par case  |
