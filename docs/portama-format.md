@@ -1,6 +1,6 @@
 # Référence du format JSON Portama
 
-Portama ([portama.com/kunkun4](https://portama.com/kunkun4/)) est un éditeur en ligne qui permet de générer et stocker des tablatures kunknshi pour le sanshin. Son format de stockage natif est JSON.
+Portama ([portama.com/kunkun4](https://portama.com/kunkun4/)) est un éditeur en ligne qui permet de générer et stocker des tablatures kunkunshi pour le sanshin. Son format de stockage natif est JSON.
 
 ## Rappels sur JSON
 
