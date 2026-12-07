@@ -98,7 +98,7 @@ Chaque cellule est un objet avec :
 | Clé               | Type   | Description |
 |-------------------|--------|-------------|
 | `note`            | string | Caractère PUA Unicode (entre U+E000 et U+E030) représentant la position à jouer, cf. [ci-dessous](#correspondance-pua--symboles), ou chaîne vide. |
-| `isSmall`         | bool   | Petite note : `true` = oui, non renseigné = non. Défaut : non renseigné |
+| `isSmall`         | bool   | Petite note : `true` = oui    |
 | `acc`             | string | Altération : `sharp` = Dièse (♯), `flat` = bémol (♭).|
 | `orn`             | string | Ornement/souhou : `k` = kaki-utu, `u` = uchi-utu, `nu` = nuchi-utu. |
 | `yubii`           | int    | Doigté : `1` = 人差指, `2` = 中指, `3` = 無名指, `4` = 小指.|
@@ -110,8 +110,8 @@ Chaque cellule est un objet avec :
 | `note2`           | string | Deuxième note par case        |
 | `acc2`            | string | Deuxième altération par case  |
 | `orn2`            | string | Deuxième ornement par case    |
-| `isChiribichi`    | bool   | `true` : un chiribichi (チリ弾き) est joué sur ce temps, `false` : pas de chiribichi | 
-| `isOsaikudashi`   | bool   | `true` : un osaikudachi (押さい下ち) est joué sur ce temps, `false` : pas de osaikudachi.    |
+| `isChiribichi`    | bool   | `true` : un chiribichi (チリ弾き) est joué sur ce temps | 
+| `isOsaikudashi`   | bool   | `true` : un osaikudachi (押さい下ち) est joué sur ce temps |
 
 ## Structure de l'objet `vocalPosMarker`
 
