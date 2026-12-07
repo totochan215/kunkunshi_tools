@@ -119,9 +119,9 @@ Indique la présence éventuelle d'un marqueur vocal dans l'une des trois positi
 
 | Clé        | Type    | Description |
 |------------|---------|-------------|
-| `top`      | string  | Type de marqueur vocal : `vocalStart` = début (koedashi, 声だし), `vocalEnd` = fin, (koekiri, 声切り), vide = pas de marqueur. |
-| `mid`      | string  | ''          |
-| `bot`      | string  | ''          |
+| `top`      | string  | Type de marqueur vocal présent en haut de la case : `vocalStart` = début (koedashi, 声だし), `vocalEnd` = fin, (koekiri, 声切り), vide = pas de marqueur. |
+| `mid`      | string  | '' au milieu de la case ''          |
+| `bot`      | string  | '' en bas de la case ''             |
 
 ## Structure de l'objet `allRubyData`
 
