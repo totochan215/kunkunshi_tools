@@ -2278,6 +2278,10 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
     spec = spec or NOMURA
     MD_SP = spec.u(spec.md_spacing)  # gap titre -> méta (tempo)
     o = opts or {}
+    # Yubii hors case, à gauche, centrés dans l'intercase (marge de dan M entre
+    # les piles) — fidèle aux planches nomura-ryu (doigté en marge de la case).
+    o['yubii_pos'] = 'left-out'
+    o['intercase_gap'] = spec.dan_gap
     fcol = o.get('frame_color') or spec.frame_color
     _fsw = o.get('frame_width')
     fsw = spec.frame_width if _fsw is None else _fsw   # 0 = cadre non tracé
@@ -2521,7 +2525,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
                 if koe and tok.lstrip('|:').startswith('(') and not base_tok.startswith('('):
                     base_tok = '(' + base_tok  # koedashi : rendre ○ dans la case
                 render_cell(out, base_tok, nx + cell_w / 2, cy + cell_h / 2,
-                            fs, cell_w, cell_h, opts)
+                            fs, cell_w, cell_h, o)
             # syllabes vocales dans le marker — logique points commune
             # (_vocal_elements) : chaque élément (point ・ ou syllabe) occupe une
             # sous-partie verticale de la case, bloc centré (comme _draw_vertical_vocal).
@@ -4878,7 +4882,8 @@ def _mega_meta_column(out, song, title, tuning, TITLE_W, TITLE_SPACING,
 # Helpers
 # --------------------------------------------------------------------------- #
 def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
-                   cell_cy=None, cell_w=None, orient="v", box_w=None, box_top=None):
+                   cell_cy=None, cell_w=None, orient="v", box_w=None, box_top=None,
+                   intercase=None):
     """Position (tx, ty, anchor) d'une marque de technique de type 'char'.
 
     base_y  : baseline de la note porteuse.
@@ -4908,6 +4913,9 @@ def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
     Horizontal (tx) :
       - 'left-third' (yubii, layouts verticaux) : centre du 1er tiers GAUCHE de la
         case, tx = cx − cell_w/3, ancre middle (indépendant du token) ;
+      - 'left-out' (yubii, layout nomura) : HORS de la case, à gauche, centré dans
+        l'intercase : tx = cx − cell_w/2 − intercase/2 (intercase = marge de dan),
+        ancre middle ; ty inchangé (centerline de la note) ;
       - 'bottom-third' (yubii, layout horizontal via 'pos_h') : tiers INFÉRIEUR de la
         case, sur la centerline de la note : tx = cx, ancre middle, et
         ty = cy + cell_h/3 + 0,318*mark_fs (centre du tiers inférieur) ;
@@ -4932,7 +4940,10 @@ def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
         ty = base_y - 0.318 * note_fs + 0.318 * mark_fs
     else:
         ty = base_y + note_fs * dy
-    if pos == 'left-third':
+    if pos == 'left-out':
+        tx = cx - cell_w / 2 - (intercase or 0) / 2
+        anchor = "middle"
+    elif pos == 'left-third':
         tx = cx - cell_w / 3
         anchor = "middle"
     elif pos == 'bottom-third':
@@ -4953,7 +4964,7 @@ def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
 
 def _render_techniques(out, suffixes, cx, cy, cell_w, cell_h, fs, text_w=None,
                        tech_map=None, note_fs=None, cell_cy=None, orient="v",
-                       box_w=None, box_top=None):
+                       box_w=None, box_top=None, yubii_pos=None, intercase=None):
     """Dessine les marques de technique (souhou) autour de la cellule.
 
     Les marques de type 'char' sont rendues dans la même police (serif) et la
@@ -4992,11 +5003,15 @@ def _render_techniques(out, suffixes, cx, cy, cell_w, cell_h, fs, text_w=None,
                            f'fill="black">{escape(sym)}</text>')
                 continue
             tpos = tech.get('pos_h') if (orient == "h" and tech.get('pos_h')) else tech['pos']
+            if yubii_pos and suffix in YUBII_CHARS:
+                tpos = yubii_pos          # surcharge layout (nomura : 'left-out', hors case)
+                tech = dict(tech, pos=tpos)   # _tech_char_pos lit tech['pos']
             tx, ty, anchor = _tech_char_pos(tech, cx, base_y, fs, note_fs,
                                              text_w=text_w, cell_h=cell_h,
                                              cell_cy=cell_cy if cell_cy is not None else cy,
                                              cell_w=cell_w, orient=orient,
-                                             box_w=box_w, box_top=box_top)
+                                             box_w=box_w, box_top=box_top,
+                                             intercase=intercase)
             if text_w is not None and tpos in ('top-right', 'bottom-left') and not tech.get('corner'):
                 # token condensé (composite) : la marque reste DANS la case
                 # (sauf ancrage 'corner' : ancrée au coin, peut déborder — nomura)
@@ -5307,7 +5322,9 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
             cell_cy=None, box_w=None, box_top=None):
         _render_techniques(out, suffixes, cx, cy, cw, ch, fs, text_w=text_w,
                            tech_map=tmap, note_fs=note_fs, cell_cy=cell_cy,
-                           orient=orient, box_w=box_w, box_top=box_top)
+                           orient=orient, box_w=box_w, box_top=box_top,
+                           yubii_pos=opts.get('yubii_pos'),
+                           intercase=opts.get('intercase_gap'))
 
     if tok in (EMPTY_TOKEN, "", None):
         return
@@ -6432,7 +6449,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
          padding: .4em .8em; background: rgba(0,0,0,.55); align-items: center; }
   #hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;
                display: inline-flex; align-items: center; justify-content: center; }
-  #hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn { min-width: 3.6em; }   /* on/off : largeur fixe (spécificité > #hud button) */  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
+  #hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn, #hud button#dotsBtn { min-width: 3.6em; }   /* on/off : largeur fixe (spécificité > #hud button) */  /* boutons transport uniformes (⏮ |◀ ▶ ▶| ⏭) */
   #hud input { width: 4.5em; font: inherit; background: #333; color: #eee;
                border: 1px solid #555; border-radius: 3px; }
   #chogen { width: 3em; }   /* B11 v2 : champ chougen plus étroit (♩= garde 4.5em) */
@@ -6442,6 +6459,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   #kara .syl { color: #999; }                          /* B11 v1 : barre karaoké (overlay HTML, CSS pur) */
   #kara .syl.done { color: #eee; }
   #kara .syl.now { color: #ffd166; font-weight: bold; }  /* syllabe courante : couleur + gras */
+  #kara.nodots .syl.dot { visibility: hidden; }          /* bouton ・ on/off : points de positionnement masqués (largeur conservée) */
 </style>
 </head>
 <body>
@@ -6458,6 +6476,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
   <button id="metroBtn" title="métronome sonore on/off">♩ on</button>
   <button id="soundBtn" title="lecture du sanshin on/off">🔊 on</button>
     <button id="karaBtn" title="paroles façon karaoké on/off">\U0001F3A4 off</button>
+    <button id="dotsBtn" title="points de positionnement ・ on/off (barre karaoké)">\u30fb on</button>
 <label title="hauteur d'accordage absolue @chougen (5 = C3 = 60, en demi-tons)"><span style="color:#fff">\U0001D11E</span> =<input id="chogen" type="number" min="-19" max="29" step="1"></label>
   <span id="tune" title="accordage résultant des 3 cordes à vide (@choushi + @chougen)"></span> — <span id="pos"></span>
 </div>
@@ -6478,11 +6497,13 @@ const soundBtn = document.getElementById("soundBtn");
 const chogenIn = document.getElementById("chogen");
 const tuneEl = document.getElementById("tune");
 const karaBtn = document.getElementById("karaBtn");
+const dotsBtn = document.getElementById("dotsBtn");
 speedIn.value = SPEED;
 let pos = 0;            // 0 = page de titre ; 1..SEQ.length = événement SEQ[pos-1] ; SEQ.length+1 = page de fin
 let forcePage = null;   // page forcée pendant le count-in (1re page de tablature, pas le titre)
 let countinOn = true;   // B8 : count-in ON par défaut (bouton dédié ultérieurement, ex. 1234)
 let karaOn = false;     // B11 v2 : barre karaoké MASQUÉE par défaut (bouton "kara on/off" du HUD)
+let dotsOn = true;      // points ・ de la barre karaoké visibles par défaut (bouton "・ on/off" du HUD)
 let fadeBeats = 0;    // B11 v2 : métronome prolongé de 4 clics après la page de fin
 let metroOn = true;     // bouton ♩ : métronome SONORE on/off (défaut on)
 let notesOn = true;     // bouton 🔊 : lecture du SANSHIN on/off (défaut on, indépendant du métronome)
@@ -6708,8 +6729,8 @@ const karaEl = document.getElementById("kara");
 function escHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 if (VOC.length) {                                     // B11 v1 : barre karaoké — 1 span par syllabe
   karaEl.innerHTML = VOC.map(function (v, i) {
-    return (v[3] && i > 0 ? " " : "") + '<span class="syl" id="sy' + i + '">' +
-      (v[2] === "" ? "・" : escHtml(v[2])) + "</span>";   // point ・ pour un battement sans syllabe
+    return (v[3] && i > 0 ? " " : "") + '<span class="syl' + (v[2] === "" ? " dot" : "") + '" id="sy' + i + '">' +
+      (v[2] === "" ? "・" : escHtml(v[2])) + "</span>";   // point ・ pour un battement sans syllabe (masquable : classe .dot + #kara.nodots)
   }).join("");
 }
 function karaShow() {                                  // B11 v2 : karaoké OFF par défaut (bouton "kara on/off")
@@ -6719,6 +6740,11 @@ karaBtn.onclick = function () {
   karaOn = !karaOn;
   karaBtn.textContent = "\U0001F3A4 " + (karaOn ? "on" : "off");
   karaShow(); if (karaOn) karaUpdate();
+};
+dotsBtn.onclick = function () {                          // bouton ・ on/off : points de positionnement de la barre karaoké
+  dotsOn = !dotsOn;
+  dotsBtn.textContent = "・ " + (dotsOn ? "on" : "off");
+  karaEl.classList.toggle("nodots", !dotsOn);
 };
 karaShow();                                           // pas de ::vocal ou kara off : pas de barre                 // pas de ::vocal : pas de barre
 let karaIdx = -1;

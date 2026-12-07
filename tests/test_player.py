@@ -161,7 +161,7 @@ if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
     os.unlink(jsf)
     assert r.returncode == 0, r.stderr
 assert "#hud button { font: inherit; font-size: 16px; min-width: 2.4em; height: 1.9em; padding: 0 .4em;" in html   # boutons transport : hauteur uniforme (CSS)
-assert "#hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn { min-width: 3.6em; }" in html   # boutons on/off : largeur fixe (spécificité)
+assert "#hud button#metroBtn, #hud button#soundBtn, #hud button#karaBtn, #hud button#dotsBtn { min-width: 3.6em; }" in html   # boutons on/off : largeur fixe (spécificité)
 # B6 : sélecteur de vitesse ♩= dans le HUD, surcharge de @speed à la volée
 for needle in ('id="speed"', "speedIn.onchange", "let SPEED = DATA.speed"):
     assert needle in html, needle
@@ -247,6 +247,12 @@ for needle in ('<div id="kara"></div>', "#kara .syl.now { color: #ffd166; font-w
                "function curT()", "function karaUpdate()", "setInterval(karaUpdate, 100);",
                "karaUpdate();", 'v[2] === "" ? "\u30fb"', "escHtml"):
     assert needle in htmlV, needle
+# B11 v3 : bouton ・ on/off du HUD pour masquer les points de positionnement de la barre
+for needle in ('id="dotsBtn"', '>\u30fb on</button>', "let dotsOn = true;", "dotsBtn.onclick",
+               "#kara.nodots .syl.dot { visibility: hidden; }", 'karaEl.classList.toggle("nodots", !dotsOn)',
+               "\" dot\"", 'id="dotsBtn" title='):
+    assert needle in htmlV, needle
+assert ' dot"' in htmlV and htmlV.index('id="karaBtn"') < htmlV.index('id="dotsBtn"') < htmlV.index('id="chogen"')
 # pas de ::vocal -> barre masqu\u00e9e, s\u00e9rie vide
 with contextlib.redirect_stderr(io.StringIO()):
     songNV = k.parse_kkml("@title t\n::tab\n\u5408 \u56db\n::\n")
