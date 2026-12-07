@@ -106,7 +106,7 @@ Chaque cellule est un objet avec :
 | `repeatEnd`       | bool   | Indique si la cellule correspond à une fin de répétition. `true` = oui, non renseigné = non. Défaut : non renseigné |
 | `vocalRepStart`   | bool   | Indique si la cellule correspond à un début de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
 | `vocalRepEnd`     | bool   | Indique si la cellule correspond à une fin de boucle vocale. `true` = oui, non renseigné = non. Défaut : non renseigné |
-| `vocalPosMarkers` | object | 1D : vocalStart = ○ (声だし), vocalEnd = □ (声切り), pos = "top" : haut de cellule; pos = "mid" : milieu de cellule; pos = "bot" : bas de cellule. |
+| `vocalPosMarkers` | object | Marqueurs vocaux (koedashi, koekiri) et leur position. |
 | `note2`           | string | Deuxième note par case        |
 | `acc2`            | string | Deuxième altération par case  |
 | `orn2`            | string | Deuxième ornement par case    |
@@ -119,7 +119,7 @@ Indique la présence éventuelle d'un marqueur vocal dans l'une des trois positi
 
 | Clé        | Type    | Description |
 |------------|---------|-------------|
-| `top`      | string  | Type de marqueur vocal : `vocalStart` = début, `vocalEnd` = fin, vide = pas de marqueur. |
+| `top`      | string  | Type de marqueur vocal : `vocalStart` = début (koedashi, 声だし), `vocalEnd` = fin, (koekiri, 声切り), vide = pas de marqueur. |
 | `mid`      | string  | ''          |
 | `bot`      | string  | ''          |
 
