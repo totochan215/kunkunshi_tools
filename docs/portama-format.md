@@ -129,7 +129,7 @@ Indications sur le placement des syllabes vocales sur le rythme.
 
 | Clé.       | Type    | Description |
 |------------|---------|-------------|
-| `1`        | string  | Texte vocal de la première page : 1 ligne par dan ; 3 double largeur par cellule |
+| `1`        | string  | Texte vocal de la première page : 1 ligne par dan ; 3 caractères double largeur par cellule |
 | `2`        | string  | Texte vocal de la deuxième page : '' ''        |
 | etc.       | string  | '' '' ''                                       |
 
