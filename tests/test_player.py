@@ -84,7 +84,7 @@ assert len(data["pages"]) == 3                      # titre + tab + page de fin
 assert all(pg.startswith("<?xml") and pg.rstrip().endswith("</svg>") for pg in data["pages"])
 assert len(data["events"]) == 10 and len(data["rects"]) == 10
 assert data["sequence"] == [{"n": i, "t": t} for i, t in
-                            zip(range(1, 11), [0, 1, 1.5, 2, 3, 4, 4.75, 5, 5.5, 5.75])], data["sequence"]
+                            zip(range(1, 11), [0, 1, 1.5, 2, 3, 4, 4.625, 5, 5.5, 5.75])], data["sequence"]
 assert data["controls"][-1]["kind"] == "song_end"
 # JS : navigation clavier/molette, position 0 = titre, page de fin, lecture au tempo
 for needle in ("ArrowRight", "ArrowLeft", "wheel", "SEQ.length + 1", "60000 / SPEED", "page de fin"):
@@ -291,6 +291,7 @@ for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curCho
                "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
                "function endPlay()", "fadeBeats = 4", "--fadeBeats === 0",
                "if (pos > SEQ.length) { endPlay(); return; }",   # page de fin : métronome encore 4 clics
+               "if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)",
                "const HON = [0, 5, 12];", "- (60 + HON[i]) >= 3", 'color:#e63946',
                "tuneEl.innerHTML = CHOFF.map", "</span> \u2014 <span id=\"pos\">",   # rouge >= 3 demi-tons vs hon/5 + séparateur
                'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
@@ -312,6 +313,17 @@ if _node:
     assert r.returncode == 0 and r.stdout.splitlines() == ["C F C", "A# D# A#", "<R>D# <R>G# <R>D#"], r.stdout   # chougen 8 : base 63, +3 vs hon/5 -> tout rouge
 print("OK B11 v2 : s\u00e9lecteur @chougen + accordage r\u00e9sultant (hon 5 -> C F C, hon 3 -> A# D# A#), "
       "karaok\u00e9 off par d\u00e9faut (bouton kara on/off)")
+
+# shuffle A:B (meme temps, 2 sous-notes) : le player joue bien A puis B (pas A:A)
+with contextlib.redirect_stderr(io.StringIO()):
+    songS = k.parse_kkml("@title t\n::tab\n\u56db:\u4e94 \u4e0a\n::\n")   # 四:五 上
+    htmlS = k.build_player_html(songS)
+    evS = k.build_events_map(songS)
+dS = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlS, re.S).group(1))
+assert [(e["n"], e.get("part")) for e in evS] == [(1, "A"), (2, "B"), (3, None)], evS
+assert dS["notes"]["1"] == [65, 1, ""] and dS["notes"]["2"] == [74, 2, ""], dS["notes"]   # 四=65 (milieu), 五=74 (aiguë +2) : pas 65,65
+assert dS["notes"]["3"] == [67, 1, ""], dS["notes"]                                          # 上 = milieu +2 = 67
+print("OK shuffle A:B : 2 notes distinctes jouees (A puis B, pas A:A)")
 
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si

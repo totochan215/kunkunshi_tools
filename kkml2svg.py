@@ -182,7 +182,7 @@ def _normalize_rest_token(tk):
 # tablature — dans ::vocal / ::lyrics il reste une voyelle longue légitime.
 FULLWIDTH_MAP = {
     '／': '/',    # deux croches
-    '：': ':',    # croche pointée + double croche (shuffle)
+    '：': ':',    # shuffle ハネ (mode 半拍 '50' Portama), PAS croche pointée + double croche
     '｜': '|',    # marques de répétition, séparateur de couplets
     '＃': '♯',    # dièse
     '#':  '♯',    # dièse
@@ -3941,7 +3941,7 @@ def _classify_token(tok):
         notes = base.split(":")
         if len(notes) >= 2 and all(notes):
             if len(notes) == 2:
-                return "hayabiki", [("A", notes[0]), ("B", notes[1])]  # A à t, B à t+0,75
+                return "hayabiki", [("A", notes[0]), ("B", notes[1])]  # A à t, B à t+0,625 (shuffle 5:3)
             return "shuffle", [(str(i + 1), note) for i, note in enumerate(notes)]
         lone = notes[0] or notes[-1]
         return "note", [(None, lone)]       # ":X" / "X:" = note seule
@@ -3951,10 +3951,13 @@ def _classify_token(tok):
 def _event_offsets(nature, labels):
     """Offsets en temps des sous-parties d'une case, relativement au t de la
     case. gobu A/B : 0 et 0,5 (五分). hayabiki/shuffle à N notes : N offsets
-    répartis sur la grille 4 positions EVENT_GRID (N=2 -> 0 et 0,75)."""
+    hayabiki A:B : 0 et 0,625 (shuffle 5:3, mode 半拍 '50' Portama) ; shuffle à N>=3 notes : grille EVENT_GRID."""
     if nature == "gobu":
         return {"A": 0.0, "B": 0.5}
-    if nature in ("hayabiki", "shuffle"):
+    if nature == "hayabiki":
+        # shuffle A:B = mode 半拍 '50' de Portama : ratio 5:3 (amplitude 0,75) -> B à t+0,625
+        return {"A": 0.0, "B": 0.625}
+    if nature == "shuffle":
         n = len(labels)
         g = len(EVENT_GRID) - 1
         return {p: EVENT_GRID[min(g, round(i * g / (n - 1)))] for i, p in enumerate(labels)}
@@ -6651,8 +6654,8 @@ function tick() {
   if (!playing) return;
   if (pos > SEQ.length) { endPlay(); return; }   // page de fin atteinte : arrêt
   pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
+  if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)
   pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
-  if (pos > SEQ.length) { endPlay(); return; }
   const k = pos - 1;
   const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
   timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome
@@ -6908,8 +6911,11 @@ def _ornament_suffix(token, part=None):
     if not token:
         return ""
     tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")
-    if "/" in tok:
+    if "/" in tok:                                   # gobu A/B
         sides = tok.split("/")
+        tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
+    elif ":" in tok:                                 # shuffle A:B (meme temps, 2 sous-notes)
+        sides = tok.split(":")
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
     core = re.sub(r"^[イロ下]+", "", tok)
     if len(core) > 1 and core[0] in KANDOKORO_SEMITONE and not any(c in core for c in "+=-"):
@@ -6925,8 +6931,11 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     if not token:
         return None
     tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")  # marqueurs de boucle collés au token
-    if "/" in tok:
+    if "/" in tok:                                   # gobu A/B
         sides = tok.split("/")
+        tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
+    elif ":" in tok and part in ("A", "B"):          # shuffle A:B -> sous-token de la part
+        sides = tok.split(":")
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
     if tok in ("", "-", "ー", "◯"):
         return None

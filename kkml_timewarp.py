@@ -7,7 +7,7 @@ Deux outils en ligne de commande l'utilisent :
   (en temps), `::vocal` réaligné, `@speed` ×2 pour conserver la durée absolue ;
 - `kkml_halver.py`  (facteur 1/2) : noires -> croches, durées ÷2, `::vocal`
   réaligné, `@speed` ÷2. PAS toujours possible : si la subdivision conduit à
-  une granularité hors EVENT_GRID (ex. hayabiki `A:B` 0,75 -> 0,375), WARNING
+  une granularité hors EVENT_GRID (ex. hayabiki `A:B` 0,625 -> 0,3125), WARNING
   + la paire concernée est laissée telle quelle (abandon partiel).
 
 Règles de transformation (par bloc ::tab, sur le flux de cases aplati ;
@@ -16,17 +16,17 @@ les lignes du bloc sont ensuite repliées à la largeur de la 1re ligne) :
 - doubler : chaque case temporelle émet 2 cases. Une sous-partie à l'offset o
   part à 2o : partie entière = n° de case émise, reste = sous-offset
   (0 -> note principale, 0,5 -> straddle). Ex. `A/B` -> `A` `B` ;
-  `A:B` (0, 0,75) -> `A` `-/B` ; `A:B:C` -> `A` `B/C` ; note seule `A` ->
+  `A:B` (0, 0,625) -> `A` `-/B` (approx. : 0,625×2=1,25, B posé à 1,5) ; `A:B:C` -> `A` `B/C` ; note seule `A` ->
   `A` `.` (tenu) ; repos `⚪︎` -> `⚪︎` `.` ; marqueur `|: :|` -> `|: :|` `.` ;
 - halver : les cases temporelles sont appairées dans l'ordre du flux (les `-`
   passent telles quelles) ; la paire (c1, c2) fusionne en UNE case :
   sous-parties de c1 à o/2, de c2 à 0,5+o/2. Représentable si les offsets
   obtenus forment un ensemble canonique (1 sous-partie : 0 ou 0,5 ; 2 :
-  {0, 0,5} gobu ou {0, 0,75} hayabiki ; 3 : {0, 0,5, 0,75} ; 4 : EVENT_GRID
+  {0, 0,5} gobu ou {0, 0,625} hayabiki ; 3 : {0, 0,5, 0,75} ; 4 : EVENT_GRID
   complet), sinon WARNING + paire laissée telle quelle. Ex. `A` `B` ->
   `A/B` ; `A` `.` -> `A` ; `.` `B` -> `-/B` ; `A/B` `C/D` -> `A:B:C:D` ;
   `A/B` `C` -> {0, 0,25, 0,5} non canonique -> WARNING ; `A:B` `C` ->
-  0,375 hors grille -> WARNING ;
+  0,3125 hors grille -> WARNING ;
 - marques de boucle (|: :| (: :) attachées aux tokens : début sur la 1re case
   émise, fin sur la dernière (doubler) ; reprises sur la case fusionnée
   (halver) ;
@@ -102,7 +102,7 @@ def _bucket(off, factor):
 def _representable(offs):
     """Ensemble d'offsets obtenable dans UNE case (canonique, cf. _classify_token
     + _event_offsets) : 0 sous-partie ; 1 : {0} ou {0,5} (straddle seul `-/B`) ;
-    2 : {0, 0,5} gobu ou {0, 0,75} hayabiki ; 3 : {0, 0,5, 0,75} shuffle ;
+    2 : {0, 0,5} gobu ou {0, 0,625} hayabiki ; 3 : {0, 0,5, 0,75} shuffle ;
     4 : EVENT_GRID complet."""
     s = sorted(offs)
     n = len(s)
@@ -111,7 +111,7 @@ def _representable(offs):
     if n == 1:
         return s[0] in (0.0, 0.5)
     if n == 2:
-        return s in ([0.0, 0.5], [0.0, 0.75])
+        return s in ([0.0, 0.5], [0.0, 0.625])
     if n == 3:
         return s == [0.0, 0.5, 0.75]
     if n == 4:
