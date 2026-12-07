@@ -89,11 +89,11 @@ Chaque cellule est un objet avec :
 
 Indique la présence éventuelle d'un marqueur vocal dans l'une des trois positions possibles d'une cellule. 
 
-| Clé        | Type   | Description |
-|------------|--------|-------------|
-| `top`      | string | Type de marqueur vocal : `vocalStart` = début, `vocalEnd` = fin, vide = pas de marqueur. |
-| `mid`      | string | ''          |
-| `bottom`   | string | ''          |
+| Clé        | Type    | Description |
+|------------|---------|-------------|
+| `top`      | string  | Type de marqueur vocal : `vocalStart` = début, `vocalEnd` = fin, vide = pas de marqueur. |
+| `mid`      | string  | ''          |
+| `bot`      | string  | ''          |
 
 ## Structure de l'objet `allRubyData`
 
