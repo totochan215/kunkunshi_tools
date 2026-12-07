@@ -87,6 +87,33 @@ svgs, err = render(f"::tab\n{GO}{Y[1]} {GOU}\n::\n", layout="tuto")
 assert Y[1] not in "".join(svgs) and "WARNING" not in err, err
 print("OK yubii : 1er tiers gauche + centerline de la note (vertical), tiers inférieur + centerline (horizontal), off en tuto")
 
+# 2c. Layout nomura : yubii HORS de la case, à gauche, centré dans l'intercase (dan_gap)
+_gap = 14.5
+def _yb_out(tok, orient="v"):
+    out = []
+    k.render_cell(out, tok, _cx, _cy, _fs, cell_w=_cw, cell_h=_ch, orient=orient,
+                  opts={"yubii_pos": "left-out", "intercase_gap": _gap})
+    m = re.search(r'<text x="([\d.-]+)" y="([\d.-]+)"[^>]*font-size="(\d+)"[^>]*>' + Y[1] + r'</text>', "".join(out))
+    return float(m.group(1)), float(m.group(2)), int(m.group(3))
+x, y, yfs = _yb_out(GO + Y[1], "v")
+mfs = int(_fs * 1.1 * k.TECHNIQUE_SUFFIXES[Y[1]]["scale"])
+assert yfs == mfs and abs(x - (_cx - _cw / 2 - _gap / 2)) < 1e-9, (x, y, yfs)   # tx = bord case - intercase/2
+assert abs(y - ((_cy + _fs * 0.318) - 0.318 * _fs + 0.318 * mfs)) < 1e-9, (x, y, yfs)  # ty = centerline note (inchangé)
+x, y, yfs = _yb(GO + Y[1], "v")                                                 # sans l'opt : 1er tiers gauche DANS la case
+assert abs(x - (_cx - _cw / 3)) < 1e-9, (x, y)
+svgs, err = render(f"@title T\n::tab\n{GO}{Y[1]} {GOU}\n::\n", layout="nomura")   # rendu nomura complet
+assert Y[1] in svgs[0] and "WARNING" not in err, err
+m = re.search(r'<text x="([\d.-]+)"[^>]*>' + Y[1], svgs[0])
+ybx = float(m.group(1))
+fx0, fy0, fx1, fy1 = k.NOMURA.frame_rect()
+hx0, hy0, hx1, hy1 = k.NOMURA.hanmen_rect()
+dg = k.NOMURA.dan_gap
+cw = (fx1 - fx0 - 8 * dg) / 14.0
+gw = cw * (1 + k.NOMURA.marker_ratio)
+gx = hx1 - (gw + dg) - gw          # 1er dan de musique après la colonne titre (p.1)
+assert ybx < gx and abs(ybx - (gx - dg / 2)) < 1e-6, (ybx, gx)   # hors case, centré dans l'intercase
+print("OK yubii nomura : hors case, à gauche, centré dans l'intercase (gx - dan_gap/2)")
+
 # 3. Combinaison avec un suffixe de technique
 svgs, err = render(f"::tab\n{GO}'{Y[2]}\n::\n")
 assert Y[2] in svgs[0] and UCHI in svgs[0] and "WARNING" not in err, err
