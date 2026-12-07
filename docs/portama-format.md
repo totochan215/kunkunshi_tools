@@ -2,6 +2,34 @@
 
 Portama ([portama.com/kunkun4](https://portama.com/kunkun4/)) est un éditeur en ligne qui permet de générer et stocker des tablatures kunknshi pour le sanshin. Son format de stockage natif est JSON.
 
+## Rappels sur JSON
+
+JSON (JavaScript Object Notation) est un format texte normalisé de représentation de données structurées. Un fichier JSON ne contient ni commandes ni code : c'est une valeur unique, le plus souvent un objet. Un objet JSON est une liste non ordonnée de paires « clé » : valeur entre accolades ; un tableau est une liste ordonnée de valeurs entre crochets. Les valeurs peuvent être des chaînes "…", des nombres, des booléens true/false, null, ou n'importe quel objet ou tableau imbriqué. L'indentation et les sauts de ligne ne portent aucune signification : le même fichier peut être « minifié » sur une ligne ou déployé sur mille.
+
+Un fichier Portama est donc un unique objet racine dont les clés décrivent le morceau. Deux de ces clés portent la musique elle-même :
+
+score : tableau des dans ; chaque dan est un tableau de cellules ; chaque cellule est un objet à clés (note, orn, acc…). Trois niveaux : score[dan][cellule] → objet.
+
+allRubyData : objet dont les clés sont des numéros de page en chaîne ("1", "2"…) ; chaque valeur est un tableau de lignes de ruby, une par dan.
+
+Deux pièges propres à Portama : (1) des valeurs numériques sont stockées comme des chaînes ("speed": "68", pas 68) — un parseur doit convertir explicitement ; (2) les positions, ornements et doigtés sont encodés en caractères de la zone à usage privé Unicode (U+E000–U+E044) illisibles sans les polices kk4font — la table de correspondance ci-dessous est donc indispensable pour toute lecture humaine.
+
+Exemple de cellule réelle annotée :
+
+{
+  "note": "", "acc": "", "orn": "",
+  "repeatStart": false, "repeatEnd": false,
+  "vocalRepStart": false, "vocalRepEnd": false,
+  "vocalPosMarkers": {},
+  "isSmall": false, "isChiribichi": false, "isOsaikudashi": false
+}
+
+Lecture : cellule sans note (chaînes vides = absence, pas de null), pas de marqueur, booléens explicites. Une cellule jouée ressemble à :
+
+{ "note": "", "orn": "u" }
+
+Le caractère PUA a été remplacé par "" ici pour lisibilité ; "orn": "u" = uchi-utu. Les clés absentes ont la valeur par défaut décrite dans la table ci-dessous : Portama omet les clés sans information plutôt que de les écrire vides, d'où des cellules de tailles variables dans le même fichier — un parseur doit tolérer les clés manquantes.
+
 ## Structure du JSON
 
 ```json
