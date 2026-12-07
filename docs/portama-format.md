@@ -56,7 +56,7 @@ Le caractère PUA a été remplacé par "" ici pour lisibilité ; "orn": "u" = u
 
 ## Description des champs
 
-| Champ                 | Type.   | Description |
+| Clé                   | Type.   | Description |
 |-----------------------|---------|-------------|
 | `version`             | string  | Numéro de version du JSON Portama. Défaut : `2.2` = version courante au 26/09/2026. |
 | `musicno`             | int     | Identifiant du morceau sur Portama. Défaut : `0`. |
