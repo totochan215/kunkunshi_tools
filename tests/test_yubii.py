@@ -103,8 +103,16 @@ x, y, yfs = _yb(GO + Y[1], "v")                                                 
 assert abs(x - (_cx - _cw / 3)) < 1e-9, (x, y)
 svgs, err = render(f"@title T\n::tab\n{GO}{Y[1]} {GOU}\n::\n", layout="nomura")   # rendu nomura complet
 assert Y[1] in svgs[0] and "WARNING" not in err, err
-m = re.search(r'<text x="([\d.-]+)"[^>]*>' + Y[1], svgs[0])
+m = re.search(r'<text x="([\d.-]+)"[^>]*font-size="(\d+)"[^>]*>' + Y[1], svgs[0])
 ybx = float(m.group(1))
+ybfs = int(m.group(2))
+assert ybfs == int(26.0 * 1.1 * 0.42) == 12, ybfs   # échelle réduite nomura : le glyphe tient dans l'intercase (14,5 pt)
+# unité : avec yubii_scale, tech_fs est réduit ; sans, échelle d'origine (0,67)
+out = []
+k.render_cell(out, GO + Y[1], _cx, _cy, _fs, cell_w=_cw, cell_h=_ch, orient="v",
+              opts={"yubii_pos": "left-out", "intercase_gap": _gap, "yubii_scale": 0.42})
+m = re.search(r'font-size="(\d+)"[^>]*>' + Y[1], "".join(out))
+assert int(m.group(1)) == int(_fs * 1.1 * 0.42), m.group(1)
 fx0, fy0, fx1, fy1 = k.NOMURA.frame_rect()
 hx0, hy0, hx1, hy1 = k.NOMURA.hanmen_rect()
 dg = k.NOMURA.dan_gap
