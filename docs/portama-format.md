@@ -95,17 +95,15 @@ Indique la présence éventuelle d'un marqueur vocal dans l'une des trois positi
 | `mid`      | string | ''          |
 | `bottom`   | string | ''          |
 
-## Structure du tableau `allRubyData`
+## Structure de l'objet `allRubyData`
 
-Tableau 2D ([page][dan]).
+Indications sur le placement des syllabes vocales sur le rythme.
 
-TODO: Description à compléter.
-
-| Champ      | Type   | Description |
-|------------|--------|-------------|
-| `1`        | array  | 1D: Liste de rubys ; 1 ligne par dan ; 3 double largeur par cellule |
-| `2`        | array  | idem        |
-| etc.       | array  | idem        |
+| Clé.       | Type    | Description |
+|------------|---------|-------------|
+| `1`        | string  | Liste de rubys : 1 ligne par dan ; 3 double largeur par cellule |
+| `2`        | string  | idem        |
+| etc.       | string  | idem        |
 
 ## Structure du tableau `allLyricsData`
 
