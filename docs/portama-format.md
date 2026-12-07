@@ -4,7 +4,7 @@ Portama ([portama.com/kunkun4](https://portama.com/kunkun4/)) est un éditeur en
 
 ## Rappels sur JSON
 
-JSON (JavaScript Object Notation) est un format texte normalisé de représentation de données structurées. Un fichier JSON ne contient ni commandes ni code : c'est une valeur unique, le plus souvent un objet. Un objet JSON est une liste non ordonnée de paires « clé » : valeur entre accolades ; un tableau est une liste ordonnée de valeurs entre crochets. Les valeurs peuvent être des chaînes "…", des nombres, des booléens true/false, null, ou n'importe quel objet ou tableau imbriqué. L'indentation et les sauts de ligne ne portent aucune signification : le même fichier peut être « minifié » sur une ligne ou déployé sur mille.
+JSON (JavaScript Object Notation) est un format texte normalisé de représentation de données structurées. Un fichier JSON ne contient ni commandes ni code : c'est une valeur unique, le plus souvent un objet. Un objet JSON est une liste *non ordonnée* de paires « clé » : valeur entre accolades ; un tableau est une liste *ordonnée* de valeurs entre crochets. Les valeurs peuvent être des chaînes "…", des nombres, des booléens true/false, null, ou n'importe quel objet ou tableau imbriqué. L'indentation et les sauts de ligne ne portent aucune signification : le même fichier peut être « minifié » sur une ligne ou déployé sur mille.
 
 Un fichier Portama est donc un unique objet racine dont les clés décrivent le morceau. Deux de ces clés portent la musique elle-même :
 
