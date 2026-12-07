@@ -2282,6 +2282,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
     # les piles) — fidèle aux planches nomura-ryu (doigté en marge de la case).
     o['yubii_pos'] = 'left-out'
     o['intercase_gap'] = spec.dan_gap
+    o['yubii_scale'] = 0.42      # fs 19 trop gros pour l'intercase (14,5 pt) -> ~12 pt
     fcol = o.get('frame_color') or spec.frame_color
     _fsw = o.get('frame_width')
     fsw = spec.frame_width if _fsw is None else _fsw   # 0 = cadre non tracé
@@ -4964,7 +4965,8 @@ def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
 
 def _render_techniques(out, suffixes, cx, cy, cell_w, cell_h, fs, text_w=None,
                        tech_map=None, note_fs=None, cell_cy=None, orient="v",
-                       box_w=None, box_top=None, yubii_pos=None, intercase=None):
+                       box_w=None, box_top=None, yubii_pos=None, intercase=None,
+                       yubii_scale=None):
     """Dessine les marques de technique (souhou) autour de la cellule.
 
     Les marques de type 'char' sont rendues dans la même police (serif) et la
@@ -5005,7 +5007,10 @@ def _render_techniques(out, suffixes, cx, cy, cell_w, cell_h, fs, text_w=None,
             tpos = tech.get('pos_h') if (orient == "h" and tech.get('pos_h')) else tech['pos']
             if yubii_pos and suffix in YUBII_CHARS:
                 tpos = yubii_pos          # surcharge layout (nomura : 'left-out', hors case)
-                tech = dict(tech, pos=tpos)   # _tech_char_pos lit tech['pos']
+                if yubii_scale:
+                    scale = yubii_scale   # nomura : glyphe réduit pour tenir dans l'intercase
+                    tech_fs = int(note_fs * 1.1 * scale)
+                tech = dict(tech, pos=tpos, scale=scale)   # _tech_char_pos lit tech['pos']
             tx, ty, anchor = _tech_char_pos(tech, cx, base_y, fs, note_fs,
                                              text_w=text_w, cell_h=cell_h,
                                              cell_cy=cell_cy if cell_cy is not None else cy,
@@ -5324,7 +5329,8 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
                            tech_map=tmap, note_fs=note_fs, cell_cy=cell_cy,
                            orient=orient, box_w=box_w, box_top=box_top,
                            yubii_pos=opts.get('yubii_pos'),
-                           intercase=opts.get('intercase_gap'))
+                           intercase=opts.get('intercase_gap'),
+                           yubii_scale=opts.get('yubii_scale'))
 
     if tok in (EMPTY_TOKEN, "", None):
         return
