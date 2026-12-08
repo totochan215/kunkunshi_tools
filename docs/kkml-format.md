@@ -121,10 +121,10 @@ Les mises en page ou la ligne de commande peuvent surcharger certaines métadonn
 ## Sections
 
 ### Chanson nommée
-`::part nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant. 
+`::song nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant. 
 
-### Partie de chanson nommée
-TODO:
+### Partie de chanson nommée (mouvement)
+`::part nom` — partie de chanson (mouvement), s'applique au bloc suivant. 
 
 ### Saut de bloc (uniquement si supporté par le layout)
 `::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
