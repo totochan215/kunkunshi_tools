@@ -93,17 +93,17 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@lyrics_size`   | `medium`   | Taille de police des couplets : `small` : 50%, `medium` : 75%, `big` : 100% de la taille de base |
 | `@lyr_blocks`    | `1`        | Nombre de **blocs de paroles** par page (unique à l'échelle d'une chanson ; peut varier d'une chanson à l'autre d'une compilation). Défaut du layout (`lyr_blocks`), plafonné à `lyr_blocks_max`. |
 | `@kinsoku`       | `simple`   | Kinsoku (禁則処理, [JLREQ W3C](https://www.w3.org/TR/jlreq/)) au repli des paroles `::lyrics` quand une ligne est coupée au caractère (layout `chindami`) : `simple` = 行頭禁則 avec追い出し (fermetures, ponctuation 、。，・：；, 々〻, ー, petits kana) + 行末禁則 (ouvrantes), `strict` = ajoute ！？ en tête de ligne, `off` = coupe au caractère (comportement historique). En vertical, tête de ligne 行頭 = haut de la pile, fin de ligne 行末 = bas : le追い出し fait descendre le caractère interdit en fin de ligne courante, qui s'allonge d'une unité (ce n'est PAS un ぶら下げ組, non implémenté). Défaut `simple`, sauf `nomura` (`off` : pas de repli des paroles au caractère). `--kinsoku` en CLI. |
-| `@text_color`    | `#000000`    | Couleur du texte, format HTML (`#rgb`, `#rrggbb` ou nom CSS, ex. `red`). Surcharge le défaut de la mise en page |
-| `@frame_color`   | défaut du layout | Couleur du filet de cadre de page, format HTML. Défaut `nomura` : `#333333` |
-| `@frame_width`   | défaut du layout | Épaisseur du filet de cadre, en pt (nombre positif ou nul). **`0` = cadre non affiché** (le cadre virtuel se confond alors avec le hanmen). Défaut `nomura` : `1.5`, autres layouts : `0` |
-| `@cell_color`    | défaut du layout | Couleur des cases et de la bande marker, format HTML. Défauts : `#bbbbbb` (vertical, chindami, mega), `#999999` (horizontal, tuto), `#333333` (nomura) |
-| `@cell_width`    | défaut du layout | Épaisseur des filets de cases, en pt. Défauts : `0.75` (vertical, horizontal, tuto, mega), `0.6` (nomura, chindami) |
-| `@arrow_color`   | défaut du layout | Couleur des flèches de répétition (boucle instrumentale, boucle vocale) et des symboles vocaux (koedashi, koekiri), format HTML. Mêmes défauts que `@cell_color` |
-| `@arrow_width`   | défaut du layout | Épaisseur des flèches de boucles, en pt. Mêmes défauts que `@cell_width` |
+| `@text_color`    | défaut du layout | Couleur du texte, format HTML (`#rgb`, `#rrggbb` ou nom CSS, ex. `red`). Surcharge le défaut de la mise en page. |
+| `@frame_color`   | défaut du layout | Couleur du filet de cadre de page, format HTML. |
+| `@frame_width`   | défaut du layout | Épaisseur du filet de cadre, en pt (nombre positif ou nul). `0` : cadre non affiché. |
+| `@cell_color`    | défaut du layout | Couleur des cases et de la bande marker, format HTML. |
+| `@cell_width`    | défaut du layout | Épaisseur des filets de cases, en pt. |
+| `@arrow_color`   | défaut du layout | Couleur des flèches de répétition (boucle instrumentale, boucle vocale) et des symboles vocaux (koedashi, koekiri), format HTML. |
+| `@arrow_width`   | défaut du layout | Épaisseur des flèches de boucles, en pt. |
 | `@rep_fill`      | `off`      | Remplissage des flèches de répétition instrumentale. `on` : remplies (couleur `@arrow_color`), `off` : creuses. *Ancien nom `@arrow_fill` accepté (alias).* |
-| `@vrep_fill`     | `off`      | Remplissage des disques de répétition vocale. `on` : remplis (couleur `@arrow_color`), `off` = creux. |
-| `@circle_width`  | défaut du layout | Épaisseur du **cercle de 尺** (`@shaku_circled on`), nombre positif (pt). Défauts : `1` partout, `0.5` en chindami |
-| `@ruby_size`     | `50`       | Taille de police du ruby, en % de la taille de base. **Non utilisé à ce jour** |
+| `@vrep_fill`     | `off`      | Remplissage des disques de répétition vocale. `on` : remplis (couleur `@arrow_color`), `off` : creux. |
+| `@circle_width`  | défaut du layout | Épaisseur du cercle des 尺 (`@shaku_circled on`), nombre positif (pt). |
+| `@ruby_size`     | `50`       | Taille de police du ruby, en % de la taille de police. **Non utilisé à ce jour** (50 gravé en dur) |
 | `@musicno`       | —          | Numéro de morceau (champ Portama `musicno`, entier). Valeur stockée telle quelle ; affichée en layout `chindami` (tronquée mod 1000 si > 999) |
 | `@chogen`        | `5`        | Accordage absolu (champ Portama `chogen`, chaîne, ex. `"5"`). Valeur stockée telle quelle. **Maître** pour les hauteurs : `midi = 55 + chogen` (`chogen = 5` ⇔ `C3` = 60, unité = demi-ton — validé 2026-12-01, cf. main.js Portama) ; `@base_note` esclave, utilisé si `@chogen` absent. |
 | `@speed`         | **104**    | Tempo en **BPM** (champ Portama `speed`, chaîne, ex. `"68"`) : **1 temps = 1 beat**. Valeur invalide (non numérique ou ≤ 0) = WARNING + défaut 104. Rendu `♩=120` en horizontal, fs 12, sans espace (uniquement si `@speed` est présent — le défaut 104 n'est **pas** imprimé) : à droite du titre avant `@choshi` (layouts horizontaux sauf tuto), sous le titre centré au-dessus de `@choshi` (vertical, chindami, nomura, mega), page de titre sous le titre (tuto). Le tempo effectif est exporté dans la carte d'événements (champ `speed` du JSON `--events-map`) |
