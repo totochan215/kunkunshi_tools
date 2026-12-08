@@ -100,8 +100,8 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@cell_width`    | défaut du layout | Épaisseur des filets de cases, en pt. Défauts : `0.75` (vertical, horizontal, tuto, mega), `0.6` (nomura, chindami) |
 | `@arrow_color`   | défaut du layout | Couleur des flèches de répétition (boucle instrumentale, boucle vocale) et des symboles vocaux (koedashi, koekiri), format HTML. Mêmes défauts que `@cell_color` |
 | `@arrow_width`   | défaut du layout | Épaisseur des flèches de boucles, en pt. Mêmes défauts que `@cell_width` |
-| `@rep_fill`      | `off`      | Têtes des **flèches de répétition instrumentale** `|: :|` : `on` = remplies (couleur `@arrow_color`), `off` = creuses (défaut). Ancien nom `@arrow_fill` accepté et rectifié en `@rep_fill` par le cleaner |
-| `@vrep_fill`     | `off`      | **Disques de répétition vocale** `(: :)` : `on` = remplis (couleur `@arrow_color`), `off` = creux (défaut) — indépendant de `@rep_fill` |
+| `@rep_fill`      | `off`      | Remplissage des flèches de répétition instrumentale. `on` : remplies (couleur `@arrow_color`), `off` : creuses. *Ancien nom `@arrow_fill` accepté et rectifié en `@rep_fill` par le cleaner* |
+| `@vrep_fill`     | `off`      | Remplissage des disques de répétition vocale. `on` : remplis (couleur `@arrow_color`), `off` = creux. |
 | `@circle_width`  | défaut du layout | Épaisseur du **cercle de 尺** (`@shaku_circled on`), nombre positif (pt). Défauts : `1` partout, `0.5` en chindami |
 | `@ruby_size`     | `50`       | Taille de police du ruby, en % de la taille de base. **Non utilisé à ce jour** |
 | `@musicno`       | —          | Numéro de morceau (champ Portama `musicno`, entier). Valeur stockée telle quelle ; affichée en layout `chindami` (tronquée mod 1000 si > 999) |
