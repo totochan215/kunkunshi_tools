@@ -45,7 +45,7 @@ Exemple :
 - Métadonnées : `@title`, `@choshi`, `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
   `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, `@source` etc.
 - Sections :
-    - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = 1 croche pointée + 1 double croche,
+    - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = shuffle de croches,
       `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
     - `::vocal` — paroles en phonétique alignées sur la tablature,
     - `::lyrics` — paroles complètes avec support éventuel du guide phonétique (ruby), sans alignement sur la tablature.
@@ -59,7 +59,7 @@ Détail complet : [docs/notation.md](docs/notation.md) et [docs/kkml-format.md](
 
 ### portama2kkml.py
 
-Convertit un fichier JSON [Portama](https://portama.com/) en KKML.
+Convertit un fichier JSON [Portama](https://portama.com/) en **KKML**.
 
     python3 portama2kkml.py chanson.json -o chanson.kkml
     python3 portama2kkml.py chanson.json                        # -> chanson.kkml
@@ -81,7 +81,7 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizon
 
 ### kkml2pdf.py
 
-Rend un fichier KKML sous forme d'un **PDF multipage**, en appelant `kkml2svg` (cf. ci-dessus) et en assemblant les pages.
+Rend un fichier KKML sous forme d'un **PDF multipage**, en appelant `kkml2svg.py` (cf. ci-dessus) et en assemblant les pages.
 Réservé aux layouts dont le format de page est fixe et prédéfini en cm :
 `chindami` (23 × 15 cm), `nomura` (A4 portrait 21 × 29,7 cm), `mega` (A3 paysage 42 × 29,7 cm). 
 Les layouts à taille libre `vertical` et `horizontal` de même que le layout à taille en px `tuto` sont refusés.
@@ -112,7 +112,7 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 
 ### kkml2portama.py
 
-Convertit un fichier KKML en JSON [Portama](https://portama.com/) (sens inverse de `portama2kkml.py`). 
+Convertit un fichier KKML en **JSON [Portama](https://portama.com/)** (sens inverse de `portama2kkml.py`). 
 En cas de compilation (multi-chansons), le fichier passe d'abord par `kkml_split.py` car les compilations
 ne sont pas supportées par Portama. Dans ce cas, un JSON Portama est produit par chanson (`<base>-<n>.json`).
 
@@ -142,7 +142,7 @@ Options CLI : `-o/--output`
 
 ### kkml_clean.py
 
-Normalise un fichier KKML sous sa forme canonique. 
+**Normalise** un fichier KKML sous sa forme canonique. 
 (idempotent : `clean(clean(x)) == clean(x)`) :
 
     python3 kkml_clean.py dirty.kkml                  # réécrit le fichier en place
@@ -153,7 +153,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_beautify.py
 
-Embellit un fichier KKML pour l'édition en chasse fixe : dans les sections `::tab` et `::vocal`, les tokens sont d'abord normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent. Rendu SVG inchangé.
+**Embellit** un fichier KKML pour l'édition en **chasse fixe** : dans les sections `::tab` et `::vocal`, les tokens sont d'abord normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent. Rendu SVG inchangé.
 
     python3 kkml_beautify.py morceau.kkml                  # réécrit le fichier en place
     python3 kkml_beautify.py -n morceau.kkml               # mode test (dry run)
@@ -163,7 +163,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_doubler.py / kkml_halver.py
 
-Déforme temporellement un fichier KKML (moteur commun `kkml_timewarp.py`), pour la
+**Déforme temporellement** un fichier KKML (moteur commun `kkml_timewarp.py`), pour la
 portabilité de la grille KKML (1 case = 1 temps) ↔ Portama (1 cellule = 1 croche = ½ temps) :
 
 - `kkml_doubler.py` : croches → noires, toutes les durées ×2 en temps (`A` → `A .`,
@@ -187,7 +187,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_expand.py
 
-Développe un fichier KKML en KKML **linéaire** (boucles complètement déroulées), en utilisant le même
+**Développe** un fichier KKML (boucles complètement déroulées), en utilisant le même
 moteur que le player (`expand_playback` + carte des contrôles B2) appliqué aux **cases** de chaque
 bloc `::tab` : boucle instrumentale `|: ... :|` = corps × `passes` (défaut 2, `@track_count`) puis on
 continue ; boucle vocale `(: ... :)` = × nombre de couplets de la section hors hayashi (défaut 1,
