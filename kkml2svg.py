@@ -77,11 +77,12 @@ SUSTAIN_TOKEN = "."
 # affichés : information stockée dans le KKML uniquement.
 META_ORDER = ("author", "composer", "lyricist", "genre", "origin", "choshi")
 
-# Types de sections KKML (constante globale) : ::part (titre de chanson en
-# medley), ::tab, ::vocal, ::lyrics et les marqueurs de saut ::block/::page
-# (mega). Chaque LayoutSpec déclare lesquels il rend via 'render_sections'
-# (défaut : tous).
-SECTION_KINDS = ("part", "tab", "vocal", "lyrics", "block", "page")
+# Types de sections KKML (constante globale) : ::song (titre de morceau en
+# compilation), ::part (sous-section de ::song = partie d'un morceau — parsée,
+# mais SANS incidence sur les layouts pour le moment), ::tab, ::vocal,
+# ::lyrics et les marqueurs de saut ::block/::page (mega). Chaque LayoutSpec
+# déclare lesquels il rend via 'render_sections' (défaut : tous).
+SECTION_KINDS = ("song", "part", "tab", "vocal", "lyrics", "block", "page")
 
 
 def _speed_text(song):
@@ -508,10 +509,11 @@ FONT_STYLES = {
 LYRICS_VARIANTS = {"lyrics-kanji", "lyrics-romaji", "lyrics-kana", "lyrics-ruby"}
 
 # Alias de noms de sections acceptés au parsing (rectifiés par kkml_clean) :
-# fautes de frappe usuelles + anciens noms de ::part (::song depuis le 2026-11-23,
-# et ::section avant, trop générique, ::tab étant déjà une section)
+# fautes de frappe usuelles + anciens noms de ::song (::section avant, trop
+# générique, ::tab étant déjà une section ; ::part signifiait "morceau" du
+# 2026-11-23 au 2026-12-07, il désigne désormais une sous-section de ::song)
 SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
-                   "parts": "part", "songs": "part", "section": "part", "song": "part"}
+                   "songs": "song", "section": "song", "parts": "part"}
 
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
@@ -1158,9 +1160,11 @@ def _build_sections(song, spec):
     last_tab_index = -1
     last_tab_blk = None
     for blk in song.blocks:
-        if blk.kind == "part":
+        if blk.kind == "song":
             cur_title = blk.label
             continue
+        if blk.kind == "part":
+            continue    # sous-section de ::song : parsée, sans incidence layout (pour le moment)
         if blk.kind in ("block", "page"):
             # Marqueur de saut mega : conservé dans l'ordre du flux
             sections.append((cur_title, [], blk.kind, None, None))
@@ -4033,14 +4037,14 @@ def build_events_map(song, cols=None, page_dans=None):
 
 
 def _verse_counts(song):
-    """Nombre de couplets par section (clé = titre ::part/::song, None sinon) :
+    """Nombre de couplets par section (clé = titre ::song, None sinon) :
     découpage canonique _split_verses des lignes ::lyrics (ligne vide OU
     marqueur de couplet en début de ligne) ; une unité hayashi (ligne
     entièrement entre parenthèses) ne compte pas."""
     counts = {}
     cur = None
     for blk in song.blocks:
-        if blk.kind == "part":
+        if blk.kind == "song":
             cur = blk.label
         elif blk.kind == "lyrics":
             counts[cur] = counts.get(cur, 0) + sum(
@@ -4076,7 +4080,7 @@ def build_control_map(song, cols=None, page_dans=None):
     last_filled = None      # (dan, case, page, section) de la dernière case non vide
     for page, sec_title, rows, _vrows, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
         if sec_title != prev_sec and last_filled is not None and last_filled[3] == prev_sec:
-            # fin de morceau implicite à la fin de chaque section ::part/::song
+            # fin de morceau implicite à la fin de chaque section ::song
             controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
                              "case": last_filled[1], "page": last_filled[2],
                              "section": prev_sec, "token": None})
@@ -4378,7 +4382,7 @@ def _focus_rect_svg(box, color, spec):
 # contient jusqu'à 32 blocs verticaux (dans) de 12 cases. Ordre de lecture :
 # bloc du haut d'abord, de haut en bas et de droite à gauche dans chaque dan,
 # puis bloc du bas idem. Colonne marker d'une DEMI-CASE à droite de chaque dan
-# (comme en vertical). Medley : chaque chanson = une section (::part nom
+# (comme en vertical). Compilation : chaque morceau = une section (::song nom
 # + ::tab) ; le nom de la chanson est imprimé au-dessus des colonnes concernées
 # et la dernière colonne de chaque chanson est complétée par des cases VIDES
 # (pas de tenuto, pas de cercle de repos) pour que la chanson suivante commence
@@ -4721,7 +4725,7 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
         lyr_by_song = []
         cur_song = None
         for blk in song.blocks:
-            if blk.kind == "part":
+            if blk.kind == "song":
                 cur_song = blk.label
             elif blk.kind == "lyrics":
                 lyr_by_song.append((cur_song, blk.lines))

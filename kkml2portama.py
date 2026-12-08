@@ -9,7 +9,7 @@ Usage :
     python3 kkml2portama.py medley.kkml                  # -> medley-1.json, medley-2.json, ...
     python3 kkml2portama.py medley.kkml -o base          # -> base-1.json, base-2.json, ...
 
-Un medley (plusieurs ::part) produit **un JSON par chanson** (Portama ne gère pas
+Un medley (plusieurs ::song) produit **un JSON par chanson** (Portama ne gère pas
 les medleys) : séparation par kkml_split.py. Sans -o, un morceau simple -> <base>.json.
 
 Correspondance (inverse de portama2kkml.py, cf. docs/portama-format.md) :
@@ -320,7 +320,7 @@ def _cells_per_dan(text, meta_pairs_max):
 
 
 def convert_unit_to_portama(text, song, unit):
-    """Convertit UN morceau (texte KKML complet d'un ::part) en dict JSON Portama."""
+    """Convertit UN morceau (texte KKML complet d'un ::song) en dict JSON Portama."""
     label, tab_blk, voc_blk, lyr_blk = unit
     meta = song.meta
 
@@ -419,12 +419,12 @@ def convert_unit_to_portama(text, song, unit):
 
 def _units_of(song):
     """Regroupe les blocs du song parsé en morceaux : [(label, tab_blk, voc_blk, lyr_blk)].
-    label = titre du ::part courant (None avant le 1er)."""
+    label = titre du ::song courant (None avant le 1er)."""
     units = []
     cur_label = None
     cur = None
     for blk in song.blocks:
-        if blk.kind == "part":
+        if blk.kind == "song":
             cur_label = blk.label
             continue
         if blk.kind == "tab":
@@ -441,7 +441,7 @@ def _units_of(song):
 
 def convert_kkml_to_portama(text):
     """Convertit un texte KKML (un ou plusieurs morceaux) en liste de dicts JSON
-    Portama, un par morceau (::part)."""
+    Portama, un par morceau (::song)."""
     if not text.strip():
         print(f"{TOOL}: ERROR: fichier vide", file=sys.stderr)
         sys.exit(1)
@@ -454,7 +454,7 @@ def convert_kkml_to_portama(text):
     if not units:
         print(f"{TOOL}: ERROR: aucune section ::tab", file=sys.stderr)
         sys.exit(1)
-    # un morceau par ::part : on res découpe le texte pour avoir les métadonnées
+    # un morceau par ::song : on res découpe le texte pour avoir les métadonnées
     # et le contenu propres à chaque morceau (kkml_split)
     if len(units) > 1:
         parts = _split.split_text(text, tool=TOOL, warn=lambda m: print(f"{TOOL}: WARNING: {m}", file=sys.stderr),

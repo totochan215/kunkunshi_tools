@@ -100,7 +100,7 @@ print("OK carte d'événements : gobu=t/t+0,5, accord=1, hayabiki=t/t+0,625, "
 
 # Cases vides en fin de chanson et entre deux morceaux d'une compilation :
 # aucun temps consommé.
-SRC2 = ("@title c\n::part A\n::tab\n中 - -\n::\n::part B\n::tab\n- 五\n::\n")
+SRC2 = ("@title c\n::song A\n::tab\n中 - -\n::\n::song B\n::tab\n- 五\n::\n")
 with contextlib.redirect_stderr(io.StringIO()):
     ev2 = k.build_events_map(k.parse_kkml(SRC2))
 assert [(e["n"], e["t"], e["section"], e["case"]) for e in ev2] == [(1, 0, "A", 1), (2, 1, "B", 2)], ev2

@@ -195,7 +195,7 @@ continue ; boucle vocale `(: ... :)` = × nombre de couplets de la section hors 
 `@vocal_track_count`). Le bloc `::vocal` attenant est déroulé en même temps ; les marqueurs de boucle
 sont retirés des tokens émis (un pur marqueur devient un tenu `.` qui garde le temps) ; case vide `-`
 rattachée à sa case précédente ; straddle de tête `/B` conservé. Le reste du fichier (métadonnées —
-`@speed` inchangé, la durée absolue croît, c'est le but — `::lyrics`, `::part`, commentaires) est
+`@speed` inchangé, la durée absolue croît, c'est le but — `::lyrics`, `::song`, commentaires) est
 conservé tel quel. Sans boucle : texte inchangé (INFO). Note : expansion au niveau des cases, donc une
 sous-partie à cheval (gobu `A/B`) de la case de fin de boucle est répétée à chaque passage, alors que
 le player (niveau événements) ignore les onsets fractionnaires > t_end de la case de fin (quirk connu).
@@ -208,12 +208,12 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_split.py
 
-Sépare une compilation KKML en **un fichier KKML par chanson** (`::part` ; `::song`/`::section` = alias).
+Sépare une compilation KKML en **un fichier KKML par morceau** (`::song` ; `::songs`/`::section` = alias).
 
 - les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
-- le label de `::part` devient le `@title` du fichier produit (remplacé en place) ;
-- un fichier sans `::part` est laissé inchangé ;
-- les lignes vides de fin de part sont supprimées (forme canonique).
+- le label de `::song` devient le `@title` du fichier produit (remplacé en place) ;
+- un fichier sans `::song` est laissé inchangé ;
+- les lignes vides de fin de morceau sont supprimées (forme canonique).
 
     python3 kkml_split.py medley.kkml                  # -> medley-1.kkml, medley-2.kkml, ...
     python3 kkml_split.py medley.kkml -o out/base      # -> out/base-1.kkml, ...
@@ -224,7 +224,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 ### kkml_merge.py
 
 Fusionne plusieurs morceaux KKML en **une compilation** (inverse de `kkml_split.py`) : chaque
-fichier devient une part `::part <label>` (label = `@title` du fichier, ou son nom de fichier sans
+fichier devient un morceau `::song <label>` (label = `@title` du fichier, ou son nom de fichier sans
 extension sans `@title`). En-tête commun = métadonnées du 1er fichier, ordre conservé (même clé, valeurs différentes
 → WARNING, le 1er fichier fait foi) ; `-t` donne un `@title` à la compilation elle-même.
 

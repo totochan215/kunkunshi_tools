@@ -75,9 +75,9 @@ print("OK contrôles : boucles sur notes + marqueurs purs, passes=2 (instr.) / "
       "2 couplets hors hayashi (vocal), song_end, temps consommés, pas de n")
 
 # --------------------------------------------------------------------------- #
-# 2. Medley : fin de morceau par section ::part ; cases vides hors temps
+# 2. Medley : fin de morceau par section ::song ; cases vides hors temps
 # --------------------------------------------------------------------------- #
-SRC2 = "@title m\n::part A\n::tab\n" + GO + " " + GO + "\n::\n::part B\n::tab\n- 五\n::\n"
+SRC2 = "@title m\n::song A\n::tab\n" + GO + " " + GO + "\n::\n::song B\n::tab\n- 五\n::\n"
 with contextlib.redirect_stderr(io.StringIO()):
     song2 = k.parse_kkml(SRC2)
     c2 = k.build_control_map(song2)
@@ -87,7 +87,7 @@ assert [(c["kind"], c["t"], c["dan"], c["case"], c["section"]) for c in c2] == [
     ("song_end", 3, 2, 2, "B"),     # B : case vide '-' hors temps, 五 à t=2, fin à t=3
 ], c2
 assert [(e["n"], e["t"], e["section"]) for e in e2] == [(1, 0, "A"), (2, 1, "A"), (3, 2, "B")], e2
-print("OK medley : song_end par section ::part, case vide entre morceaux hors temps")
+print("OK medley : song_end par section ::song, case vide entre morceaux hors temps")
 
 # 2b. Boucle vocale sans couplet renseigné (ex. 仲順流[ちゅんじゅんなが]り :
 #     allLyricsData = placeholder "歌詞を入力" seul) : 1 seul passage (lecture simple)

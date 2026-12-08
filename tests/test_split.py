@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests de kkml_split.py : séparation d'un medley KKML en un fichier par ::part.
+"""Tests de kkml_split.py : séparation d'un medley KKML en un fichier par ::song.
 
 Usage :
     python3 tests/test_split.py
@@ -26,7 +26,7 @@ MED = """@format KKML
 @title Medley
 @speed 120
 
-::part ｛南風｝《なんだき》
+::song ｛南風｝《なんだき》
 
 ::tab
 合 四
@@ -36,7 +36,7 @@ MED = """@format KKML
 一、あ
 ::
 
-::part Sans titre 2
+::song Sans titre 2
 
 ::tab
 工 五
@@ -44,7 +44,7 @@ MED = """@format KKML
 """
 
 # --------------------------------------------------------------------------- #
-# 1. split_text : un morceau par ::part, @title = label, métas copiées
+# 1. split_text : un morceau par ::song, @title = label, métas copiées
 # --------------------------------------------------------------------------- #
 parts = sp.split_text(MED, info=lambda m: None, warn=lambda m: None)
 assert len(parts) == 2, parts
@@ -59,14 +59,14 @@ for _l, t in parts:
     with contextlib.redirect_stderr(io.StringIO()):
         song = k.parse_kkml(t)
         assert k.render_svg(song, layout="vertical")
-print("OK 1 split_text : 2 morceaux, @title = label ::part, métas copiées, parsables")
+print("OK 1 split_text : 2 morceaux, @title = label ::song, métas copiées, parsables")
 
-# sans ::part : identité
+# sans ::song : identité
 SIMPLE = "@title T\n\n::tab\n合 四\n::\n"
 assert sp.split_text(SIMPLE, info=lambda m: None, warn=lambda m: None) == [(None, SIMPLE)]
-print("OK 1b pas de ::part -> texte inchangé")
+print("OK 1b pas de ::song -> texte inchangé")
 
-# medley réel du dépôt : 10 morceaux (10 ::part), chacun avec un @title
+# medley réel du dépôt : 10 morceaux (10 ::song), chacun avec un @title
 parts = sp.split_text(MEDLEY.read_text(encoding="utf-8"), info=lambda m: None, warn=lambda m: None)
 assert len(parts) == 10, len(parts)
 assert all(l is not None or i == 0 for i, (l, _t) in enumerate(parts))

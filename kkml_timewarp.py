@@ -39,7 +39,7 @@ les lignes du bloc sont ensuite repliées à la largeur de la 1re ligne) :
   koedashi/koekiri). Halver : concaténation des deux tokens (`-` = aucun) ;
 - @speed : valeur ×facteur ; absent -> inséré avec DEFAULT_SPEED ×facteur,
   pour conserver la durée absolue ; valeur illisible -> WARNING + inchangé ;
-- tout le reste du fichier (autres métadonnées, ::lyrics, ::part, ::, commentaires)
+- tout le reste du fichier (autres métadonnées, ::lyrics, ::song, ::, commentaires)
   est conservé tel quel, ligne par ligne.
 
 `warp_text(text, factor, tool, warn, info)` retourne le nouveau texte.

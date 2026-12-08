@@ -27,7 +27,7 @@ TODO:
 ::
 
 ::part
-<précisions sur le contenu d'un mouvement>
+<précisions sur le contenu d'une partie d'un morceau>
 TODO:
 ::
 
@@ -120,11 +120,11 @@ Les mises en page ou la ligne de commande peuvent surcharger certaines métadonn
 
 ## Sections
 
-### Chanson nommée
-`::song nom` — nom de chanson (partie d'une compilation), s'applique au bloc suivant. 
+### Morceau nommé
+`::song nom` — nom de morceau (dans une compilation), s'applique au bloc suivant. 
 
-### Partie de chanson nommée (mouvement)
-`::part nom` — partie de chanson (mouvement), s'applique au bloc suivant. 
+### Partie de morceau nommée
+`::part nom` — partie d'un morceau (sous-section de `::song`) : parsée (label conservé, kind `part`) mais **sans incidence sur les layouts pour le moment** (aucun rendu spécifique).
 
 ### Saut de bloc (uniquement si supporté par le layout)
 `::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
@@ -235,14 +235,15 @@ Rendu vertical des paroles : une ligne de couplet (行) qui commence par un marq
 Si aucune section n'est déclarée, les lignes hors métadonnées et commentaires sont considérées comme une section `::tab` implicite.
 
 ### Noms de sections
-`::parts nom` (pluriel), `::song nom` et `::section nom` sont d'anciens noms acceptés comme alias de `::part nom` (renommés avec une info stderr) — `::song` renommé en `::part` ; `::section` était trop générique, `::tab` étant déjà une section.
+`::songs nom` et `::section nom` sont d'anciens noms acceptés comme alias de `::song nom` (renommés avec une info stderr) — `::part` désignait le morceau du 2026-11-23 au 2026-12-07, il désigne désormais une sous-section de `::song` ; `::section` était trop générique, `::tab` étant déjà une section. `::parts` (pluriel) est l'alias de `::part`.
 
 Les fautes de frappe usuelles sont acceptées comme alias et rectifiées en nom canonique par `kkml_clean.py` :
 
 `::tabs` → `::tab`
 `::vocals` → `::vocal`
 `::lyric` → `::lyrics`
-`::parts`/`::songs`/`::song`/`::section` → `::part`.
+`::songs`/`::section` → `::song`.
+`::parts` → `::part`.
 
 
 ### Lignes vides
@@ -406,7 +407,7 @@ Chaque entrée de la carte : `{n, t, dan, case, page, section, token, nature, pa
 
 **Tempo** : `@speed` en BPM, **défaut 104** si absent, exporté dans le JSON de la carte (champ `"speed"`). Les `t` sont en **temps = beats** (1 temps = 1 beat) : `secondes = t × 60 / speed`.
 
-**Événements de contrôle (B2)** : la carte reste **linéaire** — les boucles et fins de morceau sont exportées à part, dans le champ `"controls"` du JSON (pas de `n` : les événements restent exclusivement des notes/silences). Entrée : `{kind, t, dan, case, page, section, token}` (+ `passes` sur les `*_start`) ; `kind` = `loop_start` (`|:`) | `loop_end` (`:|`) | `vocal_loop_start` (`(:`) | `vocal_loop_end` (`:)`) | `song_end` (fin de morceau de chaque section `::part`/`::song`, y compris en medley). Un moteur de navigation (lecteur/MIDI/vidéo) expansionne les boucles à partir de ces marques, comme Portama (`trackCount`/`currentTrack`). **Passages par défaut** (arbitrage 2026-12-01) : boucle instrumentale `|: :|` = **2 passages en tout**, puis le reste de la chanson et arrêt — si la boucle couvre tout le morceau (`|:` en 1re case, `:|` en dernière), le morceau est joué **intégralement 2 fois** (ex. テンヨー節) ; boucle vocale `(: :)` = **nombre de couplets de la section, hors hayashi** — couplets au sens du découpage `::lyrics` (ligne vide OU marqueur de couplet `一、`/`①`/`女　`… en début de ligne ; une ligne entièrement entre parenthèses = hayashi, exclue) — **1 seul passage** (lecture simple) si aucun couplet n'est renseigné. Ex. 安波節 : 6 couplets `一、…六、` → la boucle vocale passe **6 fois**, même si l'export Portama a `trackCount=1`. Les deux nombres de passages sont des **defaults surchargeables** : `@track_count N` (boucle instrumentale) et `@vocal_track_count N` (boucle vocale), métadonnées inspirées du champ Portama `trackCount` (`@trackCount` accepté en alias).
+**Événements de contrôle (B2)** : la carte reste **linéaire** — les boucles et fins de morceau sont exportées à part, dans le champ `"controls"` du JSON (pas de `n` : les événements restent exclusivement des notes/silences). Entrée : `{kind, t, dan, case, page, section, token}` (+ `passes` sur les `*_start`) ; `kind` = `loop_start` (`|:`) | `loop_end` (`:|`) | `vocal_loop_start` (`(:`) | `vocal_loop_end` (`:)`) | ``song_end` (fin de morceau de chaque section `::song`, y compris en compilation). Un moteur de navigation (lecteur/MIDI/vidéo) expansionne les boucles à partir de ces marques, comme Portama (`trackCount`/`currentTrack`). **Passages par défaut** (arbitrage 2026-12-01) : boucle instrumentale `|: :|` = **2 passages en tout**, puis le reste de la chanson et arrêt — si la boucle couvre tout le morceau (`|:` en 1re case, `:|` en dernière), le morceau est joué **intégralement 2 fois** (ex. テンヨー節) ; boucle vocale `(: :)` = **nombre de couplets de la section, hors hayashi** — couplets au sens du découpage `::lyrics` (ligne vide OU marqueur de couplet `一、`/`①`/`女　`… en début de ligne ; une ligne entièrement entre parenthèses = hayashi, exclue) — **1 seul passage** (lecture simple) si aucun couplet n'est renseigné. Ex. 安波節 : 6 couplets `一、…六、` → la boucle vocale passe **6 fois**, même si l'export Portama a `trackCount=1`. Les deux nombres de passages sont des **defaults surchargeables** : `@track_count N` (boucle instrumentale) et `@vocal_track_count N` (boucle vocale), métadonnées inspirées du champ Portama `trackCount` (`@trackCount` accepté en alias).
 
 Options CLI (layout `tuto` uniquement pour l'instant) :
 

@@ -15,7 +15,7 @@ temps, marqueurs de boucle retirés, structure du fichier conservée).
   de fin (quirk documenté) ;
 - sémantique : carte d'événements du fichier développé == séquence déroulée
   expand_playback de l'original (t et tokens, hors quirk ci-dessus) ;
-- le reste du fichier (métadonnées dont @speed, ::lyrics, ::part, commentaires)
+- le reste du fichier (métadonnées dont @speed, ::lyrics, ::song, commentaires)
   est conservé tel quel ; lignes repliées à la largeur de la 1re ligne du bloc.
 
 Usage :
@@ -172,9 +172,9 @@ out, _, _ = expand(SRCQ)
 assert flat_of(out, "tab") == [GO, f"{GO}/{SHI}", GO, f"{GO}/{SHI}", GO5], flat_of(out, "tab")
 print("OK 3b quirk documenté : gobu de la case de fin répétée (niveau case) vs ignorée (player)")
 
-# medley multi-::part : structure conservée, plus de boucles, rendu OK
+# medley multi-::song : structure conservée, plus de boucles, rendu OK
 out, _, _ = expand(MEDLEY.read_text(encoding="utf-8"))
-assert out.count("::part") == MEDLEY.read_text(encoding="utf-8").count("::part")
+assert out.count("::song") == MEDLEY.read_text(encoding="utf-8").count("::song")
 s1 = parse(out)
 with contextlib.redirect_stderr(io.StringIO()):
     ctl1 = k.build_control_map(s1)
@@ -185,7 +185,7 @@ assert len(pages) > 10
 # alignement tab/vocal conservé bloc par bloc
 secs = [s for s in k._build_sections(s1, k.TUTO) if s[2] == "tab"]
 assert all(len(s[1]) == len(s[3] or []) for s in secs)
-print("OK 3c medley : ::part conservés, boucles déroulées, alignement tab/vocal, rendu OK")
+print("OK 3c medley : ::song conservés, boucles déroulées, alignement tab/vocal, rendu OK")
 
 # --------------------------------------------------------------------------- #
 # 4. Sans boucle : texte inchangé ; straddle de tête /B conservé ; commentaires conservés

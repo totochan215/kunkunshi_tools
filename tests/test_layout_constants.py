@@ -66,7 +66,7 @@ def text_of(layout, spec=None):
 
 # 1. Constantes globales
 assert k.META_ORDER == ("author", "composer", "lyricist", "genre", "origin", "choshi")
-assert k.SECTION_KINDS == ("part", "tab", "vocal", "lyrics", "block", "page")
+assert k.SECTION_KINDS == ("song", "part", "tab", "vocal", "lyrics", "block", "page")
 print("OK 1 : constantes globales META_ORDER / SECTION_KINDS")
 
 # 2. Constantes déclarées par layout
