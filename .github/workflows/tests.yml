@@ -56,7 +56,7 @@ jobs:
         run: python3 tests/test_choshi_align.py
       - name: Lancer les tests du tempo @speed en ♩=120 (6 layouts)
         run: python3 tests/test_speed.py
-      - name: Lancer les tests de kkml_timewarp (kkml_doubler / kkml_halver)
+      - name: Lancer les tests de kkml_timewarp (kkml_double / kkml_halve)
         run: python3 tests/test_timewarp.py
       - name: Lancer les tests de kkml_expand (développement des boucles, B5)
         run: python3 tests/test_expand.py

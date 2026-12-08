@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""kkml_doubler.py — double les durées d'un fichier KKML (croches -> noires).
+"""kkml_double.py — double les durées d'un fichier KKML (croches -> noires).
 
 Toutes les durées sont ×2 en temps (1 case = 1 temps -> 2 cases), le bloc
 ::vocal est réaligné sur les cases émises, et `@speed` est ×2 pour conserver
@@ -15,11 +15,11 @@ Exemples (une case = 1 temps) :
     ⚪︎       ->  ⚪︎ .       |: :|  ->  |: :| .
 
 Usage :
-    python3 kkml_doubler.py morceau.kkml                # réécrit le fichier en place
-    python3 kkml_doubler.py -n morceau.kkml             # mode test (dry run, stdout)
-    python3 kkml_doubler.py -n -o double.kkml m.kkml    # écrit dans un autre fichier
+    python3 kkml_double.py morceau.kkml                # réécrit le fichier en place
+    python3 kkml_double.py -n morceau.kkml             # mode test (dry run, stdout)
+    python3 kkml_double.py -n -o double.kkml m.kkml    # écrit dans un autre fichier
 
-Diagnostics sur stderr : kkml_doubler: INFO/WARNING/ERROR.
+Diagnostics sur stderr : kkml_double: INFO/WARNING/ERROR.
 """
 
 import argparse
@@ -27,7 +27,7 @@ import sys
 
 import kkml_timewarp as tw
 
-TOOL = "kkml_doubler"
+TOOL = "kkml_double"
 
 
 def main():

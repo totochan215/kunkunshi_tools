@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""kkml_halver.py — divise par deux les durées d'un fichier KKML (noires -> croches).
+"""kkml_halve.py — divise par deux les durées d'un fichier KKML (noires -> croches).
 
 Toutes les durées sont ÷2 en temps (2 cases temporelles fusionnent en 1),
 le bloc ::vocal est réaligné, et `@speed` est ÷2 pour conserver la durée
@@ -19,11 +19,11 @@ Exemples (une case = 1 temps) :
     A:B C     ->  0,375 hors grille : WARNING, paire inchangée
 
 Usage :
-    python3 kkml_halver.py morceau.kkml                # réécrit le fichier en place
-    python3 kkml_halver.py -n morceau.kkml             # mode test (dry run, stdout)
-    python3 kkml_halver.py -n -o mita.kkml m.kkml      # écrit dans un autre fichier
+    python3 kkml_halve.py morceau.kkml                # réécrit le fichier en place
+    python3 kkml_halve.py -n morceau.kkml             # mode test (dry run, stdout)
+    python3 kkml_halve.py -n -o mita.kkml m.kkml      # écrit dans un autre fichier
 
-Diagnostics sur stderr : kkml_halver: INFO/WARNING/ERROR.
+Diagnostics sur stderr : kkml_halve: INFO/WARNING/ERROR.
 """
 
 import argparse
@@ -31,7 +31,7 @@ import sys
 
 import kkml_timewarp as tw
 
-TOOL = "kkml_halver"
+TOOL = "kkml_halve"
 
 
 def main():

@@ -3,9 +3,9 @@
 """kkml_timewarp.py — moteur de déformation temporelle d'un fichier KKML.
 
 Deux outils en ligne de commande l'utilisent :
-- `kkml_doubler.py` (facteur 2)   : croches -> noires, toutes les durées ×2
+- `kkml_double.py` (facteur 2)   : croches -> noires, toutes les durées ×2
   (en temps), `::vocal` réaligné, `@speed` ×2 pour conserver la durée absolue ;
-- `kkml_halver.py`  (facteur 1/2) : noires -> croches, durées ÷2, `::vocal`
+- `kkml_halve.py`  (facteur 1/2) : noires -> croches, durées ÷2, `::vocal`
   réaligné, `@speed` ÷2. PAS toujours possible : si la subdivision conduit à
   une granularité hors EVENT_GRID (ex. hayabiki `A:B` 0,625 -> 0,3125), WARNING
   + la paire concernée est laissée telle quelle (abandon partiel).
