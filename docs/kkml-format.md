@@ -21,8 +21,14 @@ KKML se base sur le format texte brut encodé en UTF-8, sans utilisation des ext
 @meta valeur
 @cells_per_dan 12
 
+::song
+<précisions sur le contenu d'un morceau>
+TODO:
+::
+
 ::part
-contenu
+<précisions sur le contenu d'un mouvement>
+TODO:
 ::
 
 ::tab
