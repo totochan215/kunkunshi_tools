@@ -49,7 +49,7 @@ Exemple :
       `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
     - `::vocal` — paroles en phonétique alignées sur la tablature,
     - `::lyrics` — paroles complètes avec support éventuel du guide phonétique (ruby), sans alignement sur la tablature.
-      Variantes : `::lyrics-kanji`, `::lyrics-ruby`, `::lyrics-kana`, `::lyrics-romaji`. `::lyrics` est un alias de `::lyrics-ruby` (kanji + rubys).
+      Variantes : `::lyrics-kanji`, `::lyrics-ruby`, `::lyrics-kana`, `::lyrics-romaji`. `::lyrics` est un alias de `::lyrics-ruby`.
 
 *D'autres sections sont en cours de développement.*
 
