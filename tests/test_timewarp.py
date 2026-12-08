@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests de kkml_timewarp.py / kkml_doubler.py / kkml_halver.py (déformation
+"""Tests de kkml_timewarp.py / kkml_double.py / kkml_halve.py (déformation
 temporelle KKML : durées x2 ou /2 en temps, ::vocal réaligné, @speed x2 ou /2
 pour conserver la durée absolue).
 
@@ -38,8 +38,8 @@ sys.path.insert(0, str(ROOT))
 import kkml2svg as k
 import kkml_timewarp as tw
 
-DOUBLER = ROOT / "kkml_doubler.py"
-HALVER = ROOT / "kkml_halver.py"
+DOUBLER = ROOT / "kkml_double.py"
+HALVER = ROOT / "kkml_halve.py"
 ANBA = ROOT / "samples" / "kkml" / "安波節.kkml"
 
 GAP = "合"   # 合
@@ -274,16 +274,16 @@ with tempfile.TemporaryDirectory() as td:
     r = subprocess.run([sys.executable, str(HALVER), "-n", "-o", str(td / "h.kkml"), str(src)],
                        capture_output=True, text=True, cwd=td)
     assert r.returncode == 0 and "@speed 50" in (td / "h.kkml").read_text(encoding="utf-8")
-    assert "kkml_halver: INFO:" in r.stderr, r.stderr
+    assert "kkml_halve: INFO:" in r.stderr, r.stderr
     # en place
     r = subprocess.run([sys.executable, str(DOUBLER), str(src)],
                        capture_output=True, text=True, cwd=td)
     assert r.returncode == 0 and "@speed 200" in src.read_text(encoding="utf-8")
-    assert "kkml_doubler: INFO:" in r.stderr
+    assert "kkml_double: INFO:" in r.stderr
     # entrée illisible -> ERROR exit 1
     r = subprocess.run([sys.executable, str(DOUBLER), str(td / "nope.kkml")],
                        capture_output=True, text=True, cwd=td)
-    assert r.returncode == 1 and "kkml_doubler: ERROR:" in r.stderr
+    assert r.returncode == 1 and "kkml_double: ERROR:" in r.stderr
 print("OK 7 CLI : -n stdout, -n -o, réécriture en place, ERROR exit 1, préfixes stderr")
 
 print("\nTous les tests timewarp (doubler/halver) passent.")
