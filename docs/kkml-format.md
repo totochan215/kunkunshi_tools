@@ -38,6 +38,12 @@ les points `.` et syllabes subdivisent chaque temps en parts égales. Chaque lig
 début et de fin du chant.>
 ::
 
+::melody
+<mélodie de du chant alignée sur vocal::, en utilisant le même système que
+la tablatures>
+TODO:
+::
+
 ::lyrics
 <paroles en texte libre organisées par couplets, indépendamment des temps. 
 Ruby supporté.>
