@@ -42,9 +42,8 @@ Exemple :
 
 *Extrait de かぎやで風節 (Kajadifu bushi)*
 
-- Métadonnées : `@title`, `@choshi` (`@tuning` = alias accepté), `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
-  `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, etc. (`@source` : source de la
-  version du morceau, texte libre, non affiché dans le SVG — information KKML uniquement)
+- Métadonnées : `@title`, `@choshi`, `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
+  `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, `@source` etc.
 - Sections :
     - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = 1 croche pointée + 1 double croche,
       `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
