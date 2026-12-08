@@ -163,19 +163,20 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_double.py / kkml_halve.py
 
-**Déforme temporellement** un fichier KKML (moteur commun `kkml_timewarp.py`), pour la
-portabilité de la grille KKML (1 case = 1 temps) ↔ Portama (1 cellule = 1 croche = ½ temps) :
+**Déforme temporellement** un fichier KKML (moteur commun `kkml_timewarp.py`) :
 
 - `kkml_double.py` : croches → noires, toutes les durées ×2 en temps (`A` → `A .`,
-  `A/B` → `A B`, `A:B` → `A -/B`), `::vocal` réaligné, `@speed` ×2 ;
-- `kkml_halve.py` : inverse — noires → croches, durées ÷2 (`A B` → `A/B`,
-  `A/B C/D` → `A:B:C:D`), `::vocal` réaligné, `@speed` ÷2. Pas toujours possible :
-  si la fusion conduit à une granularité non supportée (offsets hors grille intra-case
+  `A/B` → `A B`, `A:B` → `A -/B`), `::vocal` réaligné, `@speed` ×2 ; si `@rhythm` et `@rhythm_mode`
+  sont définis à 50 alors ils passent à 100, sinon inchangés.
+- `kkml_halve.py` (inverse de `kkml_double.py`) : noires → croches, durées ÷2 (`A B` → `A/B`,
+  `A/B C/D` → `A:B:C:D`), `::vocal` réaligné, `@speed` ÷2 ; si `@rhythm` et `@rhythm_mode`
+  sont définis à 100 alors ils passent à 50, sinon inchangés. 
+  Opération pas toujours possible : si la fusion conduit à une granularité non supportée (offsets hors grille intra-case
   `0, 0,25, 0,5, 0,75`, ex. hayabiki `A:B` 0,75 → 0,375), WARNING + paire laissée telle quelle.
 
 Dans les deux cas la **durée absolue est conservée** (`@speed` ajusté ; inséré avec le
 défaut 104 BPM × facteur s'il est absent). Case vide `-` (0 temps) et straddle de tête
-`/B` (anacrise) : conservés tels quels (WARNING pour le straddle). Le reste du fichier
+`/B` (anacrouse) : conservés tels quels (WARNING pour le straddle). Le reste du fichier
 (`::lyrics`, métadonnées, commentaires) est inchangé, ligne par ligne.
 
     python3 kkml_double.py morceau.kkml                # réécrit le fichier en place
