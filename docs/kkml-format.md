@@ -98,7 +98,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@frame_width`   | défaut du layout | Épaisseur du filet de cadre, en pt (nombre positif ou nul). **`0` = cadre non affiché** (le cadre virtuel se confond alors avec le hanmen). Défaut `nomura` : `1.5`, autres layouts : `0` |
 | `@cell_color`    | défaut du layout | Couleur des cases et de la bande marker, format HTML. Défauts : `#bbbbbb` (vertical, chindami, mega), `#999999` (horizontal, tuto), `#333333` (nomura) |
 | `@cell_width`    | défaut du layout | Épaisseur des filets de cases, en pt. Défauts : `0.75` (vertical, horizontal, tuto, mega), `0.6` (nomura, chindami) |
-| `@arrow_color`   | défaut du layout | Couleur des flèches de répétition `|: :|` et des symboles vocaux ⚪⚫, format HTML. Mêmes défauts que `@cell_color` |
+| `@arrow_color`   | défaut du layout | Couleur des flèches de répétition (boucle instrumentale, boucle vocale) et des symboles vocaux (koedashi, koekiri), format HTML. Mêmes défauts que `@cell_color` |
 | `@arrow_width`   | défaut du layout | Épaisseur des flèches de boucles, en pt. Mêmes défauts que `@cell_width` |
 | `@rep_fill`      | `off`      | Têtes des **flèches de répétition instrumentale** `|: :|` : `on` = remplies (couleur `@arrow_color`), `off` = creuses (défaut). Ancien nom `@arrow_fill` accepté et rectifié en `@rep_fill` par le cleaner |
 | `@vrep_fill`     | `off`      | **Disques de répétition vocale** `(: :)` : `on` = remplis (couleur `@arrow_color`), `off` = creux (défaut) — indépendant de `@rep_fill` |
