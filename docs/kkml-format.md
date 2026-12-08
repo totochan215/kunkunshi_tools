@@ -76,7 +76,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@source`        | —          | Source de la version du morceau (recueil chindami, recueil nomura, site web, production personnelle, etc.). Texte libre.|
 | `@copyright`     | —          | Précisions sur les droits de propriété intellectuelle. Texte libre. TODO: |
 | `@comment`       | —          | Commentaire. Texte libre.        |
-| `@choshi`        | `本調子`    | Accordage relatif. Valeurs autorisées : `本調子` (honchoushi), `二揚げ` (niage), `三下げ` (sansage), `一二揚げ`(ichiniage), `一揚げ`(ichisage). Ancien nom `@tuning` accepté (alias) |
+| `@choshi`        | `本調子`    | Accordage relatif. `本調子` : honchoushi, `二揚げ` :niage, `三下げ` : sansage, `一二揚げ` : ichiniage, `一揚げ`: ichisage. Ancien nom `@tuning` accepté (alias) |
 | `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ou 合 + 1 ton (accordages 一揚げ, 一二揚げ). **Esclave de `@chogen`** : utilisé si `@chogen` absent. `@chogen` = `5` équivaut à `@base_note` = `C3`. En cas d'incohérence : WARNING + `@chogen` retenu. `@chogen` est déduit à l'export Portama (`chogen` = midi − 55). |
 | `@layout`        | `vertical` | Modèle de mise en page : `vertical`, `horizontal`, `nomura`, `chindami`, `tuto` ou `mega` (voir [svg-layout.md](svg-layout.md)) |
 | `@page_base`     | `1`        | Numéro affiché sur la 1ère page (layouts à page fixe `nomura`/`chindami`/`mega`. Les pages suivantes s'incrémentent automatiquement. Entier >= 1 |
