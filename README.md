@@ -153,7 +153,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_beautify.py
 
-**Embellit** un fichier KKML pour l'édition en **chasse fixe** : dans les sections `::tab` et `::vocal`, les tokens sont d'abord normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes (les caractères CJK pleine chasse comptent double). Le reste du fichier est inchangé. Idempotent. Rendu SVG inchangé.
+**Embellit** un fichier KKML pour l'édition en **chasse fixe** : dans les sections `::tab` et `::vocal`, les tokens sont d'abord normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes. Le reste du fichier est inchangé. Idempotent. Rendu SVG inchangé.
 
     python3 kkml_beautify.py morceau.kkml                  # réécrit le fichier en place
     python3 kkml_beautify.py -n morceau.kkml               # mode test (dry run)
