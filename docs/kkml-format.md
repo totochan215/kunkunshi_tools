@@ -110,7 +110,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@rhythm`        | —          | Rythme (champ Portama `rhythm`, chaîne). Valeur stockée telle quelle          |
 | `@rhythm_mode`   | —          | Mode rythmique (champ Portama `rhythmMode`, chaîne). Valeur stockée telle quelle |
 | `@track_count`   | `2`        |  Nombre de passages de la boucle instrumentale (inspiré du champ Portama `trackCount`). `@trackCount` accepté (alias). |
-| `@vocal_track_count` | nb de couplets | **Nombre de passages de la boucle vocale `(: :)`** ; défaut = nombre de couplets de la section (hors hayashi), 1 si aucun renseigné. Entier ≥ 1, sinon WARNING + défaut |
+| `@vocal_track_count` | nb de couplets | Nombre de passages de la boucle vocale ; défaut : nombre de couplets de la section (hors hayashi), 1 si aucun couplet saisi dans ::lyrics ::. |
 
 Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_color`, `frame_color`, `frame_width`, `cell_color`, `cell_width`, `arrow_color`, `arrow_width`, `rep_fill`, `vrep_fill`, `circle_width` du `LayoutSpec` de `kkml2svg.py`) ; la métadonnée KKML correspondante surcharge le défaut du layout. Une valeur invalide (couleur non HTML, épaisseur non positive, `rep_fill`/`vrep_fill` autre que `on`/`off`) est ignorée avec un `AVERTISSEMENT` et le défaut du layout s'applique. Chindami : `cell_width = arrow_width = 0.4` (filets 0,4 pt), `rep_fill = on` par défaut (flèches instrumentales pleines : seule la tête est remplie, la queue en L du path porte `fill="none"`), `vrep_fill = off` (disques vocaux creux), `circle_width = 0.5` (cercles de 尺).
 
