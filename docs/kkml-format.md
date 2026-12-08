@@ -67,20 +67,20 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 |------------------|------------|-----------------------------------|
 | `@format`        | `KKML`     | Format de fichier                 |
 | `@version`       | 0.1        | Numéro de version du format       |
-| `@title`         | —          | Titre du morceau (ruby supporté)  |
-| `@genre`         | —          | Genre musical (ruby supporté)     |
-| `@author`        | —          | Auteur du morceau (ruby supporté) |
-| `@composer`      | —          | Compositeur (ruby supporté)       |
-| `@lyricist`      | —          | Parolier (ruby supporté)          |
-| `@origin`        | —          | Origine (ruby supporté)           |
+| `@title`         | —          | Titre du morceau *(ruby supporté)*|
+| `@genre`         | —          | Genre musical *(ruby supporté)*   |
+| `@author`        | —          | Auteur du morceau *(ruby supporté)*|
+| `@composer`      | —          | Compositeur *(ruby supporté)*     |
+| `@lyricist`      | —          | Parolier *(ruby supporté)*        |
+| `@origin`        | —          | Origine *(ruby supporté)*         |
 | `@source`        | —          | Source de la version du morceau (recueil chindami, recueil nomura, site web, production personnelle, etc.). Texte libre.|
 | `@copyright`     | —          | Précisions sur les droits de propriété intellectuelle. Texte libre. TODO: |
 | `@comment`       | —          | Commentaire. Texte libre.        |
-| `@choshi`        | `本調子`    | Accordage relatif. `本調子` : honchoushi, `二揚げ` : niage, `三下げ` : sansage, `一二揚げ` : ichiniage, `一揚げ`: ichisage. *Ancien nom `@tuning` accepté (alias)* |
+| `@choshi`        | `本調子`    | Accordage relatif. `本調子` : honchoushi, `二揚げ` : niage, `三下げ` : sansage, `一二揚げ` : ichiniage, `一揚げ`: ichisage. *Ancien nom `@tuning` accepté (alias).* |
 | `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ou 合 + 1 ton (accordages 一揚げ, 一二揚げ). **Esclave de `@chogen`** : utilisé si `@chogen` absent. `@chogen` = `5` équivaut à `@base_note` = `C3`. En cas d'incohérence : WARNING + `@chogen` retenu. `@chogen` est déduit à l'export Portama (`chogen` = midi − 55). |
 | `@layout`        | `vertical` | Modèle de mise en page : `vertical`, `horizontal`, `nomura`, `chindami`, `tuto` ou `mega` (voir [svg-layout.md](svg-layout.md)) |
 | `@page_base`     | `1`        | Numéro affiché sur la 1ère page (layouts à page fixe `nomura`/`chindami`/`mega`. Les pages suivantes s'incrémentent automatiquement. Entier >= 1 |
-| `@tuto_page_size` | `1280x720` | Layout `tuto` uniquement : dimensions de la page en pixels (`LxH`) ; chaque page SVG fait exactement LxH. Ancien nom `@tuto_block` accepté (alias) |
+| `@tuto_page_size` | `1280x720` | Layout `tuto` uniquement : dimensions de la page en pixels (`LxH`) ; chaque page SVG fait exactement LxH. *Ancien nom `@tuto_block` accepté (alias).* |
 | `@dans_per_page` | —          | **Déprécié** — Nombre max de *dans* par page avant un saut de page forcé. La capacité de page est dérivée du layout (`tab_blocks` × `dans_per_block`, propriété `page_dans_cap` du `LayoutSpec`) ; cette méta n'est conservée que comme simple plafond (vertical/tuto/mega), sans effet en nomura/chindami/horizontal (page imposée). Ancien nom `@page_dans` accepté (alias) |
 | `@mega_dans`     | `32`       | **Déprécié** — Layout `mega` uniquement : ancienne surcharge du nombre de colonnes (*dans*) par bloc horizontal. Remplacé par le champ `dans_per_block` du `LayoutSpec` mega (propriété du bloc fixée par le layout ; 2 blocs/page A3, donc 64 dans/page par défaut, la largeur des cases s'adapte). Conservé comme simple surcharge de la valeur effective en mega |
 | `@cells_per_dan` | —          | Nombre de cellules par *dan*. Utilisé par `kkml_clean.py` comme indice de repli pour ::tab et ::vocals. Utilisé par les mises en page `vertical` et `horizontal` (défaut `12`) et `tuto` (défaut `8`), mais pas par `chindami`, `nomura` et `mega`, qui imposent la valeur `12`). `-c n` en CLI. Ancien nom `@cols` accepté mais non canonique. |
