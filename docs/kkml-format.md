@@ -107,9 +107,9 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@musicno`       | —          | Numéro de morceau (champ Portama `musicno`, entier). Valeur stockée telle quelle ; affichée en layout `chindami` (tronquée mod 1000 si > 999) |
 | `@chogen`        | `5`        | Accordage absolu (champ Portama `chogen`, chaîne, ex. `"5"`). Valeur stockée telle quelle. **Maître** pour les hauteurs : `midi = 55 + chogen` (`chogen = 5` ⇔ `C3` = 60, unité = demi-ton — validé 2026-12-01, cf. main.js Portama) ; `@base_note` esclave, utilisé si `@chogen` absent. |
 | `@speed`         | 104        | Tempo en BPM. |
-| `@rythm`         | —          | Rythme (champ Portama `rhythm`, chaîne). Valeur stockée telle quelle          |
-| `@rythm_mode`    | —          | Mode rythmique (champ Portama `rhythmMode`, chaîne). Valeur stockée telle quelle |
-| `@track_count`   | `2`        | **Nombre de passages de la boucle instrumentale `|: :|`** (inspiré du champ Portama `trackCount` ; alias `@trackCount` accepté). Surcharge le défaut 2 (2 passages en tout, puis le reste de la chanson) |
+| `@rhythm`        | —          | Rythme (champ Portama `rhythm`, chaîne). Valeur stockée telle quelle          |
+| `@rhythm_mode`   | —          | Mode rythmique (champ Portama `rhythmMode`, chaîne). Valeur stockée telle quelle |
+| `@track_count`   | `2`        |  Nombre de passages de la boucle instrumentale (inspiré du champ Portama `trackCount`). `@trackCount` accepté (alias). |
 | `@vocal_track_count` | nb de couplets | **Nombre de passages de la boucle vocale `(: :)`** ; défaut = nombre de couplets de la section (hors hayashi), 1 si aucun renseigné. Entier ≥ 1, sinon WARNING + défaut |
 
 Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_color`, `frame_color`, `frame_width`, `cell_color`, `cell_width`, `arrow_color`, `arrow_width`, `rep_fill`, `vrep_fill`, `circle_width` du `LayoutSpec` de `kkml2svg.py`) ; la métadonnée KKML correspondante surcharge le défaut du layout. Une valeur invalide (couleur non HTML, épaisseur non positive, `rep_fill`/`vrep_fill` autre que `on`/`off`) est ignorée avec un `AVERTISSEMENT` et le défaut du layout s'applique. Chindami : `cell_width = arrow_width = 0.4` (filets 0,4 pt), `rep_fill = on` par défaut (flèches instrumentales pleines : seule la tête est remplie, la queue en L du path porte `fill="none"`), `vrep_fill = off` (disques vocaux creux), `circle_width = 0.5` (cercles de 尺).
