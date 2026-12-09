@@ -30,7 +30,7 @@ les lignes du bloc sont ensuite repliées à la largeur de la 1re ligne) :
 - marques de boucle (|: :| (: :) attachées aux tokens : début sur la 1re case
   émise, fin sur la dernière (doubler) ; reprises sur la case fusionnée
   (halver) ;
-- straddle de tête `/B` (anacrise t-0,5) : NON déformable (t-1 ou t-0,25 hors
+- straddle de tête `/B` (anacrouse t-0,5) : NON déformable (t-1 ou t-0,25 hors
   grille) -> WARNING + token conservé tel quel ;
 - ::vocal : réaligné sur les cases émises (même appariement que ::tab).
   Doubler : les éléments du token (cf. _vocal_elements) sont distribués aux
@@ -39,7 +39,7 @@ les lignes du bloc sont ensuite repliées à la largeur de la 1re ligne) :
   koedashi/koekiri). Halver : concaténation des deux tokens (`-` = aucun) ;
 - @speed : valeur ×facteur ; absent -> inséré avec DEFAULT_SPEED ×facteur,
   pour conserver la durée absolue ; valeur illisible -> WARNING + inchangé ;
-- tout le reste du fichier (autres métadonnées, ::lyrics, ::part, ::, commentaires)
+- tout le reste du fichier (autres métadonnées, ::lyrics, ::song, ::, commentaires)
   est conservé tel quel, ligne par ligne.
 
 `warp_text(text, factor, tool, warn, info)` retourne le nouveau texte.
@@ -294,7 +294,7 @@ def _warp_block(tab_lines, voc_lines, factor, warn, info):
     if tab_lines and tab_lines[0] and tab_lines[0][0].startswith("/"):
         lead = tab_lines[0][0]
         tab_lines[0] = tab_lines[0][1:]
-        warn(f"straddle de tête '{lead}' (anacrise t-0,5) non déformable "
+        warn(f"straddle de tête '{lead}' (anacrouse t-0,5) non déformable "
              f"(t-1 ou t-0,25 hors grille) : conservé tel quel")
     if not any(tab_lines):
         # bloc vide : on conserve tel quel (y compris le vocal s'il existe)

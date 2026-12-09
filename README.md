@@ -106,7 +106,7 @@ Convertit un fichier KKML en **fichier MIDI standard (SMF, format 1)** : la cart
     python3 kkml2mid.py chanson.kkml                  # -> chanson.mid
     cat chanson.kkml | python3 kkml2mid.py - > chanson.mid   # stdin -> stdout
 
-Fichier produit : 2 pistes — tempo (`@speed` BPM, défaut 104, 1 temps = 1 beat = 1 noire, mesure 4/4) et notes avec **program change GM n°107 Shamisen (valeur 106 en 0-based)** canal 0. PPQ 480 ticks/noire, durées = écart entre onsets (1 temps pour la dernière note), anacrose (`/B` en tête de bloc `::tab`, t négatif) décalée pour que le 1er onset soit à tick 0, silences ignorées, accords = plusieurs note-on au même tick, ornements = vélocité 112.
+Fichier produit : 2 pistes — tempo (`@speed` BPM, défaut 104, 1 temps = 1 beat = 1 noire, mesure 4/4) et notes avec **program change GM n°107 Shamisen (valeur 106 en 0-based)** canal 0. PPQ 480 ticks/noire, durées = écart entre onsets (1 temps pour la dernière note), anacrouse (`/B` en tête de bloc `::tab`, t négatif) décalée pour que le 1er onset soit à tick 0, silences ignorées, accords = plusieurs note-on au même tick, ornements = vélocité 112.
 
 Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq N` (défaut 480), `--program N` (0-based, défaut `106` = GM n°107 "Shamisen" ; `107` = GM n°108 "Koto"), `--channel N` (défaut 0), `--speed BPM` (surcharge `@speed`).
 
@@ -132,7 +132,7 @@ métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rythm`, 
 `@musicno`, `@base_note` <-> `chogen`, `@cells_per_dan` -> `cellsPerDan`, `@track_count` /
 `@vocal_track_count` -> `trackCount`), `orientation` forcé « landscape ».
 
-Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrise, non représentable
+Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrouse, non représentable
 en Portama), `@track_count` instrumental non représentable, ornements hors grille (`v`, `<`),
 positions des 6 sous-positions vocales réduites à 3 (perte documentée), layouts KKML ignorés.
 Round-trip vérifié : `portama2kkml` -> `kkml2portama` redonne score + métadonnées identiques
@@ -195,10 +195,10 @@ continue ; boucle vocale `(: ... :)` = × nombre de couplets de la section hors 
 `@vocal_track_count`). Le bloc `::vocal` attenant est déroulé en même temps ; les marqueurs de boucle
 sont retirés des tokens émis (un pur marqueur devient un tenu `.` qui garde le temps) ; case vide `-`
 rattachée à sa case précédente ; straddle de tête `/B` conservé. Le reste du fichier (métadonnées —
-`@speed` inchangé, la durée absolue croît, c'est le but — `::lyrics`, `::part`, commentaires) est
+`@speed` inchangé, la durée absolue croît, c'est le but — `::lyrics`, `::song`, commentaires) est
 conservé tel quel. Sans boucle : texte inchangé (INFO). Note : expansion au niveau des cases, donc une
-sous-partie à cheval (gobu `A/B`) de la case de fin de boucle est répétée à chaque passage, alors que
-le player (niveau événements) ignore les onsets fractionnaires > t_end de la case de fin (quirk connu).
+sous-partie à cheval (gobu `A/B`) de la case de fin de boucle est répétée à chaque passage — comme dans
+le player (niveau événements) : la case de fin [t_end, t_end+1[ est incluse en entier dans chaque passage.
 
     python3 kkml_expand.py morceau.kkml                  # réécrit le fichier en place
     python3 kkml_expand.py -n morceau.kkml               # mode test (dry run)
@@ -208,12 +208,12 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_split.py
 
-Sépare une compilation KKML en **un fichier KKML par chanson** (`::part` ; `::song`/`::section` = alias).
+Sépare une compilation KKML en **un fichier KKML par morceau** (`::song` ; `::songs`/`::section` = alias).
 
 - les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
-- le label de `::part` devient le `@title` du fichier produit (remplacé en place) ;
-- un fichier sans `::part` est laissé inchangé ;
-- les lignes vides de fin de part sont supprimées (forme canonique).
+- le label de `::song` devient le `@title` du fichier produit (remplacé en place) ;
+- un fichier sans `::song` est laissé inchangé ;
+- les lignes vides de fin de morceau sont supprimées (forme canonique).
 
     python3 kkml_split.py medley.kkml                  # -> medley-1.kkml, medley-2.kkml, ...
     python3 kkml_split.py medley.kkml -o out/base      # -> out/base-1.kkml, ...
@@ -224,7 +224,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 ### kkml_merge.py
 
 Fusionne plusieurs morceaux KKML en **une compilation** (inverse de `kkml_split.py`) : chaque
-fichier devient une part `::part <label>` (label = `@title` du fichier, ou son nom de fichier sans
+fichier devient un morceau `::song <label>` (label = `@title` du fichier, ou son nom de fichier sans
 extension sans `@title`). En-tête commun = métadonnées du 1er fichier, ordre conservé (même clé, valeurs différentes
 → WARNING, le 1er fichier fait foi) ; `-t` donne un `@title` à la compilation elle-même.
 

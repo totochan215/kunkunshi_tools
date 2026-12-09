@@ -45,8 +45,7 @@
 <text x="421.86324999999994" y="279.85935833333326" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">ロ尺</text>
 <text x="421.86324999999994" y="339.60102499999994" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下老</text>
 <text x="421.86324999999994" y="399.3426916666666" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下八</text>
-<circle cx="437.46324999999996" cy="450.81635833333326" r="16.445" fill="none" stroke="black" stroke-width="1"/>
-<text x="437.46324999999996" y="459.0843583333333" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black">尺</text>
+<text x="421.86324999999994" y="459.0843583333333" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下尺</text>
 <text x="437.46324999999996" y="518.8260249999998" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black">尺</text>
 <text x="437.46324999999996" y="578.5676916666665" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black">尺</text>
 <text x="421.86324999999994" y="698.0510249999999" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">イ中</text>
@@ -76,9 +75,8 @@
 <text x="373.41467857142857" y="264.7793583333333" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26" fill="black">⌝</text>
 <text x="344.0346785714285" y="339.60102499999994" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下老</text>
 <text x="354.8025357142857" y="358.0838583333333" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="22" fill="black">∨</text>
-<circle cx="359.63467857142854" cy="391.0746916666666" r="16.445" fill="none" stroke="black" stroke-width="1"/>
-<text x="359.63467857142854" y="399.3426916666666" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black">尺</text>
-<text x="344.81467857142854" y="410.7826916666666" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="28" fill="black">⌞</text>
+<text x="344.0346785714285" y="399.3426916666666" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下尺</text>
+<text x="357.8025357142857" y="410.7826916666666" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="28" fill="black">⌞</text>
 <text x="336.23467857142856" y="459.0843583333333" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="46.800000000000004" lengthAdjust="spacingAndGlyphs">イ下尺</text>
 <text x="383.0346785714285" y="456.7443583333333" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="34" fill="black">｀</text>
 <text x="344.0346785714285" y="518.8260249999998" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">ロ尺</text>
@@ -86,7 +84,7 @@
 <text x="359.63467857142854" y="578.5676916666665" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black">合</text>
 <text x="377.8346785714285" y="573.3676916666665" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="13" fill="black">♯</text>
 <text x="344.0346785714285" y="638.3093583333331" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下老</text>
-<text x="349.07991666666663" y="636.0833583333331" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="19" fill="black">㊀</text>
+<text x="336.5525357142857" y="633.8573583333331" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="12" fill="black">㊀</text>
 <text x="344.0346785714285" y="698.0510249999999" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">イ五</text>
 <text x="344.0346785714285" y="757.7926916666664" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">ロ五</text>
 <line x1="297.63824999999997" y1="62.49552499999999" x2="297.63824999999997" y2="779.3955249999999" stroke="#333333" stroke-width="0.6"/>
@@ -121,9 +119,8 @@
 <text x="303.3861071428571" y="324.52102499999995" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26" fill="black">⌝</text>
 <text x="266.2061071428571" y="399.3426916666666" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">ロ老</text>
 <text x="313.00610714285716" y="399.8626916666666" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="34" fill="black">゜</text>
-<circle cx="281.8061071428571" cy="450.81635833333326" r="16.445" fill="none" stroke="black" stroke-width="1"/>
-<text x="281.8061071428571" y="459.0843583333333" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black">尺</text>
-<text x="271.2513452380952" y="456.85835833333323" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="19" fill="black">㊀</text>
+<text x="266.2061071428571" y="459.0843583333333" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="26.0" fill="black" textLength="31.2" lengthAdjust="spacingAndGlyphs">下尺</text>
+<text x="258.72396428571426" y="454.63235833333323" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="12" fill="black">㊀</text>
 <text x="281.8061071428571" y="506.56469166666653" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="20" fill="black">尺</text>
 <text x="281.8061071428571" y="527.8846916666665" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="20" fill="black" textLength="24" lengthAdjust="spacingAndGlyphs">ロ合</text>
 <text x="293.8061071428571" y="510.22469166666656" text-anchor="middle" font-family="Hiragino Mincho ProN, YuMincho, 'MS PMincho', Noto Serif CJK JP, serif" font-size="34" fill="black">｀</text>

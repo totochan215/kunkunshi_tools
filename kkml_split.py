@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""kkml_split.py — sépare un medley KKML en un fichier KKML par chanson (::part).
+"""kkml_split.py — sépare un medley KKML en un fichier KKML par chanson (::song).
 
 Un fichier KKML peut contenir plusieurs morceaux (medley) déclarés par des
-marqueurs `::part <titre>` / `::song` / `::section` (alias). Portama (et d'autres
+marqueurs `::song <titre>` / `::song` / `::section` (alias). Portama (et d'autres
 outils mono-morceau) ne gère pas les medleys : ce séparateur produit **N fichiers
 KKML, un par chanson**.
 
 Règles :
 - un "morceau" = les blocs de contenu (::tab/::vocal/::lyrics et fermetures `::`)
-  qui suivent un marqueur ::part, jusqu'au prochain ::part ; le contenu avant le
-  1er ::part forme un morceau sans titre de part (label None) ;
+  qui suivent un marqueur ::song, jusqu'au prochain ::song ; le contenu avant le
+  1er ::song forme un morceau sans titre (label None) ;
 - les lignes de métadonnées (@…), quel que soit leur emplacement, sont copiées
   EN HAUT de chaque fichier produit (ordre conservé) ;
-- si le morceau a un label ::part, il devient le `@title` du fichier produit
+- si le morceau a un label ::song, il devient le `@title` du fichier produit
   (le @title global est remplacé ; sans label, le @title global est conservé) ;
-- tout le reste (sections, commentaires, lignes vides) est conservé tel quel, SAUF les lignes vides de fin de part (supprimées : forme canonique, round-trip split/merge byte-identique sur fichiers canoniques) ;
-- un fichier sans aucun ::part retourne un seul morceau (texte inchangé).
+- tout le reste (sections, commentaires, lignes vides) est conservé tel quel, SAUF les lignes vides de fin de morceau (supprimées : forme canonique, round-trip split/merge byte-identique sur fichiers canoniques) ;
+- un fichier sans aucun ::song retourne un seul morceau (texte inchangé).
 
 Utilisé par kkml2portama.py (qui produit alors un JSON Portama par chanson).
 
@@ -36,7 +36,7 @@ import sys
 
 import kkml2svg as k
 
-_PART_KINDS = {"part", "song", "section"}   # SECTION_ALIASES -> "part"
+_SONG_KINDS = {"song"}   # kind canonique ; ::part = sous-section de ::song = contenu, PAS un marqueur de scission
 
 
 def _section_kind(stripped):
@@ -59,14 +59,14 @@ def _section_kind(stripped):
 
 def split_text(text, tool="kkml_split", warn=None, info=None):
     """Sépare un texte KKML (medley) en liste de (label, texte KKML d'un morceau).
-    label = titre du ::part (None si contenu avant le 1er ::part / pas de part)."""
+    label = titre du ::song (None si contenu avant le 1er ::song)."""
     if warn is None:
         warn = lambda m: print(f"{tool}: WARNING: {m}", file=sys.stderr)
     if info is None:
         info = lambda m: print(f"{tool}: INFO: {m}", file=sys.stderr)
     lines = text.splitlines()
     meta_lines = []          # toutes les lignes @… (métadonnées globales), ordre conservé
-    parts = []               # [(label, [lignes de contenu])]
+    songs = []               # [(label, [lignes de contenu])]
     cur_label = None
     cur_lines = None
     for ln in lines:
@@ -75,31 +75,31 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
         if s.startswith("@") and not s.startswith("::"):
             meta_lines.append(ln)
             continue
-        if kind in _PART_KINDS:
+        if kind in _SONG_KINDS:
             label = s[2:].strip().split(None, 1)[1].strip() if len(s[2:].strip().split(None, 1)) > 1 else ""
-            parts.append((label or None, []))
-            cur_label, cur_lines = parts[-1][0], parts[-1][1]
+            songs.append((label or None, []))
+            cur_label, cur_lines = songs[-1][0], songs[-1][1]
             continue
         if cur_lines is None:
             if not s:
-                continue          # lignes vides avant le 1er contenu/::part : ignorées
-            # contenu avant le 1er ::part : morceau sans label
-            parts.append((None, []))
-            cur_label, cur_lines = None, parts[-1][1]
+                continue          # lignes vides avant le 1er contenu/::song : ignorées
+            # contenu avant le 1er ::song : morceau sans label
+            songs.append((None, []))
+            cur_label, cur_lines = None, songs[-1][1]
         cur_lines.append(ln)
-    if not parts:
+    if not songs:
         return [(None, text)]
 
     out = []
     has_title = any(re.match(r"\s*@title\b", m) for m in meta_lines)
-    for label, content in parts:
-        # forme canonique : pas de lignes vides de fin de part (la s\u00e9paration entre
-        # parts est rajout\u00e9e par kkml_merge) -> round-trip split/merge byte-identique
+    for label, content in songs:
+        # forme canonique : pas de lignes vides de fin de morceau (la s\u00e9paration entre
+        # morceaux est rajout\u00e9e par kkml_merge) -> round-trip split/merge byte-identique
         while content and not content[-1].strip():
             content.pop()
         metas = list(meta_lines)
         if label is not None:
-            # le label ::part devient le @title du morceau (remplac\u00e9 EN PLACE,
+            # le label ::song devient le @title du morceau (remplac\u00e9 EN PLACE,
             # ordre des m\u00e9tadonn\u00e9es conserv\u00e9 ; sinon ins\u00e9r\u00e9 en t\u00eate)
             if has_title:
                 metas = [f"@title {label}" if re.match(r"\s*@title\b", m) else m
@@ -110,7 +110,7 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
         body = metas + ([""] if metas and any(l.strip() for l in content) else []) + content
         out.append((label, "\n".join(body) + ("\n" if text.endswith("\n") else "")))
     if len(out) == 1:
-        return [(out[0][0], text)]   # pas de ::part : texte inchangé
+        return [(out[0][0], text)]   # pas de ::song : texte inchangé
     info(f"medley séparé en {len(out)} morceaux")
     return out
 
@@ -123,7 +123,7 @@ def _ensure_parent(path):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Sépare un medley KKML en un fichier KKML par chanson (::part).")
+        description="Sépare un medley KKML en un fichier KKML par chanson (::song).")
     ap.add_argument("input", help="fichier KKML d'entrée (medley ou morceau simple)")
     ap.add_argument("-n", "--dry-run", action="store_true",
                     help="mode test : affiche le(s) morceau(x) sur stdout")
@@ -137,27 +137,27 @@ def main():
         print(f"kkml_split: ERROR: lecture impossible : {e}", file=sys.stderr)
         sys.exit(1)
 
-    parts = split_text(text)
+    songs = split_text(text)
 
     if args.dry_run:
-        for i, (label, t) in enumerate(parts):
-            if len(parts) > 1:
+        for i, (label, t) in enumerate(songs):
+            if len(songs) > 1:
                 print(f"# ===== morceau {i + 1}" + (f" : {label}" if label else "") + " =====")
             sys.stdout.write(t)
         return
 
-    if len(parts) == 1:
+    if len(songs) == 1:
         if not args.output:
-            print("kkml_split: INFO: un seul morceau (pas de ::part) : rien à séparer, "
+            print("kkml_split: INFO: un seul morceau (pas de ::song) : rien à séparer, "
                   "fichier inchangé", file=sys.stderr)
             return
         _ensure_parent(args.output)
         with open(args.output, "w", encoding="utf-8") as f:
-            f.write(parts[0][1])
+            f.write(songs[0][1])
         print(f"kkml_split: INFO: morceau écrit dans {args.output}", file=sys.stderr)
         return
     base = args.output or os.path.splitext(args.input)[0]
-    for i, (label, t) in enumerate(parts):
+    for i, (label, t) in enumerate(songs):
         target = f"{base}-{i + 1}.kkml"
         _ensure_parent(target)
         with open(target, "w", encoding="utf-8") as f:

@@ -7,7 +7,7 @@
   0xC0 106 = GM n°107 Shamisen canal 0, note-on/off). Hauteur par kandokoro_midi
   (@choshi/@base_note du KKML), boucles expansées (expand_playback), silences
   ignorées (le temps passe), accords = plusieurs note-on au même tick,
-  ornements = vélocité 112, anacrose (t<0) décalée pour 1er onset à tick 0,
+  ornements = vélocité 112, anacrouse (t<0) décalée pour 1er onset à tick 0,
   durées = écart inter-onset (1 temps pour la dernière).
 - CLI : -o, nom par défaut <base>.mid, stdin -> stdout, --ppq, --program,
   --channel, --speed, avertissements (ppq/programme/canal invalides, choshi
@@ -177,12 +177,12 @@ assert [(t, p) for t, p, _, _ in ns] == [(0, 60), (480, 65), (960, 60), (1440, 6
 assert st["sequence"] == 4
 print("OK 4 boucle |: :| x2")
 
-# 5. Anacrose : straddle de tête '/合' -> t=-0,5, décalage +0,5, 1er onset à tick 0
+# 5. Anacrouse : straddle de tête '/合' -> t=-0,5, décalage +0,5, 1er onset à tick 0
 (fmt, ntrks, div, tracks), st, err = build("@title t\n::tab\n/合 四\n::\n")
 ns = notes_of(tracks[1])
 assert [(t, p) for t, p, _, _ in ns] == [(0, 60), (240, 65)], ns  # 合 t=-0,5+0,5 -> tick 0, 四 t=0+0,5 -> 240
-assert st["offset"] == 0.5 and "anacrose" in err
-print("OK 5 anacrose décalée (1er onset à tick 0)")
+assert st["offset"] == 0.5 and "anacrouse" in err
+print("OK 5 anacrouse décalée (1er onset à tick 0)")
 
 # 6. @choshi + @base_note embarqués : 二揚げ (offsets 0/+7/+12), base A2 = 57
 (fmt, ntrks, div, tracks), st, err = build(

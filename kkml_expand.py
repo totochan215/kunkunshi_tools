@@ -18,7 +18,7 @@ retirés des tokens émis — un pur marqueur de boucle (case = 1 temps sans not
 devient un tenu `.` pour conserver le temps. Case vide `-` : 0 temps, rattachée
 à la case précédente (répétée avec elle). Straddle de tête `/B` : conservé tel
 quel en tête de bloc. Le reste du fichier (métadonnées — `@speed` inchangé, la
-durée absolue croît c'est le but — `::lyrics`, `::part`, commentaires, lignes
+durée absolue croît c'est le but — `::lyrics`, `::song`, commentaires, lignes
 vides) est conservé tel quel, ligne par ligne ; les lignes des blocs ::tab/::vocal
 sont repliées à la largeur de la 1re ligne d'origine.
 

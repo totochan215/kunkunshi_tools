@@ -11,7 +11,7 @@ Règles testées (voir docstring de kkml_timewarp.py) :
   0,375 hors EVENT_GRID, ou A/B + C -> {0, 0,25, 0,5} non canonique) ->
   WARNING + paire laissée telle quelle ; case orpheline -> WARNING ;
 - case vide `-` : 0 temps, passe telle quelle (vocal accroché conservé) ;
-- straddle de tête /B (anacrise t-0,5) : WARNING + conservé tel quel ;
+- straddle de tête /B (anacrouse t-0,5) : WARNING + conservé tel quel ;
 - ::vocal réaligné (doubler : syllabes distribuées aux sous-parties ;
   halver : concaténation des tokens de la paire) ;
 - @speed : x2 / /2 ; absent -> inséré (DEFAULT_SPEED x facteur) ; illisible

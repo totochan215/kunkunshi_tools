@@ -31,7 +31,7 @@ jobs:
       - name: Lancer les tests des marqueurs de couplet ①-⑳
         run: python3 tests/test_verse_markers.py
       - name: Lancer les tests de ::part (nom de chanson ; ::song/::section = alias)
-        run: python3 tests/test_part.py
+        run: python3 tests/test_song.py
       - name: Lancer les tests mega (@mega_dans, ::block/::page)
         run: python3 tests/test_mega_breaks.py
       - name: Lancer les tests du straddle de tête /B (rang -1)

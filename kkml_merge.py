@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """kkml_merge.py — fusionne plusieurs morceaux KKML en UNE compilation (medley).
 
-Inverse de kkml_split.py : chaque fichier en entrée devient une part
-`::part <label>` (le label = le @title du fichier, ou son nom de fichier sans
+Inverse de kkml_split.py : chaque fichier en entree devient un morceau
+`::song <label>` (le label = le @title du fichier, ou son nom de fichier sans
 extension si le fichier n'a pas de @title).
 
 Règles :
@@ -11,17 +11,17 @@ Règles :
   sauf @title ; une métadonnée absente du 1er fichier mais présente dans un autre
   est ajoutée à l'en-tête (INFO) ; même clé avec des valeurs différentes ->
   WARNING, la valeur du 1er fichier est retenue ;
-- le @title de chaque morceau devient le label de sa part (pas dans l'en-tête) ;
+- le @title de chaque morceau devient le label de son ::song (pas dans l'en-tête) ;
   option -t pour donner un @title à la compilation produite elle-même ;
 - `@format KKML` est assuré en 1re ligne (ajouté + INFO s'il est absent) ;
-- le corps de chaque part = le fichier d'entrée débarrassé de ses lignes @…,
+- le corps de chaque morceau = le fichier d'entrée débarrassé de ses lignes @…,
   lignes vides de début/fin supprimées ; tout le reste est conservé tel quel ;
-- un fichier contenant déjà des marqueurs ::part -> WARNING (aplati en une part) ;
-- un seul fichier en entrée -> compilation à une seule part (INFO).
+- un fichier contenant déjà des marqueurs ::song -> WARNING (aplati en un seul morceau) ;
+- un seul fichier en entrée -> compilation à un seul morceau (INFO).
 
-Round-trip : kkml_split(kkml_merge(parts)) redonne les parts (à lignes vides près) ;
+Round-trip : kkml_split(kkml_merge(morceaux)) redonne les morceaux (à lignes vides près) ;
 kkml_merge(kkml_split(compilation)) redonne la compilation, sans son @title propre
-(remplacé par les labels des parts à la scission ; restituable avec -t).
+(remplacé par les labels des ::song à la scission ; restituable avec -t).
 
 Usage :
     python3 kkml_merge.py m1.kkml m2.kkml                 # -> stdout
@@ -35,7 +35,7 @@ import argparse
 import os
 import sys
 
-from kkml_split import _section_kind, _PART_KINDS
+from kkml_split import _section_kind, _SONG_KINDS
 
 
 def _meta_kv(line):
@@ -61,7 +61,7 @@ def _strip_edge_blanks(lines):
 def merge_texts(texts, labels=None, title=None, tool="kkml_merge", warn=None, info=None):
     """Fusionne une liste de textes KKML en un texte de compilation.
 
-    texts  = [texte KKML, ...] (dans l'ordre des parts) ;
+    texts  = [texte KKML, ...] (dans l'ordre des morceaux) ;
     labels = [label ou None, ...] : repli si le texte n'a pas de @title
              (None -> "morceau <n>") ;
     title  = @title de la compilation produite (None = pas de @title).
@@ -75,7 +75,7 @@ def merge_texts(texts, labels=None, title=None, tool="kkml_merge", warn=None, in
     if len(labels) != len(texts):
         raise ValueError("labels et texts doivent avoir la même taille")
 
-    parts = []        # [(label, [lignes de corps])]
+    songs = []        # [(label, [lignes de corps])]
     header = []       # lignes @… de l'en-tête commun
     seen = {}         # clé -> valeur retenue (1er fichier fait foi)
     for ti, text in enumerate(texts):
@@ -87,7 +87,7 @@ def merge_texts(texts, labels=None, title=None, tool="kkml_merge", warn=None, in
                 metas.append((ln, kv))
             else:
                 body.append(ln)
-        # label de la part = @title du morceau, sinon repli
+        # label du morceau = @title du morceau, sinon repli
         title_val = None
         for _ln, (k, v) in metas:
             if k == "title" and title_val is None:
@@ -107,11 +107,11 @@ def merge_texts(texts, labels=None, title=None, tool="kkml_merge", warn=None, in
             if ti > 0:
                 info(f"@{k} ajouté à l'en-tête depuis le morceau {ti + 1}")
         body = _strip_edge_blanks(body)
-        if any(_section_kind(ln.strip()) in _PART_KINDS for ln in body):
-            warn(f"morceau {ti + 1} contient déjà des ::part : aplati en une seule part")
+        if any(_section_kind(ln.strip()) in _SONG_KINDS for ln in body):
+            warn(f"morceau {ti + 1} contient déjà des ::song : aplati en un seul morceau")
         if not body:
             warn(f"morceau {ti + 1} ({label!r}) sans contenu (seulement des métadonnées)")
-        parts.append((label, body))
+        songs.append((label, body))
 
     # @format KKML en 1re ligne
     if not any(_meta_kv(ln) and _meta_kv(ln)[0] == "format" for ln in header):
@@ -129,12 +129,12 @@ def merge_texts(texts, labels=None, title=None, tool="kkml_merge", warn=None, in
         header.insert(pos, f"@title {title}")
 
     out = list(header)
-    for label, body in parts:
+    for label, body in songs:
         out.append("")
-        out.append(f"::part {label}")
+        out.append(f"::song {label}")
         out.extend(body)
     text = "\n".join(out) + "\n"
-    info(f"compilation de {len(parts)} morceau(x) produite")
+    info(f"compilation de {len(songs)} morceau(x) produite")
     return text
 
 
@@ -142,7 +142,7 @@ def main():
     ap = argparse.ArgumentParser(
         description="Fusionne plusieurs morceaux KKML en une compilation (inverse de kkml_split).")
     ap.add_argument("inputs", nargs="+",
-                    help="fichiers KKML à fusionner, dans l'ordre des parts")
+                    help="fichiers KKML à fusionner, dans l'ordre des morceaux")
     ap.add_argument("-o", "--output",
                     help="fichier de sortie (défaut : stdout)")
     ap.add_argument("-t", "--title",
@@ -159,7 +159,7 @@ def main():
             sys.exit(1)
         labels.append(os.path.splitext(os.path.basename(path))[0])
     if len(texts) == 1:
-        print("kkml_merge: INFO: un seul morceau : compilation à une seule part",
+        print("kkml_merge: INFO: un seul morceau : compilation à un seul morceau",
               file=sys.stderr)
 
     out = merge_texts(texts, labels=labels, title=args.title)

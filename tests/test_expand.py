@@ -9,13 +9,13 @@ temps, marqueurs de boucle retirés, structure du fichier conservée).
 - expansion au niveau des CASES (expand_playback sur pseudo-événements d'index
   de case) : les cases vides `-` suivent leur case précédente ; pur marqueur
   de boucle -> tenu `.` (garde le temps) ; `|:合` -> `合` ;
-- différence connue avec le player : une sous-partie à cheval (gobu B) de la
-  case de FIN de boucle est répétée à chaque passage ici (niveau case), alors
-  qu'expand_playback (niveau événements) ignore les onsets > t_end de la case
-  de fin (quirk documenté) ;
+- cohérence avec le player : une sous-partie à cheval (gobu B) de la case de FIN
+  de boucle est jouée à chaque passage dans les deux moteurs (niveau case ici,
+  niveau événements dans expand_playback : la case de fin [t_end, t_end+1[ est
+  incluse en entier dans chaque passage, onsets fractionnaires compris) ;
 - sémantique : carte d'événements du fichier développé == séquence déroulée
-  expand_playback de l'original (t et tokens, hors quirk ci-dessus) ;
-- le reste du fichier (métadonnées dont @speed, ::lyrics, ::part, commentaires)
+  expand_playback de l'original (t et tokens) ;
+- le reste du fichier (métadonnées dont @speed, ::lyrics, ::song, commentaires)
   est conservé tel quel ; lignes repliées à la largeur de la 1re ligne du bloc.
 
 Usage :
@@ -161,20 +161,21 @@ def check_semantic(src, label):
 check_semantic(SRC2, "fixture boucle vocale")
 check_semantic(ANBA.read_text(encoding="utf-8"), "安波節 (57 ev -> 301)")
 
-# quirk documenté : gobu sur la case de FIN de boucle — expansion niveau case la
-# répète (complet), expand_playback (niveau événements) l'ignore (onset 1,5 > t_end)
+# cohérence : gobu sur la case de FIN de boucle — la partie B (onset 1,5)
+# est jouée à chaque passage dans les deux moteurs (case et événement)
 SRCQ = f"::tab\n|:{GO} {GO}/{SHI}:| {GO5}\n::\n"
 with contextlib.redirect_stderr(io.StringIO()):
     s0 = k.parse_kkml(SRCQ)
     seq0 = k.expand_playback(k.build_events_map(s0), k.build_control_map(s0))
-assert [e["n"] for e in seq0] == [1, 2, 1, 2, 4], seq0    # n=3 (B à 1,5) ignoré par le player
+assert [(e["n"], e["t"]) for e in seq0] == \
+    [(1, 0), (2, 1), (3, 1.5), (1, 2), (2, 3), (3, 3.5), (4, 4)], seq0
 out, _, _ = expand(SRCQ)
 assert flat_of(out, "tab") == [GO, f"{GO}/{SHI}", GO, f"{GO}/{SHI}", GO5], flat_of(out, "tab")
-print("OK 3b quirk documenté : gobu de la case de fin répétée (niveau case) vs ignorée (player)")
+print("OK 3b cohérence : gobu de la case de fin de boucle joué complet (A+B) à chaque passage, niveau case == niveau événement")
 
-# medley multi-::part : structure conservée, plus de boucles, rendu OK
+# medley multi-::song : structure conservée, plus de boucles, rendu OK
 out, _, _ = expand(MEDLEY.read_text(encoding="utf-8"))
-assert out.count("::part") == MEDLEY.read_text(encoding="utf-8").count("::part")
+assert out.count("::song") == MEDLEY.read_text(encoding="utf-8").count("::song")
 s1 = parse(out)
 with contextlib.redirect_stderr(io.StringIO()):
     ctl1 = k.build_control_map(s1)
@@ -185,7 +186,7 @@ assert len(pages) > 10
 # alignement tab/vocal conservé bloc par bloc
 secs = [s for s in k._build_sections(s1, k.TUTO) if s[2] == "tab"]
 assert all(len(s[1]) == len(s[3] or []) for s in secs)
-print("OK 3c medley : ::part conservés, boucles déroulées, alignement tab/vocal, rendu OK")
+print("OK 3c medley : ::song conservés, boucles déroulées, alignement tab/vocal, rendu OK")
 
 # --------------------------------------------------------------------------- #
 # 4. Sans boucle : texte inchangé ; straddle de tête /B conservé ; commentaires conservés

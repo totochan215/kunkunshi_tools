@@ -77,11 +77,12 @@ SUSTAIN_TOKEN = "."
 # affichés : information stockée dans le KKML uniquement.
 META_ORDER = ("author", "composer", "lyricist", "genre", "origin", "choshi")
 
-# Types de sections KKML (constante globale) : ::part (titre de chanson en
-# medley), ::tab, ::vocal, ::lyrics et les marqueurs de saut ::block/::page
-# (mega). Chaque LayoutSpec déclare lesquels il rend via 'render_sections'
-# (défaut : tous).
-SECTION_KINDS = ("part", "tab", "vocal", "lyrics", "block", "page")
+# Types de sections KKML (constante globale) : ::song (titre de morceau en
+# compilation), ::part (sous-section de ::song = partie d'un morceau — parsée,
+# mais SANS incidence sur les layouts pour le moment), ::tab, ::vocal,
+# ::lyrics et les marqueurs de saut ::block/::page (mega). Chaque LayoutSpec
+# déclare lesquels il rend via 'render_sections' (défaut : tous).
+SECTION_KINDS = ("song", "part", "tab", "vocal", "lyrics", "block", "page")
 
 
 def _speed_text(song):
@@ -508,10 +509,11 @@ FONT_STYLES = {
 LYRICS_VARIANTS = {"lyrics-kanji", "lyrics-romaji", "lyrics-kana", "lyrics-ruby"}
 
 # Alias de noms de sections acceptés au parsing (rectifiés par kkml_clean) :
-# fautes de frappe usuelles + anciens noms de ::part (::song depuis le 2026-11-23,
-# et ::section avant, trop générique, ::tab étant déjà une section)
+# fautes de frappe usuelles + anciens noms de ::song (::section avant, trop
+# générique, ::tab étant déjà une section ; ::part signifiait "morceau" du
+# 2026-11-23 au 2026-12-07, il désigne désormais une sous-section de ::song)
 SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
-                   "parts": "part", "songs": "part", "section": "part", "song": "part"}
+                   "songs": "song", "section": "song", "parts": "part"}
 
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
@@ -1158,9 +1160,11 @@ def _build_sections(song, spec):
     last_tab_index = -1
     last_tab_blk = None
     for blk in song.blocks:
-        if blk.kind == "part":
+        if blk.kind == "song":
             cur_title = blk.label
             continue
+        if blk.kind == "part":
+            continue    # sous-section de ::song : parsée, sans incidence layout (pour le moment)
         if blk.kind in ("block", "page"):
             # Marqueur de saut mega : conservé dans l'ordre du flux
             sections.append((cur_title, [], blk.kind, None, None))
@@ -3987,7 +3991,7 @@ def build_events_map(song, cols=None, page_dans=None):
     for page, sec_title, rows, _vrows, dan0, lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
         if lead:
             # straddle de tête '/B' : note à cheval sur le bord PRÉCÉDENT de la
-            # 1re case (rang -1, case 0) — anacrise à t-0,5 (avant le temps 1 si
+            # 1re case (rang -1, case 0) — anacrouse à t-0,5 (avant le temps 1 si
             # 1re section) ; ne consomme PAS de temps
             n += 1
             tv = t - 0.5
@@ -4033,14 +4037,14 @@ def build_events_map(song, cols=None, page_dans=None):
 
 
 def _verse_counts(song):
-    """Nombre de couplets par section (clé = titre ::part/::song, None sinon) :
+    """Nombre de couplets par section (clé = titre ::song, None sinon) :
     découpage canonique _split_verses des lignes ::lyrics (ligne vide OU
     marqueur de couplet en début de ligne) ; une unité hayashi (ligne
     entièrement entre parenthèses) ne compte pas."""
     counts = {}
     cur = None
     for blk in song.blocks:
-        if blk.kind == "part":
+        if blk.kind == "song":
             cur = blk.label
         elif blk.kind == "lyrics":
             counts[cur] = counts.get(cur, 0) + sum(
@@ -4076,7 +4080,7 @@ def build_control_map(song, cols=None, page_dans=None):
     last_filled = None      # (dan, case, page, section) de la dernière case non vide
     for page, sec_title, rows, _vrows, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
         if sec_title != prev_sec and last_filled is not None and last_filled[3] == prev_sec:
-            # fin de morceau implicite à la fin de chaque section ::part/::song
+            # fin de morceau implicite à la fin de chaque section ::song
             controls.append({"kind": "song_end", "t": _tj(t), "dan": last_filled[0],
                              "case": last_filled[1], "page": last_filled[2],
                              "section": prev_sec, "token": None})
@@ -4112,9 +4116,11 @@ def expand_playback(events, controls):
     """Séquence de lecture EXPANSÉE (moteur de navigation B2 -> B3/C1/D1) :
     liste de {"n", "t"} — n = numéro d'événement (répété selon les passes des
     boucles), t = onset absolu en beats (temps) dans la lecture expansée.
-    Une boucle [t_start, t_end] de passes p joue son corps (événements
-    t_start <= t <= t_end) p fois EN TOUT, puis la lecture continue après
-    t_end. Appariement start/end par pile (boucles imbriquées gérées)."""
+    Une boucle [t_start, t_end] de passes p joue son corps p fois EN TOUT,
+    puis la lecture continue après t_end. Le corps inclut la case de fin EN
+    ENTIER ([t_end, t_end+1[ : onsets fractionnaires compris, ex. partie B
+    d'un gobu de la case de fin) — la durée d'un passage est t_end - t_start + 1.
+    Appariement start/end par pile (boucles imbriquées gérées)."""
     def _tj(v):
         v = float(v)
         return int(v) if v.is_integer() else v
@@ -4130,31 +4136,38 @@ def expand_playback(events, controls):
             starts[st[0]] = (st[1], st[2])
     seq = []
 
-    def play(lo, hi, base, skip=frozenset()):
+    def play(lo, hi, base, skip=frozenset(), tail=False):
         # émet les événements de [lo, hi] (temps source) avec l'offset base ;
-        # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie)
+        # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie).
+        # tail=True (corps de boucle) : la case de fin [hi, hi+1[ est jouée en
+        # entier à chaque passage, onsets fractionnaires inclus (partie B d'un
+        # gobu de la case de fin de boucle).
         t = lo
-        while t <= hi:
-            if t in starts and t not in skip:
+        while t <= hi or (tail and t < hi + 1.0):
+            if t <= hi and t in starts and t not in skip:
                 end_t, passes = starts[t]
                 end_t = min(end_t, hi)
                 passes = max(1, passes)
                 dur = end_t - t + 1
                 for p in range(passes):
-                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t})
+                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t}, tail=True)
                 base += (passes - 1) * dur
                 t = end_t + 1.0
             else:
                 for e in evs:
                     if float(e["t"]) == t:
                         seq.append({"n": e["n"], "t": _tj(base + (t - lo))})
-                nxt = [float(e["t"]) for e in evs if t < float(e["t"]) <= hi]
+                lim = hi + 1.0 if tail else hi
+                if tail:
+                    nxt = [float(e["t"]) for e in evs if t < float(e["t"]) < lim]
+                else:
+                    nxt = [float(e["t"]) for e in evs if t < float(e["t"]) <= lim]
                 nxt += [s for s in starts if t < s <= hi]
-                t = min(nxt) if nxt else hi + 1.0
+                t = min(nxt) if nxt else (lim if tail else hi + 1.0)
 
     if not evs:
         return []
-    lo0 = min(0.0, min(float(e["t"]) for e in evs))   # anacrose : t peut être négatif
+    lo0 = min(0.0, min(float(e["t"]) for e in evs))   # anacrouse : t peut être négatif
     play(lo0, max(float(e["t"]) for e in evs), lo0)
     return seq
 
@@ -4378,7 +4391,7 @@ def _focus_rect_svg(box, color, spec):
 # contient jusqu'à 32 blocs verticaux (dans) de 12 cases. Ordre de lecture :
 # bloc du haut d'abord, de haut en bas et de droite à gauche dans chaque dan,
 # puis bloc du bas idem. Colonne marker d'une DEMI-CASE à droite de chaque dan
-# (comme en vertical). Medley : chaque chanson = une section (::part nom
+# (comme en vertical). Compilation : chaque morceau = une section (::song nom
 # + ::tab) ; le nom de la chanson est imprimé au-dessus des colonnes concernées
 # et la dernière colonne de chaque chanson est complétée par des cases VIDES
 # (pas de tenuto, pas de cercle de repos) pour que la chanson suivante commence
@@ -4721,7 +4734,7 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
         lyr_by_song = []
         cur_song = None
         for blk in song.blocks:
-            if blk.kind == "part":
+            if blk.kind == "song":
                 cur_song = blk.label
             elif blk.kind == "lyrics":
                 lyr_by_song.append((cur_song, blk.lines))
@@ -5418,17 +5431,19 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
     # est cy + 0,318 × SA PROPRE fs (effective_fs / sh / ss), pas cy + 0,318 × fs
     # de case — sinon kuubanchi/shuffle/straddle seraient trop bas quand la fs diminue.
 
-    # 下尺 → 尺 entouré d'un cercle
+    # 下尺 → shita-shaku : deux caractères condensés via textLength (CONDENSE_W),
+    # comme 下老 — PAS de cercle (le shaku cerclé = 尺 seul avec @shaku_circled on ;
+    # l'ancienne branche 'cercle' venait du balayage 尻 U+5C3B→尺 U+5C3A de 178f151)
     if base_tok == "下尺":
-        r = effective_fs * 0.6325
-        # cercle centré sur le glyphe du 尺 (calibrage Inkscape nov. 2026 :
-        # centre = baseline − fs·0.318 = cy ; l'ancien cy+2 décentrait vers le bas)
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" '
-                   f'fill="none" stroke="black" stroke-width="{circle_w:g}"/>')
-        out.append(f'<text x="{cx}" y="{cy + effective_fs * 0.318}" text-anchor="middle" '
+        target_w = effective_fs * CONDENSE_W[2]
+        y_text = cy + effective_fs * 0.318
+        out.append(f'<text x="{cx - target_w/2}" y="{y_text}" '
                    f'font-family="serif" font-size="{effective_fs}" '
-                   f'fill="black">{escape("尺")}</text>')
-        _rt(out, tech_suffixes, cx, cy, cell_w, cell_h, effective_fs)
+                   f'fill="black" textLength="{target_w}" '
+                   f'lengthAdjust="spacingAndGlyphs">'
+                   f'{escape(base_tok)}</text>')
+        _rt(out, tech_suffixes, cx, cy, cell_w, cell_h,
+                           effective_fs, text_w=target_w)
         return
 
     # 下老 → deux caractères condensés via textLength (règle CONDENSE_W, comme toute position étendue)
@@ -5541,7 +5556,7 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
         if main_note not in ("", EMPTY_TOKEN):
             out.append(f'<text x="{cx}" y="{cy + effective_fs * 0.318}" text-anchor="middle" '
                        f'font-family="serif" font-size="{effective_fs}" '
-                       f'fill="black">{_note_svg(main_note, effective_fs, opts)}</text>')
+                       f'fill="black"{_condensed_attrs(main_note, effective_fs)}>{_note_svg(main_note, effective_fs, opts)}</text>')
             # Techniques de la note principale
             if main_tech:
                 _rt(out, main_tech, cx, cy, cell_w, cell_h, effective_fs)
@@ -6951,7 +6966,7 @@ def _ornament_suffix(token, part=None):
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
     core = re.sub(r"^[イロ下]+", "", tok)
     if len(core) > 1 and core[0] in KANDOKORO_SEMITONE and not any(c in core for c in "+=-"):
-        return core[1:]
+        return core[1:].replace("♯", "").replace("♭", "")   # ♯/♭ = altération de hauteur (kandokoro_midi), PAS une articulation
     return ""
 
 
@@ -6959,7 +6974,7 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     """Hauteur d'un événement de la carte : (midi, corde 0/1/2), ou None (silence).
     token = sous-token de la part (A/B après "/") ; préfixes イ = +12, 下 = +1
     (下八 = position propre +9 sur la corde aiguë), ロ = même hauteur (autre
-    corde) ; suffixes d'ornement ignorés."""
+    corde) ; altérations ♯/♭ = ±1 demi-ton (ex. 尺♯ joue un demi-ton au-dessus de 尺 — le player et kkml2mid jouaient 尺 avant cette correction) ; suffixes d'ornement (' ^ " ...) ignorés."""
     if not token:
         return None
     tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")  # marqueurs de boucle collés au token
@@ -6985,8 +7000,9 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     semi = KANDOKORO_SEMITONE[b]
     if half and b == "八":          # 下八 : 24,3 cm, position propre (pas 八+1)
         semi, half = 9, 0
+    alt = ("♯" in tok) - ("♭" in tok)   # 尺♯ = +1 demi-ton, 尺♭ = −1 (suffixes conservés dans tok)
     offsets = choshi_offsets(choshi) or CHOSHI_BASE
-    return (base + offsets[string] + semi + half + oct_up, string)
+    return (base + offsets[string] + semi + half + oct_up + alt, string)
 
 
 def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR, samples=None):

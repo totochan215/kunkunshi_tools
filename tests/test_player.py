@@ -64,8 +64,14 @@ assert [x["n"] for x in s] == [1, 2, 1, 2, 1, 2], s
 # gobu dans la boucle : A et B répétés (2 événements distincts)
 s = seq_of("@title t\n::tab\n|:合/尺 合:|\n::\n")
 assert [(x["n"], x["t"]) for x in s] == [(1, 0), (2, 0.5), (3, 1), (1, 2), (2, 2.5), (3, 3)], s
+# gobu dans la case de FIN de boucle : la partie B (onset t_end+0,5, ex. 尺♯ de
+# `五合/尺♯:|`) est jouée à chaque passage aussi (régression : les onsets
+# fractionnaires > t_end de la case de fin étaient abandonnés)
+s = seq_of("@title t\n::tab\n|:合 五合/尺♯:| 四\n::\n")
+assert [(x["n"], x["t"]) for x in s] == \
+    [(1, 0), (2, 1), (3, 1.5), (1, 2), (2, 3), (3, 3.5), (4, 4)], s
 print("OK expand_playback : identité, boucle x2, boucle globale x2, vocal x couplets, "
-      "@track_count, gobu A/B dans la boucle")
+      "@track_count, gobu A/B dans la boucle, gobu de la case de fin joué complet")
 
 # --------------------------------------------------------------------------- #
 # 2. build_player_html : données embarquées
@@ -195,7 +201,7 @@ assert all(abs(dataG["rects"]["1"][i] - float(mG.group(i + 1))) < 1e-3 for i in 
 assert dataG["sequence"][0] == {"n": 1, "t": 0.5}
 print("OK player : focus anticipé -/B (t=0,5) — rect identique au focus SVG, séquence t=0,5")
 
-# straddle de tête /B (anacrise t=-0,5, case 0) : rect player = rect focus (bord gauche), séquence avec anacrose
+# straddle de tête /B (anacrouse t=-0,5, case 0) : rect player = rect focus (bord gauche), séquence avec anacrouse
 with contextlib.redirect_stderr(io.StringIO()):
     songL = k.parse_kkml("@title t\n::tab\n/巭 合\n::\n")
     htmlL = k.build_player_html(songL)
@@ -207,7 +213,7 @@ mL = re.search(r'<rect x="(-?[0-9.]+)" y="(-?[0-9.]+)" width="([0-9.]+)" height=
 assert all(abs(dataL["rects"]["1"][i] - float(mL.group(i + 1))) < 1e-3 for i in range(4)), \
     (dataL["rects"]["1"], mL.groups())
 assert dataL["sequence"][0] == {"n": 1, "t": -0.5}
-print("OK player : straddle de t\u00eate /B (t=-0,5) \u2014 rect bord gauche identique au focus, s\u00e9quence avec anacrose")
+print("OK player : straddle de t\u00eate /B (t=-0,5) \u2014 rect bord gauche identique au focus, s\u00e9quence avec anacrouse")
 
 # --------------------------------------------------------------------------- #
 # 2b. B11 v1 : barre karaok\u00e9 (overlay HTML, CSS pur) \u2014 s\u00e9rie vocale [t, d, s, b]
@@ -330,6 +336,15 @@ assert [(e["n"], e.get("part")) for e in evS] == [(1, "A"), (2, "B"), (3, None)]
 assert dS["notes"]["1"] == [65, 1, ""] and dS["notes"]["2"] == [74, 2, ""], dS["notes"]   # 四=65 (milieu), 五=74 (aiguë +2) : pas 65,65
 assert dS["notes"]["3"] == [67, 1, ""], dS["notes"]                                          # 上 = milieu +2 = 67
 print("OK shuffle A:B : 2 notes distinctes jouees (A puis B, pas A:A)")
+
+# shaku sharp : 尺♯ joue +1 demi-ton (71, pas 70) dans le DATA du player (kandokoro_midi)
+SH, SHARP = chr(0x5C3A), chr(0x266F)   # 尺, ♯
+with contextlib.redirect_stderr(io.StringIO()):
+    songSH = k.parse_kkml("@title t\n::tab\n" + "%s%s %s\n::\n" % (SH, SHARP, chr(0x5408)))
+    htmlSH = k.build_player_html(songSH)
+dSH = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlSH, re.S).group(1))
+assert dSH["notes"]["1"] == [71, 1, ""] and dSH["notes"]["2"] == [60, 0, ""], dSH["notes"]
+print("OK shaku sharp : 尺♯ -> midi 71 dans le player (était 70 = 尺 avant correction)")
 
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si

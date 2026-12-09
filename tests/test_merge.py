@@ -44,15 +44,15 @@ out = mg.merge_texts([S1, S2], **SILENT)
 lines = out.splitlines()
 assert lines[0] == "@format KKML" and "@title" not in [l.split()[0] for l in lines if l.startswith("@")], lines[:6]
 assert "@speed 120" in lines
-assert lines.index("::part ｛南風｝《なんだき》") < lines.index("::tab") < lines.index("::part Sans titre 2")
-i2 = lines.index("::part Sans titre 2")
+assert lines.index("::song ｛南風｝《なんだき》") < lines.index("::tab") < lines.index("::song Sans titre 2")
+i2 = lines.index("::song Sans titre 2")
 assert lines[i2 + 1:i2 + 3] == ["::tab", "工 五"], lines[i2:i2 + 4]
 assert "::lyrics\n一、あ\n::" in out
 # parsable + rendable
 with contextlib.redirect_stderr(io.StringIO()):
     song = k.parse_kkml(out)
     assert k.render_svg(song, layout="vertical")
-print("OK 1 merge_texts : en-tête commun (sans @title), ::part <label>, corps conservés, parsable")
+print("OK 1 merge_texts : en-tête commun (sans @title), ::song <label>, corps conservés, parsable")
 
 # --------------------------------------------------------------------------- #
 # 2. Round-trip medley du dépôt : merge(split(x)) == x (à lignes vides près, -t = @title)
@@ -115,15 +115,15 @@ out = mg.merge_texts([A, B], warn=warns.append, info=infos.append)
 assert any("@speed" in w and "120" in w and "90" in w for w in warns), warns
 assert "@speed 120" in out.splitlines() and "@speed 90" not in out
 assert "@source test" in out and any("@source" in i for i in infos), infos
-assert "::part A" in out and "::part B" in out
+assert "::song A" in out and "::song B" in out
 print("OK 3 conflits de métadonnées : WARNING + 1er fichier fait foi ; méta tardive ajoutée (INFO)")
 
 # sans @title -> label fourni (nom de fichier en CLI)
 C = "@format KKML\n::tab\n合\n::\n"
 out = mg.merge_texts([C], labels=["monfichier"], **SILENT)
-assert "::part monfichier" in out
+assert "::song monfichier" in out
 out = mg.merge_texts([C], **SILENT)
-assert "::part morceau 1" in out
+assert "::song morceau 1" in out
 print("OK 3b pas de @title -> label = nom de fichier (ou \"morceau N\")")
 
 # --------------------------------------------------------------------------- #
@@ -131,8 +131,8 @@ print("OK 3b pas de @title -> label = nom de fichier (ou \"morceau N\")")
 # --------------------------------------------------------------------------- #
 warns = []
 out = mg.merge_texts([orig], warn=warns.append, info=lambda m: None)
-assert any("::part" in w and "aplati" in w for w in warns), warns
-assert out.count("::part") >= 10
+assert any("::song" in w and "aplati" in w for w in warns), warns
+assert out.count("::song") >= 10
 warns, infos = [], []
 D = "@title D\n::tab\n合\n::\n"
 out = mg.merge_texts([D], warn=warns.append, info=infos.append)
@@ -148,7 +148,7 @@ with tempfile.TemporaryDirectory() as td:
     (td / "b.kkml").write_text(S2, encoding="utf-8")
     r = subprocess.run([sys.executable, str(MERGE), str(td / "a.kkml"), str(td / "b.kkml")],
                        capture_output=True, text=True)
-    assert r.returncode == 0 and "::part ｛南風｝《なんだき》" in r.stdout and "::part Sans titre 2" in r.stdout
+    assert r.returncode == 0 and "::song ｛南風｝《なんだき》" in r.stdout and "::song Sans titre 2" in r.stdout
     assert "kkml_merge: INFO:" in r.stderr
     # -o + -t
     r = subprocess.run([sys.executable, str(MERGE), "-t", "Mon medley", "-o", str(td / "out" / "m.kkml"),
@@ -180,7 +180,7 @@ with tempfile.TemporaryDirectory() as td:
     assert (td / "back2.kkml").read_bytes() == (td / "clean.kkml").read_bytes(), "CLI: byte-identique attendu" 
     # un seul entrée -> INFO, marche
     r = subprocess.run([sys.executable, str(MERGE), str(td / "a.kkml")], capture_output=True, text=True)
-    assert r.returncode == 0 and "une seule part" in r.stderr and "::part" in r.stdout
+    assert r.returncode == 0 and "un seul morceau" in r.stderr and "::song" in r.stdout
     # entrée absente -> ERROR exit 1
     r = subprocess.run([sys.executable, str(MERGE), str(td / "nope.kkml")], capture_output=True, text=True)
     assert r.returncode == 1 and "kkml_merge: ERROR:" in r.stderr

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tests de kkml2portama.py (KKML -> JSON Portama, v1) + kkml_split (medley ->
-N JSON, un par chanson ::part).
+N JSON, un par chanson ::song).
 
 - une case KKML = une paire de cellules (principale/à cheval) : A -> main seule ;
   A/B -> main + straddle isSmall ; A:B -> main isSmall + straddle ; As -> main
@@ -19,7 +19,7 @@ N JSON, un par chanson ::part).
   paires/cellules vides terminales, orn sur cellule sans note perdu par portama2kkml,
   dans vides terminaux) ; samples/kkml/*.kkml -> JSON -> portama2kkml -> tokens
   (normalisés : `-` terminaux, ⚪/○, `s:` de portama2kkml sur main isSmall) ;
-- medley -> un JSON par ::part (via kkml_split).
+- medley -> un JSON par ::song (via kkml_split).
 
 Usage :
     python3 tests/test_kkml2portama.py
@@ -253,7 +253,7 @@ for path in sorted(glob.glob("samples/kkml/*.kkml")):
 print(f"OK 5 round-trip kkml->portama->kkml : tokens ::tab identiques sur {len(glob.glob('samples/kkml/*.kkml'))} samples (normalisés)")
 
 # --------------------------------------------------------------------------- #
-# 6. Medley -> un JSON par ::part ; CLI
+# 6. Medley -> un JSON par ::song ; CLI
 # --------------------------------------------------------------------------- #
 med = MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
 with contextlib.redirect_stderr(io.StringIO()):
@@ -283,6 +283,6 @@ with tempfile.TemporaryDirectory() as td:
     # entrée absente -> ERROR exit 1
     r = subprocess.run([sys.executable, str(K2P), str(td / "nope.kkml")], capture_output=True, text=True, cwd=td)
     assert r.returncode == 1 and "kkml2portama: ERROR:" in r.stderr
-print("OK 6 medley -> 10 JSON (un par ::part) ; CLI <base>.json / -o / stdin->stdout / ERROR exit 1")
+print("OK 6 medley -> 10 JSON (un par ::song) ; CLI <base>.json / -o / stdin->stdout / ERROR exit 1")
 
 print("\nTous les tests kkml2portama passent.")
