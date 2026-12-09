@@ -15,7 +15,7 @@ Fichier produit : SMF format 1, 2 pistes —
             quand même), accords = plusieurs note-on au même tick, ornements
             (suffixes ' ⌝ ゙ u...) = vélocité relevée (112 au lieu de 100).
 PPQ = 480 ticks par noire par défaut (--ppq). t en beats -> tick = round(t*PPQ)
-; anacrose (t négatif, straddle de tête /B) : tout est décalé pour que le 1er
+; anacrouse (t négatif, straddle de tête /B) : tout est décalé pour que le 1er
 onset soit à tick 0. Durée d'une note = écart jusqu'à l'onset suivant de la
 séquence expansée (1 temps pour la dernière).
 
@@ -143,9 +143,9 @@ def build_midi_bytes(song, ppq=DEFAULT_PPQ, program=DEFAULT_PROGRAM,
     offset = 0.0
     if items:
         tmin = min(float(s["t"]) for s in items)
-        offset = -min(0.0, tmin)          # anacrose (t < 0) -> 1er onset à tick 0
+        offset = -min(0.0, tmin)          # anacrouse (t < 0) -> 1er onset à tick 0
         if offset > 0:
-            print(f"{TOOL}: INFO: anacrose (t min = {tmin:g} temps), décalage de "
+            print(f"{TOOL}: INFO: anacrouse (t min = {tmin:g} temps), décalage de "
                   f"+{offset:g} temps : 1er onset à tick 0", file=sys.stderr)
     ons = []   # (tick, midi, dur_ticks, vélocité)
     for i, s in enumerate(items):

@@ -3991,7 +3991,7 @@ def build_events_map(song, cols=None, page_dans=None):
     for page, sec_title, rows, _vrows, dan0, lead in _tuto_tab_pages(sections, cols, page_dans, TUTO):
         if lead:
             # straddle de tête '/B' : note à cheval sur le bord PRÉCÉDENT de la
-            # 1re case (rang -1, case 0) — anacrise à t-0,5 (avant le temps 1 si
+            # 1re case (rang -1, case 0) — anacrouse à t-0,5 (avant le temps 1 si
             # 1re section) ; ne consomme PAS de temps
             n += 1
             tv = t - 0.5
@@ -4158,7 +4158,7 @@ def expand_playback(events, controls):
 
     if not evs:
         return []
-    lo0 = min(0.0, min(float(e["t"]) for e in evs))   # anacrose : t peut être négatif
+    lo0 = min(0.0, min(float(e["t"]) for e in evs))   # anacrouse : t peut être négatif
     play(lo0, max(float(e["t"]) for e in evs), lo0)
     return seq
 

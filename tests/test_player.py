@@ -195,7 +195,7 @@ assert all(abs(dataG["rects"]["1"][i] - float(mG.group(i + 1))) < 1e-3 for i in 
 assert dataG["sequence"][0] == {"n": 1, "t": 0.5}
 print("OK player : focus anticipé -/B (t=0,5) — rect identique au focus SVG, séquence t=0,5")
 
-# straddle de tête /B (anacrise t=-0,5, case 0) : rect player = rect focus (bord gauche), séquence avec anacrose
+# straddle de tête /B (anacrouse t=-0,5, case 0) : rect player = rect focus (bord gauche), séquence avec anacrouse
 with contextlib.redirect_stderr(io.StringIO()):
     songL = k.parse_kkml("@title t\n::tab\n/巭 合\n::\n")
     htmlL = k.build_player_html(songL)
@@ -207,7 +207,7 @@ mL = re.search(r'<rect x="(-?[0-9.]+)" y="(-?[0-9.]+)" width="([0-9.]+)" height=
 assert all(abs(dataL["rects"]["1"][i] - float(mL.group(i + 1))) < 1e-3 for i in range(4)), \
     (dataL["rects"]["1"], mL.groups())
 assert dataL["sequence"][0] == {"n": 1, "t": -0.5}
-print("OK player : straddle de t\u00eate /B (t=-0,5) \u2014 rect bord gauche identique au focus, s\u00e9quence avec anacrose")
+print("OK player : straddle de t\u00eate /B (t=-0,5) \u2014 rect bord gauche identique au focus, s\u00e9quence avec anacrouse")
 
 # --------------------------------------------------------------------------- #
 # 2b. B11 v1 : barre karaok\u00e9 (overlay HTML, CSS pur) \u2014 s\u00e9rie vocale [t, d, s, b]

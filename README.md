@@ -106,7 +106,7 @@ Convertit un fichier KKML en **fichier MIDI standard (SMF, format 1)** : la cart
     python3 kkml2mid.py chanson.kkml                  # -> chanson.mid
     cat chanson.kkml | python3 kkml2mid.py - > chanson.mid   # stdin -> stdout
 
-Fichier produit : 2 pistes — tempo (`@speed` BPM, défaut 104, 1 temps = 1 beat = 1 noire, mesure 4/4) et notes avec **program change GM n°107 Shamisen (valeur 106 en 0-based)** canal 0. PPQ 480 ticks/noire, durées = écart entre onsets (1 temps pour la dernière note), anacrose (`/B` en tête de bloc `::tab`, t négatif) décalée pour que le 1er onset soit à tick 0, silences ignorées, accords = plusieurs note-on au même tick, ornements = vélocité 112.
+Fichier produit : 2 pistes — tempo (`@speed` BPM, défaut 104, 1 temps = 1 beat = 1 noire, mesure 4/4) et notes avec **program change GM n°107 Shamisen (valeur 106 en 0-based)** canal 0. PPQ 480 ticks/noire, durées = écart entre onsets (1 temps pour la dernière note), anacrouse (`/B` en tête de bloc `::tab`, t négatif) décalée pour que le 1er onset soit à tick 0, silences ignorées, accords = plusieurs note-on au même tick, ornements = vélocité 112.
 
 Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq N` (défaut 480), `--program N` (0-based, défaut `106` = GM n°107 "Shamisen" ; `107` = GM n°108 "Koto"), `--channel N` (défaut 0), `--speed BPM` (surcharge `@speed`).
 
@@ -132,7 +132,7 @@ métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rythm`, 
 `@musicno`, `@base_note` <-> `chogen`, `@cells_per_dan` -> `cellsPerDan`, `@track_count` /
 `@vocal_track_count` -> `trackCount`), `orientation` forcé « landscape ».
 
-Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrise, non représentable
+Limites v1 (WARNING + meilleure approximation) : straddle de tête `/B` (anacrouse, non représentable
 en Portama), `@track_count` instrumental non représentable, ornements hors grille (`v`, `<`),
 positions des 6 sous-positions vocales réduites à 3 (perte documentée), layouts KKML ignorés.
 Round-trip vérifié : `portama2kkml` -> `kkml2portama` redonne score + métadonnées identiques

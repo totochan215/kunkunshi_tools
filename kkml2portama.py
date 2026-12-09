@@ -26,7 +26,7 @@ Correspondance (inverse de portama2kkml.py, cf. docs/portama-format.md) :
   ornements ' * -> u, " -> nu, ^ -> k (v < = -> WARNING, ignorés) ; yubii ①-④ ->
   yubii 1-4 ; accord A+B -> note + note2 (WARNING si suffixes sur la 2e note) ;
   shuffle A:B:C (3+ notes) -> WARNING, 2 premières notes en A:B ; straddle de tête
-  /B (anacrose) -> WARNING, ignoré (pas représentable) ;
+  /B (anacrouse) -> WARNING, ignoré (pas représentable) ;
 - ::vocal -> allRubyData {"1": [ligne par dan, 3 caractères par paire, texte sur la
   cellule principale, complété d'espaces pleine chasse]} + vocalPosMarkers sur les
   cellules (`(`/`)` -> mid cellule principale, `.(` `.)` -> mid à cheval,
@@ -333,7 +333,7 @@ def convert_unit_to_portama(text, song, unit):
         n_pairs.append(len(cells) // 2)
     # straddle de tête /B : pas représentable
     if getattr(tab_blk, "leading_straddle", None):
-        _warn(f"straddle de tête /{tab_blk.leading_straddle} (anacrise t-0,5) : "
+        _warn(f"straddle de tête /{tab_blk.leading_straddle} (anacrouse t-0,5) : "
               f"pas représentable dans Portama, ignoré")
     cpd = _cells_per_dan(text, max(n_pairs) if n_pairs else 0)
 
