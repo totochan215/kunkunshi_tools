@@ -90,6 +90,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@font_style`    | `mincho`   | Police de rendu : `mincho` (Hiragino Mincho ProN, YuMincho, MS PMincho, Noto Serif CJK JP) ou `gothic` (Hiragino Kaku Gothic ProN, Yu Gothic, Meiryo, MS Gothic, Noto Sans CJK JP). La police réelle dépend du système qui affiche le SVG ou qui créée le PDF. |
 | `@shaku_circled` | `off`      | Rend les 尺 entourés d'un cercle : `on` : activé, `off` : désactivé      |
 | `@shaku_sharp`   | `off`      | Rend les 尺♯ accompagnés du symbole ♯ : `on` : activé, `off` : désactivé |
+| `@alt_pos`       | `right`    | Position des altérations ♯/♭ (toutes formes, y compris non canoniques `#`, `b`, `＃` normalisées) : `right` = à droite du kandokoro (défaut, haut-droite), `left` = à gauche (haut-gauche, symétrique) |
 | `@lyrics_size`   | `medium`   | Taille de police des couplets : `small` : 50%, `medium` : 75%, `big` : 100% de la taille de base |
 | `@lyr_blocks`    | `1`        | Nombre de **blocs de paroles** par page (unique à l'échelle d'une chanson ; peut varier d'une chanson à l'autre d'une compilation). Défaut du layout (`lyr_blocks`), plafonné à `lyr_blocks_max`. |
 | `@kinsoku`       | `simple`   | Kinsoku (禁則処理, [JLREQ W3C](https://www.w3.org/TR/jlreq/)) au repli des paroles `::lyrics` quand une ligne est coupée au caractère (layout `chindami`) : `simple` = 行頭禁則 avec追い出し (fermetures, ponctuation 、。，・：；, 々〻, ー, petits kana) + 行末禁則 (ouvrantes), `strict` = ajoute ！？ en tête de ligne, `off` = coupe au caractère (comportement historique). En vertical, tête de ligne 行頭 = haut de la pile, fin de ligne 行末 = bas : le追い出し fait descendre le caractère interdit en fin de ligne courante, qui s'allonge d'une unité (ce n'est PAS un ぶら下げ組, non implémenté). Défaut `simple`, sauf `nomura` (`off` : pas de repli des paroles au caractère). `--kinsoku` en CLI. |
@@ -283,7 +284,7 @@ Au sein des sections `::tab` et `::vocal`, les équivalents UTF-8 des signes ASC
 | `♯` (U+266F)    | `#`   | Dièse                |
 | `♭` (U+266D)    | `b`   | Bémol                |
 
-En **suffixe d'une note quelconque** (ex. `合♯`, `合♭`), `♯`/`♭` denote une altération (champ `acc` de Portama : `sharp`/`flat`), rendue en haut-droite de la note à ≈ 48 % de sa taille. Cas spécial : `尺♯` (U+5C3A U+266F) reste indivisible au format, mais est décomposé au rendu (note + marque ♯ standard) ; `@shaku_sharp off` masque le ♯, et un shaku altéré n'est jamais cerclé (`@shaku_circled`).
+En **suffixe d'une note quelconque** (ex. `合♯`, `合♭`), `♯`/`♭` denote une altération (champ `acc` de Portama : `sharp`/`flat`), rendue en haut-droite de la note à ≈ 48 % de sa taille (`@alt_pos left` : en haut-gauche, symétrique). Cas spécial : `尺♯` (U+5C3A U+266F) reste indivisible au format, mais est décomposé au rendu (note + marque ♯ standard) ; `@shaku_sharp off` masque le ♯, et un shaku altéré n'est jamais cerclé (`@shaku_circled`).
 
 #### Caractères graphiquement similaires
 
