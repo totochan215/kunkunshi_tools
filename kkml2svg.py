@@ -5547,7 +5547,7 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
         if main_note not in ("", EMPTY_TOKEN):
             out.append(f'<text x="{cx}" y="{cy + effective_fs * 0.318}" text-anchor="middle" '
                        f'font-family="serif" font-size="{effective_fs}" '
-                       f'fill="black">{_note_svg(main_note, effective_fs, opts)}</text>')
+                       f'fill="black"{_condensed_attrs(main_note, effective_fs)}>{_note_svg(main_note, effective_fs, opts)}</text>')
             # Techniques de la note principale
             if main_tech:
                 _rt(out, main_tech, cx, cy, cell_w, cell_h, effective_fs)
