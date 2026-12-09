@@ -173,7 +173,11 @@ def _tl(tok):
     k.render_cell(out, tok, 42, 29, 22, opts={"shaku_circled": False, "shaku_sharp": True})
     m = _re.search(r'textLength="([\d.]+)"', "".join(out))
     return float(m.group(1)) if m else None
-w2 = {_tl(t) for t in ("下老", "下八", "イ合", "ロ尺")}
+w2 = {_tl(t) for t in ("下老", "下八", "イ合", "ロ尺", "下尺")}
+# 下尺 = shita-shaku (composite condensé, PAS de cercle) : régression 2026-12-07
+out = []
+k.render_cell(out, "下尺", 42, 29, 22, opts={"shaku_circled": True, "shaku_sharp": True})
+assert "<circle" not in "".join(out), "下尺 encerclé !"
 assert w2 == {22 * 1.2}, w2  # même largeur pour tous les composites à 2 caractères (下, イ, ロ)
 assert _tl("イ下尺") == 22 * 1.8, _tl("イ下尺")
 print("OK condensation unifiée : 2 car. -> 120% de fs partout (下老/下八/イX/ロX), 3 car. -> 180% (イ下尺)")

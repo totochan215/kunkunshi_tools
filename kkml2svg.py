@@ -5422,17 +5422,19 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
     # est cy + 0,318 × SA PROPRE fs (effective_fs / sh / ss), pas cy + 0,318 × fs
     # de case — sinon kuubanchi/shuffle/straddle seraient trop bas quand la fs diminue.
 
-    # 下尺 → 尺 entouré d'un cercle
+    # 下尺 → shita-shaku : deux caractères condensés via textLength (CONDENSE_W),
+    # comme 下老 — PAS de cercle (le shaku cerclé = 尺 seul avec @shaku_circled on ;
+    # l'ancienne branche 'cercle' venait du balayage 尻 U+5C3B→尺 U+5C3A de 178f151)
     if base_tok == "下尺":
-        r = effective_fs * 0.6325
-        # cercle centré sur le glyphe du 尺 (calibrage Inkscape nov. 2026 :
-        # centre = baseline − fs·0.318 = cy ; l'ancien cy+2 décentrait vers le bas)
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" '
-                   f'fill="none" stroke="black" stroke-width="{circle_w:g}"/>')
-        out.append(f'<text x="{cx}" y="{cy + effective_fs * 0.318}" text-anchor="middle" '
+        target_w = effective_fs * CONDENSE_W[2]
+        y_text = cy + effective_fs * 0.318
+        out.append(f'<text x="{cx - target_w/2}" y="{y_text}" '
                    f'font-family="serif" font-size="{effective_fs}" '
-                   f'fill="black">{escape("尺")}</text>')
-        _rt(out, tech_suffixes, cx, cy, cell_w, cell_h, effective_fs)
+                   f'fill="black" textLength="{target_w}" '
+                   f'lengthAdjust="spacingAndGlyphs">'
+                   f'{escape(base_tok)}</text>')
+        _rt(out, tech_suffixes, cx, cy, cell_w, cell_h,
+                           effective_fs, text_w=target_w)
         return
 
     # 下老 → deux caractères condensés via textLength (règle CONDENSE_W, comme toute position étendue)
