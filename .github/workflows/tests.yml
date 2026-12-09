@@ -45,6 +45,7 @@ jobs:
       - name: Lancer les tests complets du cleaner (kkml_clean)
         run: python3 tests/test_kkml_clean.py
       - name: Lancer les tests de kkml_beautify (alignement ::tab/::vocal)
+        run: python3 tests/test_alt_pos.py
         run: python3 tests/test_beautify.py
       - name: Lancer les tests de @show_dots (points ・ des ::vocal)
         run: python3 tests/test_show_dots.py

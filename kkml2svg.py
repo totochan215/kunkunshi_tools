@@ -21,6 +21,9 @@ Options supplémentaires en-tête KKML (défauts : @layout vertical,
     @font_style serif|gothic|mincho → style de police (défaut: mincho)
     @shaku_circled on     → 尺 entourés d'un cercle (défaut: off, sans cercle)
     @shaku_sharp on       → 尺♯ rendus avec le symbole ♯ (défaut: off, rendu en 尺 simple)
+    @alt_pos right|left   → position des altérations ♯/♭ (toutes formes, y compris
+                           non canoniques #, b, ＃ normalisées) : à droite (défaut) ou
+                           à gauche du kandokoro
     @author Nom          → auteur (défaut: vide)
     @source Texte        → source de la version du morceau (texte libre ;
                            NON affiché dans le SVG, information KKML ; défaut: vide)
@@ -524,7 +527,7 @@ META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
 META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "marker", "end_circle", "show_dots",
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
-             "origin", "source", "shaku_circled", "shaku_sharp", "speed", "font_style",
+             "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
              "mega_dans",
              "page_dans", "dans_per_page", "tuto_block", "tuto_page_size", "kinsoku", "page_base",
              "track_count", "vocal_track_count", "trackCount",
@@ -1270,9 +1273,16 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
               f"défaut appliqué", file=sys.stderr)
         kinsoku = "off" if layout == "nomura" else "simple"
 
+    alt_pos = song.meta.get("alt_pos", "right")
+    if alt_pos not in ("right", "left"):
+        print(f"kkml2svg: WARNING: @alt_pos inconnu {alt_pos!r} (right|left), "
+              f"d\u00e9faut right appliqu\u00e9", file=sys.stderr)
+        alt_pos = "right"
+
     opts = {
         'shaku_circled': song.meta.get('shaku_circled', 'off') == 'on',
         'shaku_sharp': song.meta.get('shaku_sharp', 'off') == 'on',
+        'alt_pos': alt_pos,
         'end_circle': song.meta.get('end_circle', 'on') == 'on',
         'show_dots': song.meta.get('show_dots', 'off') == 'on',
         'lyrics_size': song.meta.get('lyrics_size', 'medium'),
@@ -4917,6 +4927,8 @@ def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
       ty = box_top + note_fs*dy (box_w = largeur rendue : note_fs, ou text_w pour un
       composite condensé, ou largeur max du groupe d'accord ; box_top = base_y − note_fs,
       ou sommet du membre le plus haut pour un accord).
+    'corner': 'top-left' (altérations ♯/♭ avec @alt_pos left) : symétrique, ancré
+      sur le coin haut-GAUCHE : tx = cx − box_w/2 − note_fs*dx, même ty.
 
     Vertical (ty) :
       - 'anchor': 'cell-bottom' (aki-utu) : ty = bas de la case − note_fs*drop ;
@@ -4944,10 +4956,11 @@ def _tech_char_pos(tech, cx, base_y, fs, note_fs, text_w=None, cell_h=None,
     top = pos == 'top-right'
     cy = cell_cy if cell_cy is not None else base_y - fs * 0.318
     anchor_kind = tech.get('anchor')
-    if tech.get('corner') == 'top-right':
+    if tech.get('corner') in ('top-right', 'top-left'):
         bw = box_w if box_w is not None else (text_w if text_w is not None else note_fs)
         bt = box_top if box_top is not None else base_y - note_fs
-        return cx + bw / 2 + note_fs * dx, bt + note_fs * dy, "middle"
+        sgn = 1.0 if tech['corner'] == 'top-right' else -1.0
+        return cx + sgn * (bw / 2 + note_fs * dx), bt + note_fs * dy, "middle"
     if anchor_kind == 'cell-bottom' and cell_h is not None:
         ty = cy + cell_h / 2 - note_fs * tech.get('drop', 0.1)
     elif anchor_kind == 'note-center':
@@ -5216,9 +5229,11 @@ def _note_svg(note, font_size, opts=None):
     if note == "尺♯":
         if opts is not None and not opts.get('shaku_sharp', False):
             return escape("尺")
-        return (f'{escape("尺")}'
-                f'<tspan font-size="{int(font_size * 0.65)}" '
-                f'dx="0" dy="0">♯</tspan>')
+        tspan = (f'<tspan font-size="{int(font_size * 0.65)}" '
+                 f'dx="0" dy="0">♯</tspan>')
+        if opts is not None and opts.get('alt_pos') == 'left':
+            return tspan + escape("尺")   # @alt_pos left : ♯ AVANT le kanji (à gauche)
+        return escape("尺") + tspan
     if note in (EMPTY_TOKEN, "", None):
         return ""   # token vide : jamais rendu comme texte (toutes les mises en page)
     return escape(note)
@@ -5336,6 +5351,10 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
         opts = {}
     circle_w = opts.get('circle_width', 1)  # épaisseur du cercle de 尺 (@shaku_circled)
     tmap = _avg_tech_map()  # copie des positions propres à chaque marque
+    if opts.get('alt_pos') == 'left':
+        # @alt_pos left : altérations ♯/♭ (et leurs formes normalisées) à GAUCHE du kanji
+        for _alt in ("♯", "♭"):
+            tmap[_alt] = dict(tmap[_alt], corner='top-left')
     def _rt(out, suffixes, cx, cy, cw, ch, fs, text_w=None, note_fs=None,
             cell_cy=None, box_w=None, box_top=None):
         _render_techniques(out, suffixes, cx, cy, cw, ch, fs, text_w=text_w,
