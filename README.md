@@ -197,8 +197,8 @@ sont retirés des tokens émis (un pur marqueur devient un tenu `.` qui garde le
 rattachée à sa case précédente ; straddle de tête `/B` conservé. Le reste du fichier (métadonnées —
 `@speed` inchangé, la durée absolue croît, c'est le but — `::lyrics`, `::song`, commentaires) est
 conservé tel quel. Sans boucle : texte inchangé (INFO). Note : expansion au niveau des cases, donc une
-sous-partie à cheval (gobu `A/B`) de la case de fin de boucle est répétée à chaque passage, alors que
-le player (niveau événements) ignore les onsets fractionnaires > t_end de la case de fin (quirk connu).
+sous-partie à cheval (gobu `A/B`) de la case de fin de boucle est répétée à chaque passage — comme dans
+le player (niveau événements) : la case de fin [t_end, t_end+1[ est incluse en entier dans chaque passage.
 
     python3 kkml_expand.py morceau.kkml                  # réécrit le fichier en place
     python3 kkml_expand.py -n morceau.kkml               # mode test (dry run)

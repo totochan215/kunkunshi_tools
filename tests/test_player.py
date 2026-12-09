@@ -64,8 +64,14 @@ assert [x["n"] for x in s] == [1, 2, 1, 2, 1, 2], s
 # gobu dans la boucle : A et B répétés (2 événements distincts)
 s = seq_of("@title t\n::tab\n|:合/尺 合:|\n::\n")
 assert [(x["n"], x["t"]) for x in s] == [(1, 0), (2, 0.5), (3, 1), (1, 2), (2, 2.5), (3, 3)], s
+# gobu dans la case de FIN de boucle : la partie B (onset t_end+0,5, ex. 尺♯ de
+# `五合/尺♯:|`) est jouée à chaque passage aussi (régression : les onsets
+# fractionnaires > t_end de la case de fin étaient abandonnés)
+s = seq_of("@title t\n::tab\n|:合 五合/尺♯:| 四\n::\n")
+assert [(x["n"], x["t"]) for x in s] == \
+    [(1, 0), (2, 1), (3, 1.5), (1, 2), (2, 3), (3, 3.5), (4, 4)], s
 print("OK expand_playback : identité, boucle x2, boucle globale x2, vocal x couplets, "
-      "@track_count, gobu A/B dans la boucle")
+      "@track_count, gobu A/B dans la boucle, gobu de la case de fin joué complet")
 
 # --------------------------------------------------------------------------- #
 # 2. build_player_html : données embarquées

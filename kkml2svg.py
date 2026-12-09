@@ -4116,9 +4116,11 @@ def expand_playback(events, controls):
     """Séquence de lecture EXPANSÉE (moteur de navigation B2 -> B3/C1/D1) :
     liste de {"n", "t"} — n = numéro d'événement (répété selon les passes des
     boucles), t = onset absolu en beats (temps) dans la lecture expansée.
-    Une boucle [t_start, t_end] de passes p joue son corps (événements
-    t_start <= t <= t_end) p fois EN TOUT, puis la lecture continue après
-    t_end. Appariement start/end par pile (boucles imbriquées gérées)."""
+    Une boucle [t_start, t_end] de passes p joue son corps p fois EN TOUT,
+    puis la lecture continue après t_end. Le corps inclut la case de fin EN
+    ENTIER ([t_end, t_end+1[ : onsets fractionnaires compris, ex. partie B
+    d'un gobu de la case de fin) — la durée d'un passage est t_end - t_start + 1.
+    Appariement start/end par pile (boucles imbriquées gérées)."""
     def _tj(v):
         v = float(v)
         return int(v) if v.is_integer() else v
@@ -4134,27 +4136,34 @@ def expand_playback(events, controls):
             starts[st[0]] = (st[1], st[2])
     seq = []
 
-    def play(lo, hi, base, skip=frozenset()):
+    def play(lo, hi, base, skip=frozenset(), tail=False):
         # émet les événements de [lo, hi] (temps source) avec l'offset base ;
-        # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie)
+        # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie).
+        # tail=True (corps de boucle) : la case de fin [hi, hi+1[ est jouée en
+        # entier à chaque passage, onsets fractionnaires inclus (partie B d'un
+        # gobu de la case de fin de boucle).
         t = lo
-        while t <= hi:
-            if t in starts and t not in skip:
+        while t <= hi or (tail and t < hi + 1.0):
+            if t <= hi and t in starts and t not in skip:
                 end_t, passes = starts[t]
                 end_t = min(end_t, hi)
                 passes = max(1, passes)
                 dur = end_t - t + 1
                 for p in range(passes):
-                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t})
+                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t}, tail=True)
                 base += (passes - 1) * dur
                 t = end_t + 1.0
             else:
                 for e in evs:
                     if float(e["t"]) == t:
                         seq.append({"n": e["n"], "t": _tj(base + (t - lo))})
-                nxt = [float(e["t"]) for e in evs if t < float(e["t"]) <= hi]
+                lim = hi + 1.0 if tail else hi
+                if tail:
+                    nxt = [float(e["t"]) for e in evs if t < float(e["t"]) < lim]
+                else:
+                    nxt = [float(e["t"]) for e in evs if t < float(e["t"]) <= lim]
                 nxt += [s for s in starts if t < s <= hi]
-                t = min(nxt) if nxt else hi + 1.0
+                t = min(nxt) if nxt else (lim if tail else hi + 1.0)
 
     if not evs:
         return []
