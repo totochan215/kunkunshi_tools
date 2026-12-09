@@ -331,6 +331,15 @@ assert dS["notes"]["1"] == [65, 1, ""] and dS["notes"]["2"] == [74, 2, ""], dS["
 assert dS["notes"]["3"] == [67, 1, ""], dS["notes"]                                          # 上 = milieu +2 = 67
 print("OK shuffle A:B : 2 notes distinctes jouees (A puis B, pas A:A)")
 
+# shaku sharp : 尺♯ joue +1 demi-ton (71, pas 70) dans le DATA du player (kandokoro_midi)
+SH, SHARP = chr(0x5C3A), chr(0x266F)   # 尺, ♯
+with contextlib.redirect_stderr(io.StringIO()):
+    songSH = k.parse_kkml("@title t\n::tab\n" + "%s%s %s\n::\n" % (SH, SHARP, chr(0x5408)))
+    htmlSH = k.build_player_html(songSH)
+dSH = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlSH, re.S).group(1))
+assert dSH["notes"]["1"] == [71, 1, ""] and dSH["notes"]["2"] == [60, 0, ""], dSH["notes"]
+print("OK shaku sharp : 尺♯ -> midi 71 dans le player (était 70 = 尺 avant correction)")
+
 # --------------------------------------------------------------------------- #
 # 3. CLI : --player flag — un seul fichier en sortie (player XOR SVG) : nom = -o si
 #    présent, sinon <base>-player.html déduit de l'entrée ; non-tuto = WARNING + SVG

@@ -6955,7 +6955,7 @@ def _ornament_suffix(token, part=None):
         tok = sides[0] if part == "A" else (sides[1] if len(sides) > 1 else "")
     core = re.sub(r"^[イロ下]+", "", tok)
     if len(core) > 1 and core[0] in KANDOKORO_SEMITONE and not any(c in core for c in "+=-"):
-        return core[1:]
+        return core[1:].replace("♯", "").replace("♭", "")   # ♯/♭ = altération de hauteur (kandokoro_midi), PAS une articulation
     return ""
 
 
@@ -6963,7 +6963,7 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     """Hauteur d'un événement de la carte : (midi, corde 0/1/2), ou None (silence).
     token = sous-token de la part (A/B après "/") ; préfixes イ = +12, 下 = +1
     (下八 = position propre +9 sur la corde aiguë), ロ = même hauteur (autre
-    corde) ; suffixes d'ornement ignorés."""
+    corde) ; altérations ♯/♭ = ±1 demi-ton (ex. 尺♯ joue un demi-ton au-dessus de 尺 — le player et kkml2mid jouaient 尺 avant cette correction) ; suffixes d'ornement (' ^ " ...) ignorés."""
     if not token:
         return None
     tok = token.replace("|:", "").replace(":|", "").replace("(:", "").replace(":)", "")  # marqueurs de boucle collés au token
@@ -6989,8 +6989,9 @@ def kandokoro_midi(token, part=None, choshi="本調子", base=60):
     semi = KANDOKORO_SEMITONE[b]
     if half and b == "八":          # 下八 : 24,3 cm, position propre (pas 八+1)
         semi, half = 9, 0
+    alt = ("♯" in tok) - ("♭" in tok)   # 尺♯ = +1 demi-ton, 尺♭ = −1 (suffixes conservés dans tok)
     offsets = choshi_offsets(choshi) or CHOSHI_BASE
-    return (base + offsets[string] + semi + half + oct_up, string)
+    return (base + offsets[string] + semi + half + oct_up + alt, string)
 
 
 def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR, samples=None):
