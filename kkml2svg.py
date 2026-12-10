@@ -1348,10 +1348,10 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
             opts[_fk] = getattr(spec, _fk)
 
     font_family = opts.get('font_family', 'serif')
-    if layout not in ("vertical", "horizontal", "mega") and any(
+    if layout not in ("vertical", "horizontal", "mega", "tuto") and any(
             len(s) > 4 and s[4] for s in sections):
         print("kkml2svg: WARNING: straddle de tête '/B' non supporté en layout "
-              f"{layout!r} (vertical/horizontal/mega seulement), ignoré",
+              f"{layout!r} (vertical/horizontal/mega/tuto seulement), ignoré",
               file=sys.stderr)
     if layout == "chindami":
         svgs = _render_chindami(song, sections, font_size, marker, opts, spec=spec)
@@ -3801,7 +3801,7 @@ def _tuto_end_page(song, W, H, opts=None, spec=None):
 
 
 def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, sec_title,
-                   spec=None, focus=None):
+                   spec=None, focus=None, lead=None):
     # Une page = jusqu'à page_dans rows (dans) de cols cases, pleine largeur.
     # Pas de bande marker en tuto : les flèches de répétition ne sont pas
     # rendues (décision en attente sur la boucle vocale) ; les syllabes ::vocal
@@ -3854,6 +3854,12 @@ def _tuto_tab_page(rows, vrows, W, H, ml, mt, cols, cell_w, cell_h, fs, opts, se
                         _draw_vocal_cell(out, _vocal_elements(syl), x, y,
                                          cell_w, cell_h, syl_fs, syl_pad,
                                          show_dots=bool(o.get('show_dots')))
+        # Straddle de tête '/B' (anacrouse) : sur le bord GAUCHE de la 1re case
+        # de la 1re rangée de la 1re page de la section (miroir du straddle A/B,
+        # comme en horizontal ; le focus case -1 pointe déjà cet endroit)
+        if lead and r == 0:
+            _draw_lead_straddle(out, lead, ml + cell_w / 2, y, cell_w, cell_h,
+                                fs, opts, orient="h")
     out.append("</svg>")
     return "\n".join(out)
 
@@ -3900,7 +3906,7 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
                      "token": focus.get("token"), "part": focus.get("part"),
                      "color": focus.get("color")}
         pages.append(_tuto_tab_page(rows_c, vrows_c, W, H, ml, mt, cols, cell_w, cell_h,
-                                    fs, opts, sec_title, spec, focus=fcell))
+                                    fs, opts, sec_title, spec, focus=fcell, lead=_lead))
     pages.append(_tuto_end_page(song, W, H, opts, spec))   # page de fin (dernière)
     return pages
 
