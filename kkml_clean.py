@@ -296,6 +296,8 @@ def clean(text):
     for b in ordered:
         head = "::" + b.kind + (f" {b.label}" if b.label else "")
         out.append(head)
+        for mk, mv in getattr(b, "meta", {}).items():   # métadonnées locales du bloc (::song/::part)
+            out.append(f"@{mk} {mv}")
         lines = b.lines
         if getattr(b, "leading_straddle", None):
             # straddle de tête '/B' : réémis en tout premier token du bloc

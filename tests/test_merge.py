@@ -107,16 +107,26 @@ print("OK 2b round-trip BYTE-IDENTIQUE sur canonique : merge(split(clean(x))) ==
 
 # --------------------------------------------------------------------------- #
 # 3. Conflits de métadonnées : 1er fichier fait foi (WARNING) ; méta tardive (INFO)
-# --------------------------------------------------------------------------- #
 warns, infos = [], []
-A = "@format KKML\n@title A\n@speed 120\n::tab\n合\n::\n"
-B = "@format KKML\n@title B\n@speed 90\n@source test\n::tab\n四\n::\n"
+A = "@format KKML\n@title A\n@speed 120\n::tab\n\u5408\n::\n"
+B = "@format KKML\n@title B\n@speed 90\n@source test\n::tab\n\u56db\n::\n"
 out = mg.merge_texts([A, B], warn=warns.append, info=infos.append)
-assert any("@speed" in w and "120" in w and "90" in w for w in warns), warns
-assert "@speed 120" in out.splitlines() and "@speed 90" not in out
-assert "@source test" in out and any("@source" in i for i in infos), infos
+# cl\u00e9s non communes -> m\u00e9ta locale du ::song de chaque morceau (WARNING), en-t\u00eate = cl\u00e9s communes (@format)
+assert any("@speed" in w and "120" in w for w in warns), warns
+assert any("@speed" in w and "90" in w for w in warns), warns
+assert any("@source" in w and "test" in w for w in warns), warns
+import re as _re
+assert _re.search(r"::song A\n@speed 120\n", out), out
+assert _re.search(r"::song B\n@speed 90\n@source test\n", out), out
+assert "@format KKML" in out.splitlines()[0]
 assert "::song A" in out and "::song B" in out
-print("OK 3 conflits de métadonnées : WARNING + 1er fichier fait foi ; méta tardive ajoutée (INFO)")
+# m\u00e9ta effective par morceau pr\u00e9serv\u00e9e (parse du r\u00e9sultat)
+import contextlib as _cl, io as _io
+with _cl.redirect_stderr(_io.StringIO()):
+    import kkml2svg as _k
+    secs = dict(_k.effective_section_meta(_k.parse_kkml(out)))
+assert secs["A"].get("speed") == "120" and secs["B"].get("speed") == "90", secs
+print("OK 3 m\u00e9tas non communes -> locales du ::song (WARNING, effective pr\u00e9serv\u00e9e) ; communes -> en-t\u00eate")
 
 # sans @title -> label fourni (nom de fichier en CLI)
 C = "@format KKML\n::tab\n合\n::\n"

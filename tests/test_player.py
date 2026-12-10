@@ -123,7 +123,7 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
 assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
 assert "ledBlink(); click(false);" not in html            # plus de clic relatif au firing du timer
-assert "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);" in html   # B11 v2 : transposition chougen    # notes : même conversion grille -> horloge AC + B10 orn
+assert "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(agEvT(ev)), m[2]);" in html   # onset agogic agT() si @rhythm_mode   # B11 v2 : transposition chougen    # notes : même conversion grille -> horloge AC + B10 orn
 
 # B10 : articulation des ornements — suffixe transmis dans le DATA et appliqué dans pluck()
 with contextlib.redirect_stderr(io.StringIO()):
@@ -147,7 +147,7 @@ assert "metroStart(startT);" in html   # count-in (4 clics) puis métronome
 assert "const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;" in html
 assert "const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);" in html   # grille ancrée sur la note de départ
 assert html.count("if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null;") == 2   # reprise : cur plucké, 1er tick à l'onset suivant
-assert "timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }" in html
+assert "timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - performance.now())); } else tick(); }" in html   # planification agogic
 assert "pos++; render();" in html   # le rect passe à la note suivante à son onset, pas avant
                            # count-in (2 clics) puis métronome
 # count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
@@ -299,7 +299,7 @@ assert dC["base"] == 58 and dC["chogen"] == 3 and dC["choff"] == [0, 5, 12], dC 
 assert data["chogen"] == 5 and data["choff"] == [0, 5, 12]          # sans @chogen : C3 = 60 (chougen 5)
 for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curChogen()",
                "function tuneUpdate()", "const CHOFF = DATA.choff", "chogenIn.value = BASEN - 55",
-               "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);",
+               "NOTE_NAMES[((b + o) % 12 + 12) % 12]", "pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(agEvT(ev)), m[2]);",
                "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
                "function endPlay()", "fadeBeats = 4", "--fadeBeats === 0",
                "if (pos > SEQ.length) { endPlay(); return; }",   # page de fin : métronome encore 4 clics

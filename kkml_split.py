@@ -65,17 +65,24 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
     if info is None:
         info = lambda m: print(f"{tool}: INFO: {m}", file=sys.stderr)
     lines = text.splitlines()
-    meta_lines = []          # toutes les lignes @… (métadonnées globales), ordre conservé
+    meta_lines = []          # lignes @… globales (hors bloc ::song), ordre conservé
     songs = []               # [(label, [lignes de contenu])]
     cur_label = None
     cur_lines = None
+    in_song = False          # dans un bloc ::song ouvert : les lignes @… sont LOCALES au morceau
     for ln in lines:
         s = ln.strip()
         kind = _section_kind(s)
+        if s == "::":
+            in_song = False
         if s.startswith("@") and not s.startswith("::"):
-            meta_lines.append(ln)
+            if in_song and cur_lines is not None:
+                cur_lines.append(ln)      # métadonnée locale du ::song : reste dans le morceau
+            else:
+                meta_lines.append(ln)
             continue
         if kind in _SONG_KINDS:
+            in_song = True
             label = s[2:].strip().split(None, 1)[1].strip() if len(s[2:].strip().split(None, 1)) > 1 else ""
             songs.append((label or None, []))
             cur_label, cur_lines = songs[-1][0], songs[-1][1]

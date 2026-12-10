@@ -138,6 +138,25 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 `@title` my_compilation : nom de la compilation.
 
 `::` ferme la section courante.
+### Métadonnées locales d'un morceau/partie
+Dans un bloc `::song` ou `::part`, les lignes `@clé valeur` en tête de bloc sont des métadonnées **locales** : elles s'appliquent à la section et à ses enfants (hiérarchique) ; un morceau sans méta locale retombe sur la valeur globale du fichier. Exemple :
+
+```
+::song Morceau 1
+@rhythm 50
+@rhythm_mode 50
+::tab
+...
+::
+
+::song Morceau 2
+@rhythm 0
+::tab
+...
+::
+```
+
+Le player applique `@rhythm`/`@rhythm_mode` **par morceau** sur la séquence expansée (agogic : mode `50` = long/court dans chaque temps, `100` = sur 2 temps ; ratio long:court = L:(1−L) avec L = 0,5 + 0,25×rhythm/100, défaut 50 → 5:3 ; durée totale invariante). Le rendu SVG, lui, rend le KKML tel quel (pas de conversion implicite). `@choshi` dans un bloc = avertissement, ignoré (global au fichier).
 
 ### Morceau nommé
 `::song` (sous-section de `::compilation`).

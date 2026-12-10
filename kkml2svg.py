@@ -535,7 +535,18 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
              # compatibilité Portama (valeurs stockées telles quelles dans song.meta)
-             "musicno", "chogen", "base_note", "rythm", "rythm_mode"}
+             "musicno", "chogen", "base_note", "rythm", "rythm_mode",
+             "rhythm", "rhythm_mode"}
+# Métadonnées NON localisables dans un bloc ::song/::part (restent globales au
+# fichier) : @choshi (décision 2026-12-09 : un seul accordage par instrument) et
+# toutes les métas de mise en page / de boucles.
+LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "marker",
+                       "end_circle", "show_dots", "mega_dans", "page_dans", "dans_per_page",
+                       "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
+                       "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
+                       "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
+                       "circle_width", "arrow_fill", "alt_pos",
+                       "track_count", "vocal_track_count", "trackCount"}
 class Song:
     def __init__(self):
         self.meta = {}
@@ -551,6 +562,7 @@ class Block:
         self.kind = kind
         self.label = label
         self.lines = []
+        self.meta = {}     # métadonnées LOCALES du bloc (::song/::part uniquement, parsing)
         self.variant = None  # variante phonétique des sections lyrics-*
         self.leading_straddle = None  # token '/B' en tête de bloc ::tab : straddle sur le bord précédent de la 1re case
 
@@ -599,6 +611,23 @@ def parse_kkml(text):
                 # alias d'ancien nom (@tuning -> @choshi) : rectifié par le cleaner
                 _info_input_variant("@" + key, "@" + META_ALIASES[key])
                 key = META_ALIASES[key]
+            if current is not None and current.kind in ("song", "part"):
+                # métadonnée LOCALE d'un bloc ::song/::part (portée « état courant »,
+                # roadmap 2026-12-09) : stockée dans le bloc, PAS dans song.meta
+                if key == "choshi":
+                    print("kkml2svg: WARNING: @choshi dans un bloc ::song/::part ignoré "
+                          "(@choshi est défini une seule fois pour tout le fichier, "
+                          "décision 2026-12-09)", file=sys.stderr)
+                    i += 1
+                    continue
+                if key in LOCAL_META_EXCLUDED:
+                    print(f"kkml2svg: WARNING: @{key} dans un bloc ::song/::part ignoré "
+                          f"(métadonnée de mise en page globale au fichier)", file=sys.stderr)
+                    i += 1
+                    continue
+                current.meta[key] = val
+                i += 1
+                continue
             if key in ("cols", "cells_per_dan"):
                 # @cells_per_dan (ex-@cols) est une indication de mise en page
                 # (cellules par dan), pas une caractéristique de la chanson :
@@ -626,6 +655,10 @@ def parse_kkml(text):
             elif key == "layout":
                 song.layout = val if val in ("vertical", "horizontal", "nomura", "chindami", "tuto", "mega") else "vertical"
             else:
+                if key == "choshi" and "choshi" in song.meta and song.meta["choshi"] != val:
+                    print(f"kkml2svg: WARNING: plusieurs @choshi différents dans le fichier "
+                          f"({song.meta['choshi']!r} puis {val!r}) — compilation à choshi multiples, "
+                          f"le dernier gagne (décision 2026-12-09)", file=sys.stderr)
                 song.meta[key] = val
             i += 1
             continue
@@ -4231,6 +4264,29 @@ def build_vocal_series(song, cols=None, page_dans=None):
     return out
 
 
+def effective_section_meta(song):
+    """Méta effective par morceau ::song (portée hiérarchique, doc kkml-format.md) :
+    liste [(label, meta_dict)] dans l'ordre d'apparition des blocs ::song ; la méta
+    d'un morceau = méta globale du fichier surchargée par les métas LOCALES du bloc
+    ::song lui-méme (qui s'appliquent au bloc et à ses enfants ::part). Un morceau
+    sans méta locale retombe sur la valeur globale (PAS d'héritage du morceau
+    précédent). @choshi n'apparaît jamais dans les blocs (global au fichier)."""
+    out = []
+    for b in song.blocks:
+        if b.kind == "song":
+            m = dict(song.meta)
+            m.update(getattr(b, "meta", {}))
+            out.append((b.label, m))
+    return out
+
+
+def meta_rhythm(meta):
+    """(rhythm, rhythm_mode) d'une meta dict, en acceptant les deux orthographes
+    (@rhythm/@rhythm_mode Portama et @rythm/@rythm_mode historique)."""
+    return (meta.get("rhythm", meta.get("rythm")),
+            meta.get("rhythm_mode", meta.get("rythm_mode")))
+
+
 def write_events_map(path, events, song, cols=None, page_dans=None):
     """Export JSON complet de la carte d'événements (triée par n) + contrôles
     (B2). Retourne le dict écrit."""
@@ -4248,6 +4304,7 @@ def write_events_map(path, events, song, cols=None, page_dans=None):
         "controls": controls,
         "sequence": expand_playback(events, controls),
         "vocal": build_vocal_series(song, cols, page_dans),   # B11 : série vocale (karaoké player)
+        "sections": [{"label": l, "meta": m} for l, m in effective_section_meta(song)],
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -6660,7 +6717,7 @@ function pluckAt(ev) {                                // à chaque onset dans ti
   if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
   if (AC.state === "suspended") AC.resume();
   decodeSamples();
-  pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(ev.t), m[2]);   // B11 v2 : transposition = chougen courant - chougen du KKML                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
+  pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(agEvT(ev)), m[2]);   // onset agogic agT() si @rhythm_mode   // B11 v2 : transposition = chougen courant - chougen du KKML                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function noteName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 2); }   // C3 = 60
@@ -6687,6 +6744,31 @@ chogenIn.onchange = function () {                      // sélecteur @chougen à
 function beatMs() { return 60000 / SPEED; }
 function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
 function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }   // grille at(t) -> horloge AC (jamais dans le passé)
+// Agogic @rhythm/@rhythm_mode par morceau (méta locale ::song, DATA.sections) : mode '50' =
+// long/court DANS chaque temps, '100' = sur une paire de 2 temps ; ratio long:court = L:(1-L)
+// avec L = 0,5 + 0,25*rhythm/100 (rhythm=50 -> L=0,625 -> 5:3, calibrage Portama '50').
+// Durée totale invariante (long+court = 2×base). Les VISUELS (rect, LED, karaoké) restent
+// sur la grille t ; seules les onsets AUDIO passent par agT().
+const SECMETA = {}, SEC0 = {}, EVSEC = {};
+(DATA.sections || []).forEach(function (s) { SECMETA[s.label] = s.meta || {}; });
+(DATA.events || []).forEach(function (e) { EVSEC[String(e.n)] = e.section; });
+SEQ.forEach(function (e) { const lb = EVSEC[String(e.n)]; if (lb !== undefined && !(lb in SEC0)) SEC0[lb] = e.t; });
+function agT(t, label) {                             // temps agogic de l'onset t dans la section label
+  const m = SECMETA[label] || {};
+  const mode = String(m.rhythm_mode !== undefined ? m.rhythm_mode : (m.rythm_mode || "0"));
+  if (mode === "0" || mode === "") return t;
+  let r = parseFloat(m.rhythm !== undefined ? m.rhythm : m.rythm);
+  if (isNaN(r)) r = 50;
+  r = Math.min(100, Math.max(0, r));
+  const L = 0.5 + 0.25 * r / 100;                    // fraction longue
+  const unit = (mode === "100") ? 2 : 1;             // '50' = chaque temps, '100' = 2 temps
+  const s0 = (label in SEC0) ? SEC0[label] : 0;      // ancré au début du morceau (temps expansé)
+  const rel = t - s0, b = Math.floor(rel / unit), g = rel - b * unit, half = unit / 2;
+  const ta = b * unit + ((g <= half) ? (g / half) * L * unit
+                                     : L * unit + ((g - half) / half) * (1 - L) * unit);
+  return s0 + ta;
+}
+function agEvT(ev) { return agT(ev.t, EVSEC[String(ev.n)]); }   // onset agogic d'un événement de la séquence
 function metroStart(startT) {                        // métronome calé sur les TEMPS (beats), même grille absolue
   if (metroTimer) clearTimeout(metroTimer);          // t0/at() que les notes : LED à chaque temps, clic programmé
   t0 = performance.now() - startT * beatMs();         // EN ABSOLU via acAt(t) sur l'horloge AC — comme les notes,
@@ -6718,7 +6800,8 @@ function tick() {
   if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)
   pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
   const k = pos - 1;
-  const tNext = (k + 1 < SEQ.length) ? SEQ[k + 1].t : SEQ[k].t + 1;
+  const nx = (k + 1 < SEQ.length) ? SEQ[k + 1] : null;
+  const tNext = nx ? agEvT(nx) : agT(SEQ[k].t + 1, EVSEC[String(SEQ[k].n)]);
   timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome
 }
 playBtn.onclick = function () {
@@ -6737,10 +6820,10 @@ playBtn.onclick = function () {
     ledBlink(true); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
-      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
+      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - performance.now())); } else tick(); }
       else { ledBlink(true); click(true); }
     }, 60000 / SPEED);
-  } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at((nx ? nx.t : cur.t + 1)) - performance.now())); } else tick(); }
+  } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - performance.now())); } else tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
 document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀
@@ -7082,6 +7165,7 @@ def build_player_html(song, cols=None, page_dans=None, color=FOCUS_DEFAULT_COLOR
         "controls": controls,
         "sequence": expand_playback(events, controls),
         "vocal": build_vocal_series(song, cols=cols, page_dans=page_dans),   # B11 karaoké v1 (overlay HTML)
+        "sections": [{"label": l, "meta": m} for l, m in effective_section_meta(song)],
         "rects": {str(n): r for n, r in rects.items()},
         "notes": notes,
         "choshi": choshi,
