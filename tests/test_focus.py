@@ -170,9 +170,11 @@ m = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-
               r'fill="none" stroke="#e63946" stroke-width="([0-9.]+)" rx="([0-9.]+)"/>', page)
 assert m, "rectangle de focus absent"
 fx, fy, fw, fh = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))
-# géométrie tuto : ml=16, cell_w=(1280-32)/8,25, cell_h=(720-32)/7, fs=int(cell_h*0,38)
+# géométrie tuto : cell_w=(1280-32)/8,25 (inchangée), ml=(1280-8*cell_w)/2 (bloc centré,
+# marges G=D depuis 2026-12-10), cell_h=(720-32)/7, fs=int(cell_h*0,38)
 cell_w = (1280 - 32) / 8.25
-bord_droite_case2 = 16 + 2 * cell_w          # gobu B centré sur la bordure droite
+ml = (1280 - 8 * cell_w) / 2                  # marges gauche/droite égales (bloc centré)
+bord_droite_case2 = ml + 2 * cell_w          # gobu B centré sur la bordure droite
 ss = int(int((720 - 32) / 7 * 0.38) * k.STRADDLE_RATIO)
 pad = (k.FOCUS_MARGIN_RATIO + k.FOCUS_EXTEND_RATIO / 2) * ss   # marge uniforme 0,45 fs
 assert abs(fx - (bord_droite_case2 - ss / 2 - pad)) < 1e-3, (fx, bord_droite_case2)
@@ -183,7 +185,7 @@ assert abs((fy + fh / 2) - (16 + (720 - 32) / 7 / 2 + ss * 0.318 - 0.38 * ss)) <
 assert fx + fw > bord_droite_case2, "le rectangle doit couvrir la note à cheval (bordure droite)"
 # z-order : après la grille de la case, avant les textes (le texte reste au-dessus)
 i_focus = page.find('stroke="#e63946"')
-assert page.find('<rect x="16" y="16"') < i_focus < page.find(">五<"), "z-order grille < rect < texte"
+assert page.find('<rect x="%g" y="16"' % ml) < i_focus < page.find(">五<"), "z-order grille < rect < texte"
 # partie A du gobu : rectangle autour de la note principale (centre de case), distinct de B
 with contextlib.redirect_stderr(io.StringIO()):
     svgsA = k.render_svg(k.parse_kkml(SRC), layout="tuto",
@@ -191,7 +193,7 @@ with contextlib.redirect_stderr(io.StringIO()):
                                 "token": "五/尺", "color": "#00ff00"})
 mA = re.search(r'stroke="#00ff00" stroke-width="[^"]*" rx="[^"]*"', svgsA[1])
 xA = float(re.search(r'<rect x="([0-9.]+)"[^>]*stroke="#00ff00"', svgsA[1]).group(1))
-cx = 16 + cell_w + cell_w / 2
+cx = ml + cell_w + cell_w / 2   # centre de la case 2
 assert abs(xA - (cx - 37 / 2 - 0.45 * 37)) < 1e-3 and xA < fx, (xA, fx)
 # partie A : rectangle centré sur la note principale (centre de case)
 mA2 = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)"[^>]*stroke="#00ff00"', svgsA[1])
@@ -206,7 +208,7 @@ with contextlib.redirect_stderr(io.StringIO()):
                                 "token": "四+五", "color": "#123456"})
 mC = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#123456"', svgsC[1])
 assert mC
-cx5 = 16 + 4 * cell_w + cell_w / 2
+cx5 = ml + 4 * cell_w + cell_w / 2
 small = int(37 * k.CHORD_RATIO)
 step = 37 * 0.82
 top = (98.285714 - step / 2) + small / 3 - small     # membre haut (n=2), cy = 16 + cell_h/2
@@ -219,7 +221,7 @@ with contextlib.redirect_stderr(io.StringIO()):
                                 "token": "八:七", "color": "#123456"})
 mH = re.search(r'<rect x="([0-9.]+)"[^>]*stroke="#123456"', svgsH[1])
 sh = min(37 * k.SHUFFLE_RATIO, cell_w / 2.9)
-x_left = 16 + 5 * cell_w
+x_left = ml + 5 * cell_w
 x_lower = x_left + cell_w - (cell_w - 2 * sh) / 3 - sh / 2
 assert abs(float(mH.group(1)) - (x_lower - sh / 2 - 0.45 * sh)) < 1e-3, mH.group(1)
 assert abs(float(mH.group(1)) + sh / 2 + 0.45 * sh - x_lower) < 1e-3, "hayabiki B : centré sur la sous-note"
@@ -246,7 +248,7 @@ with contextlib.redirect_stderr(io.StringIO()):
                                 "token": "-/巭", "color": "#e63946"})
 mG = re.search(r'<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#e63946"', svgsG[1])
 assert mG, "focus -/B : rectangle absent"
-bord_droite_case1 = 16 + (1280 - 32) / 8.25
+bord_droite_case1 = ml + cell_w   # bordure droite de la case 1 (ml = marge gauche)
 assert abs(float(mG.group(1)) + float(mG.group(3)) / 2 - bord_droite_case1) < 1e-3, \
     "centré sur la bordure droite (sous-note B)"
 print("OK focus anticipé -/B (t=0,5, avant le temps 1) : 1 seul événement (B), "
@@ -270,7 +272,7 @@ with contextlib.redirect_stderr(io.StringIO()):
                                 "token": "/巭", "color": "#e63946"})
 mL = re.search(r'<rect x="(-?[0-9.]+)" y="(-?[0-9.]+)" width="([0-9.]+)" height="([0-9.]+)"[^>]*stroke="#e63946"', svgsL[1])
 assert mL, "focus /B (anacrouse) : rectangle absent"
-assert abs(float(mL.group(1)) + float(mL.group(3)) / 2 - 16) < 1e-3, "centré sur le bord gauche (ml=16)"
+assert abs(float(mL.group(1)) + float(mL.group(3)) / 2 - ml) < 1e-3, "centré sur le bord gauche (ml)"
 print("OK focus anticipé /B (straddle de tête, t=-0,5, case 0) : carte + t: négatif + rect bord gauche")
 
 # Non-régression : render_svg sans focus inchangé (le focus ne touche que tuto)
@@ -400,7 +402,8 @@ with tempfile.TemporaryDirectory() as td:
     assert rn == rt, "n=9 et t=7.5 doivent désigner le même glyphe (合/尺:|, partie B)"
     # le rectangle encadre la note à cheval B (bordure droite de la case 8 du dan 1)
     cell_w = (1280 - 32) / 8.25
-    bord = 16 + 8 * cell_w
+    ml = (1280 - 8 * cell_w) / 2
+    bord = ml + 8 * cell_w
     fx = float(re.search(r'x="([0-9.]+)"', rn).group(1))
     fw = float(re.search(r'width="([0-9.]+)"', rn).group(1))
     assert fx + fw > bord and fx < bord, (fx, fw, bord)

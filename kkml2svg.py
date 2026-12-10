@@ -3877,11 +3877,15 @@ def _tuto_geom(song, cols=None, page_dans=None, spec=None):
     elif spec.page_dans_cap:            # @dans_per_page déprécié = simple plafond de la
         page_dans = min(page_dans, spec.page_dans_cap)   # capacité dérivée (blocs x dans_per_block)
     ml = mt = mb = spec.u(spec.margin_l)
-    # Marge droite renforcée (16 + 1/4 de case) : les vocals placés sous le
-    # straddle de la dernière colonne ne doivent pas toucher la bordure droite
-    # du SVG. Marges haute/basse/gauche inchangées.
-    cell_w = (W - ml - 16) / (cols + 0.25)   # car mr = 16 + cell_w/4
+    # Largeur du bloc INCHANGÉE : cell_w calculée avec l'ancienne marge droite
+    # renforcée (16 + 1/4 de case, historique pour les vocals sous le straddle
+    # de la dernière colonne) ; puis marges gauche/droite rééquilibrées à valeur
+    # ÉGALE pour centrer le bloc : l'anacrouse '/B' (straddle de tête sur le bord
+    # GAUCHE de la 1re case) a besoin de la même marge que le straddle A/B de la
+    # dernière colonne (bord droit).
+    cell_w = (W - ml - 16) / (cols + 0.25)   # historique : mr = 16 + cell_w/4
     cell_h = (H - mt - mb) / page_dans
+    ml = (W - cols * cell_w) / 2             # marges G = D : bloc centré dans la page
     fs = max(spec.fs_min, int(cell_h * spec.fs_ratio))  # ratio fs/case ~0,38 (calibrage Portama)
     return W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs
 
@@ -3896,7 +3900,7 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
     # focus sur la page concernée (événement de la carte d'événements).
     spec = spec or TUTO
     W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs = _tuto_geom(song, cols, page_dans, spec)
-    mr = 16 + cell_w / 4
+    mr = ml   # marge droite = marge gauche : bloc centré (voir _tuto_geom)
 
     pages = [_tuto_title_page(song, W, H, opts, spec)]
     for page, sec_title, rows_c, vrows_c, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, spec):

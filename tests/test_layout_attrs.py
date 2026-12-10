@@ -162,8 +162,20 @@ assert re.search(r'<rect x="42\.51975[^>]*stroke="red" stroke-width="2"/>', svg)
 svg, _ = render("@title t\n@frame_width 2\n" + TAB, "mega")
 assert re.search(r'<rect [^>]*stroke="#333333" stroke-width="2"/>', svg)
 svg, _ = render("@title t\n@frame_width 1.5\n" + TAB, "tuto")   # 1,5 pt = 2 px en tuto
-assert re.search(r'<rect x="16" y="16"[^>]*stroke="#333333" stroke-width="2"/>', svg)
+assert re.search(r'<rect x="16" y="16"[^>]*stroke="#333333" stroke-width="2"/>', svg)   # cadre = marges de page (16 px), indépendant du centrage du bloc
 print("OK chindami/mega/tuto : cadre virtuel par défaut, tracé si @frame_width > 0")
+
+# tuto : bloc CENTRÉ — marges gauche/droite égales, largeur du bloc (cols x cell_w) inchangée
+svgT, _ = render("@title t\n::tab\n" + " ".join([chr(0x5408)] * 8) + "\n::\n", "tuto")   # rangée pleine (8 cases)
+cwT = (1280 - 32) / 8.25                    # cell_w historique (inchangée)
+mlT = (1280 - 8 * cwT) / 2                  # marges G = D
+rectsT = re.findall(r'<rect x="([0-9.-]+)" y="16" width="([0-9.-]+)"', svgT)
+xsT = [float(a) for a, _ in rectsT]; wsT = [float(b) for _, b in rectsT]
+assert wsT and abs(wsT[0] - cwT) < 1e-3, wsT[0]                       # cell_w inchangée
+assert abs(min(xsT) - mlT) < 1e-3, (min(xsT), mlT)                    # ml = (W - 8*cell_w)/2
+mrT = 1280 - max(x + w for x, w in zip(xsT, wsT))
+assert abs(mrT - mlT) < 0.01, (mlT, mrT)                              # ml = mr (arrondi %g du SVG)
+print("OK tuto : bloc centré, marges G=D=%.4f px, largeur bloc inchangée (8 x %.3f)" % (mlT, cwT))
 
 # 13. page libre (vertical/horizontal) : pas de cadre tracé, @frame_width sans effet
 assert render("@title t\n@frame_width 2\n" + TAB, "vertical")[0] == render("@title t\n" + TAB, "vertical")[0]
