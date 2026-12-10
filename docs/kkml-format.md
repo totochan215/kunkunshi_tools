@@ -147,13 +147,13 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 
 `::` ferme la section courante.
 
-### Tab
+### Tablature
 `::tab` — section de tablature, organisée en temps (figures), séparés par des espaces.
 **Boucle vocale** : `(:` en début de token, `:)` en fin (ex. `(:合`, `中:)`), rendue comme marqueur de boucle dans la colonne marker. **Désambiguation** : les marqueurs de boucle (`|:`, `:|`, `(:`, `:)`) ne figurent QUE dans `::tab` ; les koedashi/koekiri (`(`, `)`) ne figurent QUE dans `::vocal`. Un `( )` dans `::tab` est ignoré avec un avertissement ; une boucle dans `::vocal` est ignorée avec un avertissement. Les sauts de lignes sont interprétés comme des espaces, ainsi les lignes ne correspondent pas obligatoirement aux dans de la mise en page.
 
 `::` ferme la section courante.
 
-### Vocal
+### Chant syllabique
 `::vocal` — chant syllabique aligné sur les temps de la tablature : un mot (séparé par des espaces) = une syllabe, les points `.` subdivisent le temps en parts égales. En mise en page verticale (`vertical`, `chindami`, `mega`), une syllabe en deux parties (grand kana + petit kana, ex. `ちゅ`) est rendue avec le petit kana tassé à droite du grand, à la même taille de police (le glyphe petit kana est nativement plus petit dans le cadratin : グヮ vs グワ — conforme JLREQ cl-11) ; `nomura`, `horizontal` et `tuto` ne changent pas. Chaque ligne de `::vocal` correspond à la ligne de `::tab` de même index (la syllabe i reste alignée sur la note i ; une ligne de chant plus courte est complétée par des cases vides). Un token `ー`/`ｰ`/`－` ISOLÉ vaut case vide ; collé à une syllabe (ex. `よー`) il reste la voyelle longue. Un choonpu isolé **littéral** (voyelle longue seule dans une case, ex. 唐船ドーイ) s'écrit échappé : `\ー` (antislash + `ー` ; variantes `ｰ` `－` acceptées, normalisées en `\ー`) — jamais pris pour une case vide, rendu `ー` (tourné à 90° en vertical, à plat en horizontal). Les `(` / `)` (koedashi/koekiri) sont rendues `○` / `□` dans la case, alignées sur la sous-partie (syllabe ou point `.`, même non affiché) à laquelle la borne est rattachée : `(` → élément juste après, `)` → élément juste avant (toutes les mises en page sauf `tuto`) ; en layout `horizontal`, alignées en y sur la centerline du tiers inférieur de la case. **Désambiguation** : `(` / `)` (koedashi/koekiri) ne figurent QUE dans `::vocal` ; les boucles `|: :| (: :) |( )|` y sont ignorées avec avertissement (réservées à `::tab`). Les anciennes sections `::tab-lyrics` et `::tab-vocals` sont des alias dépréciés de `::vocal` (acceptés avec une info stderr).
 
 `::` ferme la section courante.
@@ -165,7 +165,7 @@ TODO:
 
 `::` ferme la section courante.
 
-### Lyrics
+### Paroles
 `::lyrics` — section de paroles, divisé en couplets. Séparateurs de couplets : ligne vide, OU marqueur de couplet en début de ligne (voir ci-dessous) — un marqueur force le changement de couplet même sans ligne vide, et donc un saut de ligne en layout vertical (nouvelle ligne 行, avance de ligne 行送り horizontale droite→gauche). Chaque caractère `|`, où qu'il soit dans la ligne source, ferme la ligne (行) courante et en ouvre une suivante ; `||` ferme la ligne et insère en plus une ligne blanche avant le contenu suivant. Une ligne source sans aucun `|` s'enchaîne dans la ligne courante (les segments se suivent sur la même ligne, 1 espace). Les espaces autour du `|` (simple ou pleine chasse, ex. `phrase|　奥ぬ…` ou `phrase | suite`) sont du formatage visuel du KKML brut et sont ignorés au rendu — `|` suivi d'espaces s'interprète comme `|` seul. Marqueurs de début de couplet reconnus :
   - `⚪︎` `⚫︎` `○` `●` `・` ou `、` — marqueur générique.
   - `一、` `二、` `三、` etc. — numéro de couplet (numéraux CJK + virgule japonaise pleine largeur `、`). 
@@ -181,8 +181,6 @@ Variantes phonétiques des paroles : `::lyrics-kanji`, `::lyrics-ruby`, `::lyric
   `::lyrics-romaji` une romanisation.
 
 `::` ferme la section courante.
-
-
 
 ## Commandes
 
