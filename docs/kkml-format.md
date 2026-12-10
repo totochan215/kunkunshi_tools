@@ -224,12 +224,13 @@ Détails :
 - En KKML, le ruby peut être utilisé dans les métadonnées affichées `@title` `@author`, `@composer`, `@lyricist`, `@origin`, `@genre` ainsi que dans les sections `::lyrics` (et ses variantes `::lyrics-kanji` `::lyrics-ruby` `::lyrics-kana` et `::lyrics-romaji`). Il n'est pas utilisable pour les autres métadonnées et sections. En particulier, `::tab` est basé sur une syntaxe qui ne doit pas être altérée par un ruby,  et `::vocal` est par construction déjà écrit en phonétique.
 
 ### Liens hypertexte
-- Les liens éventuels sont en syntaxe Markdown dans les valeurs de métadonnées affichées (`@title`, `@author`, `@composer`, `@lyricist`, `@origin`, `@genre`) : `[label](url)` — seul le `label` est affiché, rendu cliquable (`<a xlink:href="url">`) dans le SVG. Ex. `@source [Portama](https://exemple.jp/)`.
-- Le `label` peut contenir du ruby (`《》` `｛｝`) ; l'`url` ne doit pas contenir de parenthèses et n'est jamais affichée.
+- Les liens hypertextes sont encodés en syntaxe Markdown : `[label](url)` — seul le `label` est affiché, rendu cliquable (`<a xlink:href="url">`) dans le format SVG. Ex. `@source [Portama](https://exemple.jp/)`.
+- Ils peuvent figurer notamment dans les valeurs de certaines métadonnées (`@title`, `@author`, `@composer`, `@lyricist`, `@origin`, `@genre`).
+- Le `label` peut contenir du ruby (`《》` `｛｝`) ; l'`url` ne doit pas contenir de parenthèses ni ruby et n'est jamais affichée.
 - `\[` et `\]` produisent un crochet littéral (pour écrire `[x](y)` en clair).
-- Les liens ne sont pas interprétés au sein des sections `::tab`, `::vocal` et `::melody`, sauf s'ils figurent dans
-la valeur d'une métadonnée. Leur usage au sein de la section `::lyrics`, y compris hors valeur des métadonnées, est possible
-mais à considérer avec précaution.
+- Les liens ne sont PAS interprétés au sein des sections `::tab`, `::vocal` et `::melody`, sauf s'ils figurent dans
+la valeur d'une métadonnée.
+- Leur usage au sein de la section `::lyrics` hors valeur des métadonnées, est possible, mais à envisager avec précaution.
 
 ## Cellules de tablature
 
