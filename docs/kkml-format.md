@@ -135,21 +135,21 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 ### Compilation nommée
 `::compilation` 
 
-@title my_compilation — nom de compilation.
+`@title` my_compilation — nom de compilation.
 
 `::` ferme la section courante.
 
 ### Morceau nommé
 `::song` (sous-section de `::compilation`).
 
-@title my_song — nom de morceau.
+`@title` my_song — nom de morceau.
 
 `::` ferme la section courante.
 
 ### Partie de morceau nommée (mouvement)
 `::part` — partie d'un morceau (sous-section de `::song`).
 
-@title my_part — nom de partie.
+`@title` my_part — nom de partie.
 
 `::` ferme la section courante.
 
