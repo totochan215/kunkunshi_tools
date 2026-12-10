@@ -16,7 +16,7 @@ Projet réalisé en partie par intelligence artificielle (https://chat.mistral.a
 
 ## Le format KKML
 
-Format texte permettant de saisir et mettre en forme des tablatures 工工四 (kunkunshi) sous une forme simple et intuitive. KKML pour KunKunshi Markup Language (*langage de balises pour KunKunshi*). Et si ça marche pas, c'est 💩
+Format texte permettant de saisir et mettre en forme des tablatures 工工四 (kunkunshi) sous une forme simple et intuitive. KKML pour KunKunshi Markup Language (*langage de balisage pour KunKunshi*). Et si ça marche pas, c'est 💩
 
 Exemple :
 
