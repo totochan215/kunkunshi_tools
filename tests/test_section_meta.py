@@ -37,6 +37,7 @@ import kkml_merge as mg
 
 GO = chr(0x5408)
 SHI4 = chr(0x56DB)
+GO5 = chr(0x4E94)
 
 
 def parse(src, err=None):
@@ -132,6 +133,30 @@ assert abs(out["a05"] - 0.625) < 1e-9 and out["a1"] == 1 and abs(out["a15"] - 1.
 assert abs(out["b11"] - 11.5) < 1e-9 and abs(out["b105"] - 10.75) < 1e-9 and out["b12"] == 12
 assert out["c05"] == 0.5 and out["none"] == 0.5
 print("OK 4 agT : '50' -> 0.625/1.625 (5:3 par temps), '100' -> 10.75/11.5 (sur 2 temps), '0'/absent = identit\u00e9")
+
+# 4b. régression anacrouse : 1er événement à t=-0,5 (straddle de tête '/B') ne décale PAS
+#     la phase agogic (ancrage sur la grille de temps, pas sur le 1er événement)
+with contextlib.redirect_stderr(io.StringIO()):
+    songA = k.parse_kkml("::song A\n@rhythm 50\n@rhythm_mode 50\n::tab\n/" + GO5 + " " + GO + "/" + GO5 + " " + SHI4 + "\n::\n")
+    htmlA = k.build_player_html(songA)
+jsA = re.search(r"<script>([\s\S]*)</script>", htmlA).group(1)
+start = jsA.index("const SECMETA"); end = jsA.index("function agEvT")
+end = jsA.index("}", jsA.index("return agT", end)) + 1
+harnessA = ("const DATA = {sections: [], events: []}; const SEQ = [];\n" + jsA[start:end] + """
+SECMETA["A"] = {rhythm: "50", rhythm_mode: "50"};
+SEC0["A"] = -0.5;   // anacrouse
+console.log(JSON.stringify({z: agT(0,"A"), h: agT(0.5,"A"), one: agT(1,"A"), oneh: agT(1.5,"A")}));
+""")
+with tempfile.TemporaryDirectory() as d:
+    jp = os.path.join(d, "ag.js")
+    open(jp, "w", encoding="utf-8").write(harnessA)
+    r = subprocess.run(["node", jp], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+outA = json.loads(r.stdout)
+assert outA["z"] == 0 and outA["one"] == 1, outA            # temps entiers sur la grille
+assert abs(outA["h"] - 0.625) < 1e-9 and abs(outA["oneh"] - 1.625) < 1e-9, outA
+print("OK 4b agT anacrouse : phase align\u00e9e sur la grille (t=-0,5 ne d\u00e9cale pas long/court)")
+
 
 # --------------------------------------------------------------------------- #
 # 5. Outils : clean / split / merge pr\u00e9servent les m\u00e9tas locales
