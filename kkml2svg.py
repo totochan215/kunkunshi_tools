@@ -6648,11 +6648,15 @@ function render() {
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
-const PAGEFIRST = {};                              // page (1-based) -> 1er n de la page HORS anacrouse (case >= 1)
-EV.forEach(function (e) { if (e.case >= 1 && !(e.page in PAGEFIRST)) PAGEFIRST[e.page] = e.n; });
+const PAGEFIRST = {};                              // page (1-based) -> pos (index SEQ) de la 1re note HORS anacrouse (case >= 1)
+for (let i = 0; i < SEQ.length; i++) { const e = EV[SEQ[i].n - 1]; if (e.case >= 1 && !(e.page in PAGEFIRST)) PAGEFIRST[e.page] = i + 1; }
 function goPage(d) {                               // flèches haut/bas : page précédente/suivante avec notes
   const cur = pageIdx(pos);                        // page courante (0-based ; 0 = titre, P.length-1 = fin)
   const pages = Object.keys(PAGEFIRST).map(Number).sort(function (a, b) { return a - b; });
+  if (d < 0) {                                     // haut : d'abord la 1re note de la page en cours (hors anacrouse)
+    const here = PAGEFIRST[cur + 1];
+    if (here !== undefined && pos !== here) { pos = here; render(); return; }
+  }
   let target = null;
   if (d > 0) { for (let i = 0; i < pages.length; i++) if (pages[i] - 1 > cur) { target = pages[i]; break; } }
   else { for (let i = pages.length - 1; i >= 0; i--) if (pages[i] - 1 < cur) { target = pages[i]; break; } }
@@ -6879,7 +6883,7 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { stopPlay(); go(-1); e.preventDefault(); }
   else if (e.key === "ArrowDown") { stopPlay(); goPage(1); e.preventDefault(); }    // page suivante (1re note, hors anacrouse)
-  else if (e.key === "ArrowUp") { stopPlay(); goPage(-1); e.preventDefault(); }     // page précédente
+  else if (e.key === "ArrowUp") { stopPlay(); goPage(-1); e.preventDefault(); }     // 1re note de la page en cours, puis page précédente
   else if (e.key === " ") { playBtn.onclick(); e.preventDefault(); }
 });
 document.addEventListener("wheel", function (e) { e.preventDefault(); stopPlay(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });

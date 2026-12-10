@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
+_node = shutil.which("node")   # node dispo ? (tests JS fonctionnels)
 
 import kkml2svg as k
 
@@ -78,6 +79,35 @@ print("OK expand_playback : identité, boucle x2, boucle globale x2, vocal x cou
 s = seq_of("::song A\n::tab\n|:合 合 合:|\n::\n::song B\n::tab\n/六 合 合\n::\n")
 assert [x["n"] for x in s] == [1, 2, 3, 1, 2, 3, 4, 5, 6], s
 assert [x["t"] for x in s if x["n"] == 4] == [5.5], s   # juste avant la 1re note de B (t=6)
+
+# 1b. goPage/PAGEFIRST : PAGEFIRST indexe des POSITIONS SEQ (pas les n) -> avec une
+#     boucle, ArrowDown ne bloque plus (l'ancien code posait pos = n, et SEQ[n-1]
+#     pouvait retomber sur une page ant\u00e9rieure). ArrowUp depuis le milieu de page
+#     atterrit d\u2019abord sur la 1re note (hors anacrouse) de la page en cours.
+if _node:
+    with contextlib.redirect_stderr(io.StringIO()):
+        songG = k.parse_kkml("@title t\n::tab\n|:" + "\u5408 " * 4 + ":| " + "\u5408 " * 100 + "\n::\n")
+        htmlG = k.build_player_html(songG)
+    dG = json.loads(re.search(r"const DATA = (\{.*?\});\n", htmlG, re.S).group(1))
+    assert len(dG["pages"]) >= 4 and sorted(set(e["page"] for e in dG["events"])) == [2, 3], "fixture multi-pages"
+    js_block = htmlG[htmlG.index("function pageIdx"):htmlG.index("function ledBlink")]
+    js = ("const DATA = " + json.dumps(dG) + ";\n"
+          "const P = DATA.pages, SEQ = DATA.sequence, EV = DATA.events;\n"
+          "let pos = 0;\n" + js_block + "\n"
+          "render = function () {};   // stub DOM\n"
+          "pos = 0; let prev = -1;\n"                       # ArrowDown : jamais de blocage
+          "for (let i = 0; i < P.length + 2; i++) { goPage(1); if (pos <= prev) throw new Error('blocage ArrowDown pos=' + pos); prev = pos; if (pos > SEQ.length) break; }\n"
+          "if (prev !== SEQ.length + 1) throw new Error('ArrowDown ne termine pas sur la page de fin');\n"
+          "pos = Math.floor(SEQ.length / 2); const cur0 = pageIdx(pos);\n"   # ArrowUp : 2 temps
+          "goPage(-1); if (pos !== PAGEFIRST[cur0 + 1]) throw new Error('ArrowUp milieu -> ' + pos + ' au lieu de ' + PAGEFIRST[cur0 + 1]);\n"
+          "goPage(-1); if (pageIdx(pos) >= cur0) throw new Error('2e ArrowUp devrait remonter de page, pos=' + pos);\n"
+          "console.log('OK goPage');")
+    r = subprocess.run([_node, "-e", js], capture_output=True, text=True)
+    assert r.returncode == 0 and "OK goPage" in r.stdout, (r.stderr + r.stdout)
+    # aiguille : PAGEFIRST construit en parcourant SEQ (pos), pas EV (n)
+    assert "for (let i = 0; i < SEQ.length; i++)" in htmlG and "PAGEFIRST[e.page] = i + 1" in htmlG
+    assert "if (here !== undefined && pos !== here) { pos = here; render(); return; }" in htmlG
+    print("OK goPage : PAGEFIRST en index SEQ (plus de blocage avec boucles), ArrowUp en 2 temps (1re note de la page en cours)")
 
 
 # --------------------------------------------------------------------------- #
@@ -164,7 +194,6 @@ assert "const pg = forcePage !== null ? forcePage : pageIdx(pos);" in html
 assert "ledStart" not in html and "ledTimer" not in html
 # régression : le <script> embarqué doit rester syntaxiquement valide (bug Edge "}() {")
 assert "function ledStop() {" in html and "}() {" not in html
-_node = shutil.which("node")
 if _node:   # vérif syntaxe JS du player si node est dispo (ignoré sinon)
     mjs = re.search(r"<script>\n(.*)\n</script>", html, re.S)
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
