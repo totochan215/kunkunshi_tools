@@ -76,41 +76,54 @@ def merge_texts(texts, labels=None, title=None, tool="kkml_merge", warn=None, in
         raise ValueError("labels et texts doivent avoir la même taille")
 
     songs = []        # [(label, [lignes de corps])]
-    header = []       # lignes @… de l'en-tête commun
-    seen = {}         # clé -> valeur retenue (1er fichier fait foi)
+    header = []       # lignes @… de l'en-tête COMMUN (clés identiques dans tous les fichiers)
+    # passe 1 : collecter les métas de chaque fichier
+    files = []        # [(label, metas=[(ligne,(k,v))], body=[lignes])]
     for ti, text in enumerate(texts):
-        metas = []    # [(ligne, (clé, valeur))]
-        body = []
+        metas, body = [], []
         for ln in text.splitlines():
             kv = _meta_kv(ln)
             if kv is not None:
                 metas.append((ln, kv))
             else:
                 body.append(ln)
-        # label du morceau = @title du morceau, sinon repli
         title_val = None
         for _ln, (k, v) in metas:
             if k == "title" and title_val is None:
                 title_val = v
         label = title_val or labels[ti] or f"morceau {ti + 1}"
-        # en-tête commun : 1er fichier fait foi
+        files.append((label, metas, body))
+    # clés communes = présentes avec la MÊME valeur (non vide) dans TOUS les fichiers -> en-tête
+    all_keys = []
+    for _label, metas, _body in files:
+        for _ln, (k, v) in metas:
+            if k != "title" and k not in all_keys:
+                all_keys.append(k)
+    common = {}
+    for k in all_keys:
+        vals = [dict((kk, vv) for _l, (kk, vv) in metas).get(k) for _l, metas, _b in files]
+        if all(v is not None and v == vals[0] and v != "" for v in vals):
+            common[k] = vals[0]
+    # passe 2 : en-tête = clés communes (lignes du 1er fichier) ; le reste -> méta LOCALE du ::song
+    for ti, (label, metas, body) in enumerate(files):
+        local_meta = []
         for ln, (k, v) in metas:
             if k == "title":
                 continue
-            if k in seen:
-                if v and seen[k] != v:
-                    warn(f"@{k} : {seen[k]!r} (1er fichier) vs {v!r} (morceau {ti + 1}) "
-                         f"-> valeur du 1er fichier retenue")
+            if k in common:
+                if ti == 0:
+                    header.append(ln)
                 continue
-            seen[k] = v
-            header.append(ln)
-            if ti > 0:
-                info(f"@{k} ajouté à l'en-tête depuis le morceau {ti + 1}")
+            if v:
+                warn(f"@{k} : {v!r} (morceau {ti + 1}) -> m\u00e9tadonn\u00e9e locale du ::song {label!r}")
+            local_meta.append(ln)
         body = _strip_edge_blanks(body)
         if any(_section_kind(ln.strip()) in _SONG_KINDS for ln in body):
-            warn(f"morceau {ti + 1} contient déjà des ::song : aplati en un seul morceau")
-        if not body:
-            warn(f"morceau {ti + 1} ({label!r}) sans contenu (seulement des métadonnées)")
+            warn(f"morceau {ti + 1} contient d\u00e9j\u00e0 des ::song : aplati en un seul morceau")
+        if not body and not local_meta:
+            warn(f"morceau {ti + 1} ({label!r}) sans contenu (seulement des m\u00e9tadonn\u00e9es)")
+        if local_meta:
+            body = local_meta + body
         songs.append((label, body))
 
     # @format KKML en 1re ligne
