@@ -141,15 +141,7 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 ### Partie de morceau nommée (mouvement)
 `::part nom` — partie d'un morceau (sous-section de `::song`).
 
-### Saut de bloc (uniquement si supporté par le layout)
-`::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
 
-NB: actuellement supporté uniquement par `mega`
-
-### Saut de page (uniquement si supporté par le layout)
-`::page` — ferme la page courante et passe à la page suivante. Le ou les bloc(s) de tablatures de la page en cours sont complétés de *dans* vides.
-
-NB: actuellement supporté uniquement par `mega`
 
 ### Tab
 `::tab` — section de tablature, organisée en temps (figures), séparés par des espaces.
@@ -178,6 +170,22 @@ Variantes phonétiques des paroles : `::lyrics-kanji`, `::lyrics-ruby`, `::lyric
   `::lyrics-romaji` une romanisation.
 
 `::` ferme la section courante.
+
+### Melody
+
+TODO:
+
+## Commandes
+
+### Saut de bloc
+`::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
+
+NB: actuellement supporté uniquement par le layout `mega`.
+
+### Saut de page
+`::page` — ferme la page courante et passe à la page suivante. Le ou les bloc(s) de tablatures de la page en cours sont complétés de *dans* vides.
+
+NB: actuellement supporté uniquement par le layout `mega`.
 
 ## Ruby
 
