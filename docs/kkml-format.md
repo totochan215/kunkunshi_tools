@@ -138,7 +138,7 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 ### Morceau nommé
 `::song nom` — nom de morceau (sous-section de `::compilation`).
 
-### Partie de morceau nommée
+### Partie de morceau nommée (mouvement)
 `::part nom` — partie d'un morceau (sous-section de `::song`).
 
 ### Saut de bloc (uniquement si supporté par le layout)
