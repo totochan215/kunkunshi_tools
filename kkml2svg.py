@@ -545,8 +545,7 @@ LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "m
                        "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
-                       "circle_width", "arrow_fill", "alt_pos",
-                       "track_count", "vocal_track_count", "trackCount"}
+                       "circle_width", "arrow_fill", "alt_pos"}   # track_count/vocal_track_count : PAS exclus -> portée hiérarchique par ::song
 class Song:
     def __init__(self):
         self.meta = {}
@@ -4118,15 +4117,17 @@ def build_control_map(song, cols=None, page_dans=None):
     couplets de la section (hors hayashi), et 1 seul passage (lecture simple)
     si aucun couplet n'est renseigné. Defaults SURCHARGEABLES par métadonnées
     inspirées de Portama (champ JSON trackCount) : @track_count N (boucle
-    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias)."""
+    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias).
+    Portée HIÉRARCHIQUE (comme @rhythm, PR #158) : la valeur effective est celle
+    de la méta du bloc ::song concerné (méta globale surchargée par les métas
+    locales du bloc), via effective_section_meta()."""
     def _tj(v):
         v = float(v)
         return int(v) if v.is_integer() else v
     cols, page_dans = _events_map_params(song, cols, page_dans)
     sections = _build_sections(song, TUTO)
     verses = _verse_counts(song)
-    loop_passes = _meta_pos_int(song.meta, "track_count") or DEFAULT_LOOP_PASSES
-    vocal_override = _meta_pos_int(song.meta, "vocal_track_count")
+    sec_meta = dict(effective_section_meta(song))   # label ::song -> méta effective (hiérarchique)
     controls = []
     t = 0.0
     prev_sec = None
@@ -4147,13 +4148,16 @@ def build_control_map(song, cols=None, page_dans=None):
                 entry = {"t": _tj(t), "dan": dan, "case": idx + 1, "page": page,
                          "section": sec_title, "token": tok}
                 rs, _base, re_, vs, ve, _koe = _strip_repeat_marks(tok)
+                sm = sec_meta.get(sec_title, song.meta)   # méta effective du morceau (hiérarchique)
                 if rs:
-                    controls.append({**entry, "kind": "loop_start", "passes": loop_passes})
+                    controls.append({**entry, "kind": "loop_start",
+                                     "passes": _meta_pos_int(sm, "track_count") or DEFAULT_LOOP_PASSES})
                 if re_:
                     controls.append({**entry, "kind": "loop_end"})
                 if vs:
                     controls.append({**entry, "kind": "vocal_loop_start",
-                                     "passes": vocal_override or max(verses.get(sec_title, 0), 1)})
+                                     "passes": _meta_pos_int(sm, "vocal_track_count")
+                                               or max(verses.get(sec_title, 0), 1)})
                 if ve:
                     controls.append({**entry, "kind": "vocal_loop_end"})
                 last_filled = (dan, idx + 1, page, sec_title)
