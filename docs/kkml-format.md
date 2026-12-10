@@ -247,7 +247,7 @@ Séparateurs à l'intérieur d'une figure (dans une cellule) :
 | `/` `//`     | Une croche et deux double croches       | `合/工//中`           |
 | `//` `/`     | Deux double croches et une croche       | `合//工/中`           |
 | `/` avec `-` à gauche | Note à cheval seule (pas de note principale)  | `-/合` |
-| `/` en tête de bloc   | Note de tête ()                               | `/六`  |
+| `/` en tête de bloc   | Note de tête (anacrouse)                      | `/六`  |
 | `:`          | Shuffle (ハネ) (agogique long/court) de croches. | `合:工` |
 | `::`         | Shuffle inversé (agogique court/long) de croches. | `合::工`              |
 | `+` `=` `-`  | Accord (notes simultanées, max 3) — `+` canonique, `=` et `-` variantes acceptées | `四+工`, `四=工` ou `合+四+工` |
