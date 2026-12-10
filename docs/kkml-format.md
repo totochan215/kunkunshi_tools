@@ -23,16 +23,19 @@ KKML se base sur le format texte brut encodé en UTF-8, sans utilisation des ext
 
 ::compilation
 <précisions sur le contenu d'une compilation>
+@meta valeur
 @name ma_compilation
 ::
 
 ::song
 <précisions sur le contenu d'un morceau>
+@meta valeur
 @name mon_morceau
 ::
 
 ::part
-<précisions sur le contenu d'une partie d'un morceau>
+<précisions sur le contenu d'une partie de morceau (mouvement)>
+@meta valeur
 @name ma_partie
 ::
 
@@ -52,7 +55,7 @@ début et de fin du chant.>
 
 ::melody
 <mélodie de du chant alignée sur vocal::, en utilisant le même système de notation
-musicale que la tablature.>
+musicale que la tablature. Système inspiré des ouvrages Nomura-ryu.>
 TODO:
 ::
 
