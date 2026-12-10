@@ -82,11 +82,11 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@composer`      | —          | Compositeur *(ruby supporté)*     |
 | `@lyricist`      | —          | Parolier *(ruby supporté)*        |
 | `@origin`        | —          | Origine *(ruby supporté)*         |
-| `@source`        | —          | Source de la version du morceau (recueil chindami, recueil nomura, site web, production personnelle, etc.). Texte libre.|
+| `@source`        | —          | Source de la version du morceau (recueil Chindami Kunkunshi, recueil Nomura-Ryu, site web, production personnelle, etc.). Texte libre.|
 | `@copyright`     | —          | Précisions sur les droits de propriété intellectuelle. Texte libre. TODO: |
 | `@comment`       | —          | Commentaire. Texte libre.        |
 | `@choshi`        | `本調子`    | Accordage relatif. `本調子` : honchoushi, `二揚げ` : niage, `三下げ` : sansage, `一二揚げ` : ichiniage, `一揚げ`: ichisage. *Ancien nom `@tuning` accepté (alias).* |
-| `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ou 合 + 1 ton (accordages 一揚げ, 一二揚げ). **Esclave de `@chogen`** : utilisé si `@chogen` absent. `@chogen` = `5` équivaut à `@base_note` = `C3`. En cas d'incohérence : WARNING + `@chogen` retenu. `@chogen` est déduit à l'export Portama (`chogen` = midi − 55). |
+| `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ou 合 + 1 ton (accordages 一揚げ, 一二揚げ). **Esclave de `@chogen`** : utilisé si `@chogen` est absent. `@chogen` = `5` équivaut à `@base_note` = `C3`. En cas d'incohérence : WARNING + `@chogen` retenu. `@chogen` est déduit à l'export Portama (`chogen` = midi − 55). |
 | `@layout`        | `vertical` | Modèle de mise en page : `vertical`, `horizontal`, `nomura`, `chindami`, `tuto` ou `mega` (voir [svg-layout.md](svg-layout.md)) |
 | `@page_base`     | `1`        | Numéro affiché sur la 1ère page (layouts à page fixe `nomura`/`chindami`/`mega`. Les pages suivantes s'incrémentent automatiquement. Entier >= 1 |
 | `@tuto_page_size` | `1280x720` | Layout `tuto` uniquement : dimensions de la page en pixels (`LxH`) ; chaque page SVG fait exactement LxH. *Ancien nom `@tuto_block` accepté (alias).* |
@@ -124,9 +124,9 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 
 Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_color`, `frame_color`, `frame_width`, `cell_color`, `cell_width`, `arrow_color`, `arrow_width`, `rep_fill`, `vrep_fill`, `circle_width` du `LayoutSpec` de `kkml2svg.py`) ; la métadonnée KKML correspondante surcharge le défaut du layout. Une valeur invalide (couleur non HTML, épaisseur non positive, `rep_fill`/`vrep_fill` autre que `on`/`off`) est ignorée avec un `AVERTISSEMENT` et le défaut du layout s'applique. Chindami : `cell_width = arrow_width = 0.4` (filets 0,4 pt), `rep_fill = on` par défaut (flèches instrumentales pleines : seule la tête est remplie, la queue en L du path porte `fill="none"`), `vrep_fill = off` (disques vocaux creux), `circle_width = 0.5` (cercles de 尺).
 
-Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne, y compris après des sections. Toute métadonnée s'applique à l'ensemble du fichier.
-En cas de doublon, la première occurrence prime.
-Les mises en page ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées.
+Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne, y compris après des sections. Toute métadonnée située en dehors des sections a une portée globale (elle  s'applique à l'ensemble du fichier). Toute métadonnée située à l'intérieur d'une section a une portée section (elle s'applique uniquement à une section et à ses enfants.)
+En cas de doublon, la section enfant prime sur la section parent, et la section parent prime sur le fichier. la première occurrence au sein d'un même niveau prime.
+Les mises en page et/ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées.
 
 ## Sections
 
