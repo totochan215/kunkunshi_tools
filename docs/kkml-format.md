@@ -191,14 +191,18 @@ Variantes phonétiques des paroles : `::lyrics-kanji`, `::lyrics-ruby`, `::lyric
 ## Commandes
 
 ### Saut de bloc
-`::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
+`::block` : ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
 
 NB: actuellement supporté uniquement par le layout `mega`.
+
+TODO: permettre de tronquer les blocs sur demande lors des sauts.
 
 ### Saut de page
-`::page` — ferme la page courante et passe à la page suivante. Le ou les bloc(s) de tablatures de la page en cours sont complétés de *dans* vides.
+`::page` : ferme la page courante et passe à la page suivante. Le ou les bloc(s) de tablatures de la page en cours sont complétés de *dans* vides à concurrence de leur nombre de *dans* prévus (`dans_per_block`).
 
 NB: actuellement supporté uniquement par le layout `mega`.
+
+TODO: permettre de tronquer les pages et blocs sur demande lors des sauts.
 
 ## Ruby
 
