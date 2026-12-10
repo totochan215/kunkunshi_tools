@@ -23,22 +23,24 @@ KKML se base sur le format texte brut encodé en UTF-8, sans utilisation des ext
 
 ::compilation
 <précisions sur le contenu d'une compilation>
+@name ma_compilation
 ::
 
 ::song
 <précisions sur le contenu d'un morceau>
-TODO:
+@name mon_morceau
 ::
 
 ::part
 <précisions sur le contenu d'une partie d'un morceau>
-TODO:
+@name ma_partie
 ::
 
 ::tab
 <tablature sous forme de cellules représentant des temps, séparées par des espaces.
 Au sein de chaque cellule, figures représentant des notes, leurs altérations et leurs
-techniques de jeu. Ajout possible de boucles instrumentales ou vocales.>
+techniques de jeu. Ajout possible de boucles instrumentales ou vocales. 
+Commandes de saut de bloc ou de page supportées.>
 ::
 
 ::vocal
@@ -50,13 +52,13 @@ début et de fin du chant.>
 
 ::melody
 <mélodie de du chant alignée sur vocal::, en utilisant le même système de notation
-musicale que la tablature>
+musicale que la tablature.>
 TODO:
 ::
 
 ::lyrics
 <paroles en texte libre organisées par couplets, indépendamment des temps. 
-Ruby supporté.>
+Ruby supporté. Commandes de saut de ligne, couplet, bloc ou page supportées.>
 ::
 
 ```
