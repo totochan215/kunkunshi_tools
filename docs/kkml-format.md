@@ -135,13 +135,17 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 ### Compilation nommée
 `::compilation nom` — nom de compilation.
 
+`::` ferme la section courante.
+
 ### Morceau nommé
 `::song nom` — nom de morceau (sous-section de `::compilation`).
+
+`::` ferme la section courante.
 
 ### Partie de morceau nommée (mouvement)
 `::part nom` — partie d'un morceau (sous-section de `::song`).
 
-
+`::` ferme la section courante.
 
 ### Tab
 `::tab` — section de tablature, organisée en temps (figures), séparés par des espaces.
@@ -151,6 +155,13 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 
 ### Vocal
 `::vocal` — chant syllabique aligné sur les temps de la tablature : un mot (séparé par des espaces) = une syllabe, les points `.` subdivisent le temps en parts égales. En mise en page verticale (`vertical`, `chindami`, `mega`), une syllabe en deux parties (grand kana + petit kana, ex. `ちゅ`) est rendue avec le petit kana tassé à droite du grand, à la même taille de police (le glyphe petit kana est nativement plus petit dans le cadratin : グヮ vs グワ — conforme JLREQ cl-11) ; `nomura`, `horizontal` et `tuto` ne changent pas. Chaque ligne de `::vocal` correspond à la ligne de `::tab` de même index (la syllabe i reste alignée sur la note i ; une ligne de chant plus courte est complétée par des cases vides). Un token `ー`/`ｰ`/`－` ISOLÉ vaut case vide ; collé à une syllabe (ex. `よー`) il reste la voyelle longue. Un choonpu isolé **littéral** (voyelle longue seule dans une case, ex. 唐船ドーイ) s'écrit échappé : `\ー` (antislash + `ー` ; variantes `ｰ` `－` acceptées, normalisées en `\ー`) — jamais pris pour une case vide, rendu `ー` (tourné à 90° en vertical, à plat en horizontal). Les `(` / `)` (koedashi/koekiri) sont rendues `○` / `□` dans la case, alignées sur la sous-partie (syllabe ou point `.`, même non affiché) à laquelle la borne est rattachée : `(` → élément juste après, `)` → élément juste avant (toutes les mises en page sauf `tuto`) ; en layout `horizontal`, alignées en y sur la centerline du tiers inférieur de la case. **Désambiguation** : `(` / `)` (koedashi/koekiri) ne figurent QUE dans `::vocal` ; les boucles `|: :| (: :) |( )|` y sont ignorées avec avertissement (réservées à `::tab`). Les anciennes sections `::tab-lyrics` et `::tab-vocals` sont des alias dépréciés de `::vocal` (acceptés avec une info stderr).
+
+`::` ferme la section courante.
+
+### Mélodie du chant
+
+`::melody` 
+TODO:
 
 `::` ferme la section courante.
 
@@ -171,9 +182,7 @@ Variantes phonétiques des paroles : `::lyrics-kanji`, `::lyrics-ruby`, `::lyric
 
 `::` ferme la section courante.
 
-### Melody
 
-TODO:
 
 ## Commandes
 
