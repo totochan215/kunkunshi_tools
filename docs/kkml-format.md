@@ -21,6 +21,10 @@ KKML se base sur le format texte brut encodé en UTF-8, sans utilisation des ext
 @meta valeur
 @cells_per_dan 12
 
+::compilation
+<précisions sur le contenu d'une compilation>
+::
+
 ::song
 <précisions sur le contenu d'un morceau>
 TODO:
@@ -57,7 +61,7 @@ Ruby supporté.>
 
 ```
 
-Le fichier est composé d'un en-tête comportant des métadonnées, et de sections thématiques. L'ordre n'est pas imposé. Les sections ne peuvent pas être imbriquées.
+Le fichier est composé d'un en-tête, de sections thématiques, de métadonnées, et de commandes. L'ordre n'est pas imposé. Les sections ne peuvent pas être imbriquées.
 
 Les lignes précédées du symbole \# (commentaire) sont ignorées.
 
