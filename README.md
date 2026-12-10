@@ -116,7 +116,7 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 
 Convertit un fichier **KKML** en **JSON [Portama](https://portama.com/)** (sens inverse de `portama2kkml.py`). 
 En cas de compilation (multi-chansons), le fichier passe d'abord par `kkml_split.py` car les compilations
-ne sont pas supportées par Portama. Dans ce cas, un JSON Portama est produit par chanson (`<base>-<n>.json`).
+ne sont pas supportées par Portama. Dans ce cas, un JSON Portama est produit par chanson (`<filename>-<n>.json`).
 
     python3 kkml2portama.py morceau.kkml               # -> morceau.json
     python3 kkml2portama.py morceau.kkml -o out/x.json
