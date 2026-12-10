@@ -126,7 +126,7 @@ Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_
 
 Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne, y compris après des sections. Toute métadonnée située en dehors des sections a une portée *globale* (elle  s'applique à l'ensemble du fichier). Toute métadonnée située à l'intérieur d'une section a une portée *locale* (elle s'applique uniquement à la section en question et à ses enfants.)
 
-En cas de doublon, la section enfant prime sur la section parent, et la section parent prime sur le fichier. la première occurrence au sein d'un même niveau prime.
+En cas de doublon, la section enfant prime sur la section parent, et la section parent prime sur le fichier. la première occurrence au sein d'un même niveau prime sur les autres occurrences.
 
 Les mises en page et/ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées. Les surcharges sont *globales* par construction.
 
