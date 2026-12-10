@@ -246,8 +246,8 @@ Séparateurs à l'intérieur d'une figure (dans une cellule) :
 | `//`         | Quatre doubles croches                  | `合//工//中//上`       |
 | `/` `//`     | Une croche et deux double croches       | `合/工//中`           |
 | `//` `/`     | Deux double croches et une croche       | `合//工/中`           |
-| `/` avec `-` à gauche | Note à cheval seule (pas de note principale — Portama : cellule principale vide + note à cheval) | `-/合` |
-| `/` en tête de bloc | **Note à cheval de tête** (rang -1) : note à cheval sur le bord *précédent* de la 1re case (haut en vertical, gauche en horizontal) — token `/B` en tout premier token du bloc `::tab` ; ne consomme pas de case ; hors tête de bloc : avertissement + ignoré. Rendu : vertical, horizontal, mega | `/六` |
+| `/` avec `-` à gauche | Note à cheval seule (pas de note principale)  | `-/合` |
+| `/` en tête de bloc   | Note de tête ()                               | `/六`  |
 | `:`          | Shuffle (ハネ) (agogique long/court) de croches. | `合:工` |
 | `::`         | Shuffle inversé (agogique court/long) de croches. | `合::工`              |
 | `+` `=` `-`  | Accord (notes simultanées, max 3) — `+` canonique, `=` et `-` variantes acceptées | `四+工`, `四=工` ou `合+四+工` |
