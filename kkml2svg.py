@@ -4182,10 +4182,10 @@ def expand_playback(events, controls):
         elif c["kind"] in ("loop_end", "vocal_loop_end") and stack:
             st = stack.pop()
             st[1] = float(c["t"])
-            starts[st[0]] = (st[1], st[2])
+            starts[st[0]] = (st[1], st[2], c.get("section"))   # + section de fin de boucle
     seq = []
 
-    def play(lo, hi, base, skip=frozenset(), tail=False):
+    def play(lo, hi, base, skip=frozenset(), tail=False, tail_sec=None):
         # émet les événements de [lo, hi] (temps source) avec l'offset base ;
         # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie).
         # tail=True (corps de boucle) : la case de fin [hi, hi+1[ est jouée en
@@ -4194,17 +4194,29 @@ def expand_playback(events, controls):
         t = lo
         while t <= hi or (tail and t < hi + 1.0):
             if t <= hi and t in starts and t not in skip:
-                end_t, passes = starts[t]
+                end_t, passes, end_sec = starts[t]
                 end_t = min(end_t, hi)
                 passes = max(1, passes)
                 dur = end_t - t + 1
                 for p in range(passes):
-                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t}, tail=True)
+                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t},
+                         tail=True, tail_sec=end_sec)
                 base += (passes - 1) * dur
+                # onsets fractionnaires de la case de fin appartenant à UNE AUTRE
+                # section (ex. anacrouse '/B' du morceau suivant) : joués UNE SEULE
+                # FOIS après la boucle, jamais dans les passages
+                for e in evs:
+                    et = float(e["t"])
+                    if end_t < et < end_t + 1.0 and e.get("section") != end_sec:
+                        seq.append({"n": e["n"], "t": _tj(base + (et - lo))})
                 t = end_t + 1.0
             else:
                 for e in evs:
                     if float(e["t"]) == t:
+                        # tail d'une boucle : on ignore les onsets d'une autre section
+                        # (ils sont émis une fois après la boucle, branche loop)
+                        if tail and t > hi and tail_sec is not None and e.get("section") != tail_sec:
+                            continue
                         seq.append({"n": e["n"], "t": _tj(base + (t - lo))})
                 lim = hi + 1.0 if tail else hi
                 if tail:
@@ -4271,18 +4283,20 @@ def build_vocal_series(song, cols=None, page_dans=None):
 
 
 def effective_section_meta(song):
-    """Méta effective par morceau ::song (portée hiérarchique, doc kkml-format.md) :
-    liste [(label, meta_dict)] dans l'ordre d'apparition des blocs ::song ; la méta
-    d'un morceau = méta globale du fichier surchargée par les métas LOCALES du bloc
-    ::song lui-méme (qui s'appliquent au bloc et à ses enfants ::part). Un morceau
-    sans méta locale retombe sur la valeur globale (PAS d'héritage du morceau
-    précédent). @choshi n'apparaît jamais dans les blocs (global au fichier)."""
+    """Méta effective par section ::song (portée hiérarchique, doc kkml-format.md) :
+    liste [(label, meta_dict)] dans l'ordre des blocs ::song ; la méta d'un morceau =
+    méta globale du fichier surchargée par les métas LOCALES du bloc ::song (bloc +
+    enfants). Sans aucun bloc ::song (fichier individuel issu de kkml_split), retombe
+    sur la méta globale sous le label "" (section implicite). @choshi n'apparaître
+    jamais dans les blocs (global au fichier)."""
     out = []
     for b in song.blocks:
         if b.kind == "song":
             m = dict(song.meta)
             m.update(getattr(b, "meta", {}))
-            out.append((b.label, m))
+            out.append((b.label if b.label is not None else "", m))
+    if not out:
+        out.append(("", dict(song.meta)))     # fichier sans ::song : méta globale seule
     return out
 
 
@@ -6634,6 +6648,17 @@ function render() {
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
+const PAGEFIRST = {};                              // page (1-based) -> 1er n de la page HORS anacrouse (case >= 1)
+EV.forEach(function (e) { if (e.case >= 1 && !(e.page in PAGEFIRST)) PAGEFIRST[e.page] = e.n; });
+function goPage(d) {                               // flèches haut/bas : page précédente/suivante avec notes
+  const cur = pageIdx(pos);                        // page courante (0-based ; 0 = titre, P.length-1 = fin)
+  const pages = Object.keys(PAGEFIRST).map(Number).sort(function (a, b) { return a - b; });
+  let target = null;
+  if (d > 0) { for (let i = 0; i < pages.length; i++) if (pages[i] - 1 > cur) { target = pages[i]; break; } }
+  else { for (let i = pages.length - 1; i >= 0; i--) if (pages[i] - 1 < cur) { target = pages[i]; break; } }
+  if (target === null) { pos = d > 0 ? SEQ.length + 1 : 0; render(); return; }   // page de fin / page de titre
+  pos = PAGEFIRST[target]; render();               // curseur sur la 1re note (hors anacrouse) de la page
+}
 function ledBlink(countin) { led.classList.add("on"); if (countin) led.classList.add("countin");
   setTimeout(function () { led.classList.remove("on"); led.classList.remove("countin"); }, 140); }
 function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
@@ -6757,7 +6782,7 @@ function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now(
 // sur la grille t ; seules les onsets AUDIO passent par agT().
 const SECMETA = {}, SEC0 = {}, EVSEC = {};
 (DATA.sections || []).forEach(function (s) { SECMETA[s.label] = s.meta || {}; });
-(DATA.events || []).forEach(function (e) { EVSEC[String(e.n)] = e.section; });
+(DATA.events || []).forEach(function (e) { EVSEC[String(e.n)] = e.section || ""; });   // section null (pas de ::song) -> ""
 SEQ.forEach(function (e) { const lb = EVSEC[String(e.n)]; if (lb !== undefined && !(lb in SEC0)) SEC0[lb] = e.t; });
 function agT(t, label) {                             // temps agogic de l'onset t dans la section label
   const m = SECMETA[label] || {};
@@ -6853,6 +6878,8 @@ soundBtn.onclick = function () {                              // bouton 🔊 : s
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { stopPlay(); go(-1); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { stopPlay(); goPage(1); e.preventDefault(); }    // page suivante (1re note, hors anacrouse)
+  else if (e.key === "ArrowUp") { stopPlay(); goPage(-1); e.preventDefault(); }     // page précédente
   else if (e.key === " ") { playBtn.onclick(); e.preventDefault(); }
 });
 document.addEventListener("wheel", function (e) { e.preventDefault(); stopPlay(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });

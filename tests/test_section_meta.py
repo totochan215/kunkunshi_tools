@@ -108,6 +108,16 @@ with tempfile.TemporaryDirectory() as d:
     assert r.returncode == 0, r.stderr
 print("OK 3 exports : events-map.sections + player DATA.sections + node --check")
 
+# 3b. fichier individuel (split, sans ::song) : la méta GLOBALE alimente DATA.sections (label "")
+with contextlib.redirect_stderr(io.StringIO()):
+    songG = k.parse_kkml("@rhythm 50\n@rhythm_mode 50\n::tab\n" + GO + "/" + GO5 + " " + SHI4 + "\n::\n")
+    secsG = k.effective_section_meta(songG)
+    htmlG = k.build_player_html(songG)
+assert secsG == [("", {"rhythm": "50", "rhythm_mode": "50"})], secsG
+assert '\"label\": \"\"' in htmlG and '\"rhythm\": \"50\"' in htmlG
+print("OK 3b fichier sans ::song : méta globale -> DATA.sections (label \"\"), agogic appliqué")
+
+
 # --------------------------------------------------------------------------- #
 # 4. agT fonctionnel sous node : agogic par mode
 # --------------------------------------------------------------------------- #

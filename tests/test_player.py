@@ -73,6 +73,13 @@ assert [(x["n"], x["t"]) for x in s] == \
 print("OK expand_playback : identité, boucle x2, boucle globale x2, vocal x couplets, "
       "@track_count, gobu A/B dans la boucle, gobu de la case de fin joué complet")
 
+# régression : anacrouse '/B' du morceau suivant, boucle se terminant sur la dernière case
+# de la chanson précédente -> jouée UNE SEULE FOIS après la boucle (pas dans les passages)
+s = seq_of("::song A\n::tab\n|:合 合 合:|\n::\n::song B\n::tab\n/六 合 合\n::\n")
+assert [x["n"] for x in s] == [1, 2, 3, 1, 2, 3, 4, 5, 6], s
+assert [x["t"] for x in s if x["n"] == 4] == [5.5], s   # juste avant la 1re note de B (t=6)
+
+
 # --------------------------------------------------------------------------- #
 # 2. build_player_html : données embarquées
 # --------------------------------------------------------------------------- #
@@ -118,7 +125,7 @@ for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metr
                "function click(accent, tGrid)", "AudioContext",
                "if (!metroOn) return;",   # ♩ coupe tous les clics (count-in compris), le count-in visuel a lieu
                "ledBlink(true); click(true);", "#led.on.countin", 'led.classList.add("countin")',
-               "if (!m || !notesOn) return;"):                  # 🔊 = sanshin seul
+               "if (!m || !notesOn) return;", "goPage", "ArrowDown", "ArrowUp", "PAGEFIRST"):                  # 🔊 = sanshin seul
     assert needle in html, needle
 assert html.count("click(true)") == 2                 # count-in : 4 clics accentués (1 immédiat + 3 en intervalle)
 assert html.count("click(false, startT)") == 1 and html.count("click(false, metroBeat)") == 1   # clic métronome EN ABSOLU (grille acAt), comme les notes
