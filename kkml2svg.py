@@ -545,8 +545,7 @@ LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "m
                        "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
-                       "circle_width", "arrow_fill", "alt_pos",
-                       "track_count", "vocal_track_count", "trackCount"}
+                       "circle_width", "arrow_fill", "alt_pos"}   # track_count/vocal_track_count : PAS exclus -> portée hiérarchique par ::song
 class Song:
     def __init__(self):
         self.meta = {}
@@ -3877,11 +3876,15 @@ def _tuto_geom(song, cols=None, page_dans=None, spec=None):
     elif spec.page_dans_cap:            # @dans_per_page déprécié = simple plafond de la
         page_dans = min(page_dans, spec.page_dans_cap)   # capacité dérivée (blocs x dans_per_block)
     ml = mt = mb = spec.u(spec.margin_l)
-    # Marge droite renforcée (16 + 1/4 de case) : les vocals placés sous le
-    # straddle de la dernière colonne ne doivent pas toucher la bordure droite
-    # du SVG. Marges haute/basse/gauche inchangées.
-    cell_w = (W - ml - 16) / (cols + 0.25)   # car mr = 16 + cell_w/4
+    # Largeur du bloc INCHANGÉE : cell_w calculée avec l'ancienne marge droite
+    # renforcée (16 + 1/4 de case, historique pour les vocals sous le straddle
+    # de la dernière colonne) ; puis marges gauche/droite rééquilibrées à valeur
+    # ÉGALE pour centrer le bloc : l'anacrouse '/B' (straddle de tête sur le bord
+    # GAUCHE de la 1re case) a besoin de la même marge que le straddle A/B de la
+    # dernière colonne (bord droit).
+    cell_w = (W - ml - 16) / (cols + 0.25)   # historique : mr = 16 + cell_w/4
     cell_h = (H - mt - mb) / page_dans
+    ml = (W - cols * cell_w) / 2             # marges G = D : bloc centré dans la page
     fs = max(spec.fs_min, int(cell_h * spec.fs_ratio))  # ratio fs/case ~0,38 (calibrage Portama)
     return W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs
 
@@ -3896,7 +3899,7 @@ def _render_tuto(song, sections, cols, page_dans, marker, opts, spec=None, focus
     # focus sur la page concernée (événement de la carte d'événements).
     spec = spec or TUTO
     W, H, ml, mt, cols, page_dans, cell_w, cell_h, fs = _tuto_geom(song, cols, page_dans, spec)
-    mr = 16 + cell_w / 4
+    mr = ml   # marge droite = marge gauche : bloc centré (voir _tuto_geom)
 
     pages = [_tuto_title_page(song, W, H, opts, spec)]
     for page, sec_title, rows_c, vrows_c, dan0, _lead in _tuto_tab_pages(sections, cols, page_dans, spec):
@@ -4114,15 +4117,17 @@ def build_control_map(song, cols=None, page_dans=None):
     couplets de la section (hors hayashi), et 1 seul passage (lecture simple)
     si aucun couplet n'est renseigné. Defaults SURCHARGEABLES par métadonnées
     inspirées de Portama (champ JSON trackCount) : @track_count N (boucle
-    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias)."""
+    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias).
+    Portée HIÉRARCHIQUE (comme @rhythm, PR #158) : la valeur effective est celle
+    de la méta du bloc ::song concerné (méta globale surchargée par les métas
+    locales du bloc), via effective_section_meta()."""
     def _tj(v):
         v = float(v)
         return int(v) if v.is_integer() else v
     cols, page_dans = _events_map_params(song, cols, page_dans)
     sections = _build_sections(song, TUTO)
     verses = _verse_counts(song)
-    loop_passes = _meta_pos_int(song.meta, "track_count") or DEFAULT_LOOP_PASSES
-    vocal_override = _meta_pos_int(song.meta, "vocal_track_count")
+    sec_meta = dict(effective_section_meta(song))   # label ::song -> méta effective (hiérarchique)
     controls = []
     t = 0.0
     prev_sec = None
@@ -4143,13 +4148,16 @@ def build_control_map(song, cols=None, page_dans=None):
                 entry = {"t": _tj(t), "dan": dan, "case": idx + 1, "page": page,
                          "section": sec_title, "token": tok}
                 rs, _base, re_, vs, ve, _koe = _strip_repeat_marks(tok)
+                sm = sec_meta.get(sec_title, song.meta)   # méta effective du morceau (hiérarchique)
                 if rs:
-                    controls.append({**entry, "kind": "loop_start", "passes": loop_passes})
+                    controls.append({**entry, "kind": "loop_start",
+                                     "passes": _meta_pos_int(sm, "track_count") or DEFAULT_LOOP_PASSES})
                 if re_:
                     controls.append({**entry, "kind": "loop_end"})
                 if vs:
                     controls.append({**entry, "kind": "vocal_loop_start",
-                                     "passes": vocal_override or max(verses.get(sec_title, 0), 1)})
+                                     "passes": _meta_pos_int(sm, "vocal_track_count")
+                                               or max(verses.get(sec_title, 0), 1)})
                 if ve:
                     controls.append({**entry, "kind": "vocal_loop_end"})
                 last_filled = (dan, idx + 1, page, sec_title)
@@ -4182,10 +4190,10 @@ def expand_playback(events, controls):
         elif c["kind"] in ("loop_end", "vocal_loop_end") and stack:
             st = stack.pop()
             st[1] = float(c["t"])
-            starts[st[0]] = (st[1], st[2])
+            starts[st[0]] = (st[1], st[2], c.get("section"))   # + section de fin de boucle
     seq = []
 
-    def play(lo, hi, base, skip=frozenset(), tail=False):
+    def play(lo, hi, base, skip=frozenset(), tail=False, tail_sec=None):
         # émet les événements de [lo, hi] (temps source) avec l'offset base ;
         # skip = débuts de boucle déjà ouverts (évite la ré-expansion infinie).
         # tail=True (corps de boucle) : la case de fin [hi, hi+1[ est jouée en
@@ -4194,17 +4202,29 @@ def expand_playback(events, controls):
         t = lo
         while t <= hi or (tail and t < hi + 1.0):
             if t <= hi and t in starts and t not in skip:
-                end_t, passes = starts[t]
+                end_t, passes, end_sec = starts[t]
                 end_t = min(end_t, hi)
                 passes = max(1, passes)
                 dur = end_t - t + 1
                 for p in range(passes):
-                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t}, tail=True)
+                    play(t, end_t, base + (t - lo) + p * dur, skip=skip | {t},
+                         tail=True, tail_sec=end_sec)
                 base += (passes - 1) * dur
+                # onsets fractionnaires de la case de fin appartenant à UNE AUTRE
+                # section (ex. anacrouse '/B' du morceau suivant) : joués UNE SEULE
+                # FOIS après la boucle, jamais dans les passages
+                for e in evs:
+                    et = float(e["t"])
+                    if end_t < et < end_t + 1.0 and e.get("section") != end_sec:
+                        seq.append({"n": e["n"], "t": _tj(base + (et - lo))})
                 t = end_t + 1.0
             else:
                 for e in evs:
                     if float(e["t"]) == t:
+                        # tail d'une boucle : on ignore les onsets d'une autre section
+                        # (ils sont émis une fois après la boucle, branche loop)
+                        if tail and t > hi and tail_sec is not None and e.get("section") != tail_sec:
+                            continue
                         seq.append({"n": e["n"], "t": _tj(base + (t - lo))})
                 lim = hi + 1.0 if tail else hi
                 if tail:
@@ -4271,18 +4291,20 @@ def build_vocal_series(song, cols=None, page_dans=None):
 
 
 def effective_section_meta(song):
-    """Méta effective par morceau ::song (portée hiérarchique, doc kkml-format.md) :
-    liste [(label, meta_dict)] dans l'ordre d'apparition des blocs ::song ; la méta
-    d'un morceau = méta globale du fichier surchargée par les métas LOCALES du bloc
-    ::song lui-méme (qui s'appliquent au bloc et à ses enfants ::part). Un morceau
-    sans méta locale retombe sur la valeur globale (PAS d'héritage du morceau
-    précédent). @choshi n'apparaît jamais dans les blocs (global au fichier)."""
+    """Méta effective par section ::song (portée hiérarchique, doc kkml-format.md) :
+    liste [(label, meta_dict)] dans l'ordre des blocs ::song ; la méta d'un morceau =
+    méta globale du fichier surchargée par les métas LOCALES du bloc ::song (bloc +
+    enfants). Sans aucun bloc ::song (fichier individuel issu de kkml_split), retombe
+    sur la méta globale sous le label "" (section implicite). @choshi n'apparaître
+    jamais dans les blocs (global au fichier)."""
     out = []
     for b in song.blocks:
         if b.kind == "song":
             m = dict(song.meta)
             m.update(getattr(b, "meta", {}))
-            out.append((b.label, m))
+            out.append((b.label if b.label is not None else "", m))
+    if not out:
+        out.append(("", dict(song.meta)))     # fichier sans ::song : méta globale seule
     return out
 
 
@@ -6634,6 +6656,21 @@ function render() {
   karaUpdate();   // B11 : surligne la syllabe courante (barre karaoké) à chaque rendu
 }
 function go(d) { pos = Math.max(0, Math.min(SEQ.length + 1, pos + d)); render(); }
+const PAGEFIRST = {};                              // page (1-based) -> pos (index SEQ) de la 1re note HORS anacrouse (case >= 1)
+for (let i = 0; i < SEQ.length; i++) { const e = EV[SEQ[i].n - 1]; if (e.case >= 1 && !(e.page in PAGEFIRST)) PAGEFIRST[e.page] = i + 1; }
+function goPage(d) {                               // flèches haut/bas : page précédente/suivante avec notes
+  const cur = pageIdx(pos);                        // page courante (0-based ; 0 = titre, P.length-1 = fin)
+  const pages = Object.keys(PAGEFIRST).map(Number).sort(function (a, b) { return a - b; });
+  if (d < 0) {                                     // haut : d'abord la 1re note de la page en cours (hors anacrouse)
+    const here = PAGEFIRST[cur + 1];
+    if (here !== undefined && pos !== here) { pos = here; render(); return; }
+  }
+  let target = null;
+  if (d > 0) { for (let i = 0; i < pages.length; i++) if (pages[i] - 1 > cur) { target = pages[i]; break; } }
+  else { for (let i = pages.length - 1; i >= 0; i--) if (pages[i] - 1 < cur) { target = pages[i]; break; } }
+  if (target === null) { pos = d > 0 ? SEQ.length + 1 : 0; render(); return; }   // page de fin / page de titre
+  pos = PAGEFIRST[target]; render();               // curseur sur la 1re note (hors anacrouse) de la page
+}
 function ledBlink(countin) { led.classList.add("on"); if (countin) led.classList.add("countin");
   setTimeout(function () { led.classList.remove("on"); led.classList.remove("countin"); }, 140); }
 function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
@@ -6757,7 +6794,7 @@ function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now(
 // sur la grille t ; seules les onsets AUDIO passent par agT().
 const SECMETA = {}, SEC0 = {}, EVSEC = {};
 (DATA.sections || []).forEach(function (s) { SECMETA[s.label] = s.meta || {}; });
-(DATA.events || []).forEach(function (e) { EVSEC[String(e.n)] = e.section; });
+(DATA.events || []).forEach(function (e) { EVSEC[String(e.n)] = e.section || ""; });   // section null (pas de ::song) -> ""
 SEQ.forEach(function (e) { const lb = EVSEC[String(e.n)]; if (lb !== undefined && !(lb in SEC0)) SEC0[lb] = e.t; });
 function agT(t, label) {                             // temps agogic de l'onset t dans la section label
   const m = SECMETA[label] || {};
@@ -6853,6 +6890,8 @@ soundBtn.onclick = function () {                              // bouton 🔊 : s
 document.addEventListener("keydown", function (e) {
   if (e.key === "ArrowRight") { stopPlay(); go(1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { stopPlay(); go(-1); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { stopPlay(); goPage(1); e.preventDefault(); }    // page suivante (1re note, hors anacrouse)
+  else if (e.key === "ArrowUp") { stopPlay(); goPage(-1); e.preventDefault(); }     // 1re note de la page en cours, puis page précédente
   else if (e.key === " ") { playBtn.onclick(); e.preventDefault(); }
 });
 document.addEventListener("wheel", function (e) { e.preventDefault(); stopPlay(); go(e.deltaY > 0 ? 1 : -1); }, { passive: false });

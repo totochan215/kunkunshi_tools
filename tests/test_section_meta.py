@@ -50,12 +50,15 @@ def parse(src, err=None):
 # 1. Parsing : m\u00e9ta locale dans ::song/::part
 # --------------------------------------------------------------------------- #
 src = ("@title Compil\n@speed 104\n"
-       f"::song A\n@rhythm 50\n@rhythm_mode 50\n::tab\n{GO} {SHI4}\n::\n"
+       f"::song A\n@rhythm 50\n@rhythm_mode 50\n@track_count 3\n::tab\n{GO} {SHI4}\n::\n"
        f"::song B\n@rhythm 0\n::tab\n{GO}\n::\n")
 s = parse(src)
 assert s.meta.get("speed") == "104" and "rhythm" not in s.meta and "rhythm_mode" not in s.meta
-assert s.blocks[0].meta == {"rhythm": "50", "rhythm_mode": "50"}, s.blocks[0].meta
+assert s.blocks[0].meta == {"rhythm": "50", "rhythm_mode": "50", "track_count": "3"}, s.blocks[0].meta
 assert s.blocks[2].meta == {"rhythm": "0"}, s.blocks[2].meta
+# @track_count/@vocal_track_count = portée hiérarchique (PAS exclus des blocs, comme @rhythm)
+eff = dict(k.effective_section_meta(s))
+assert eff["A"].get("track_count") == "3" and "track_count" not in eff["B"], eff
 print("OK 1 parsing : m\u00e9ta locale dans Block.meta, globale inchang\u00e9e")
 
 # @choshi local = WARNING + ignor\u00e9 (global au fichier) ; conflit global = WARNING
@@ -107,6 +110,16 @@ with tempfile.TemporaryDirectory() as d:
     r = subprocess.run(["node", "--check", jp], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
 print("OK 3 exports : events-map.sections + player DATA.sections + node --check")
+
+# 3b. fichier individuel (split, sans ::song) : la méta GLOBALE alimente DATA.sections (label "")
+with contextlib.redirect_stderr(io.StringIO()):
+    songG = k.parse_kkml("@rhythm 50\n@rhythm_mode 50\n::tab\n" + GO + "/" + GO5 + " " + SHI4 + "\n::\n")
+    secsG = k.effective_section_meta(songG)
+    htmlG = k.build_player_html(songG)
+assert secsG == [("", {"rhythm": "50", "rhythm_mode": "50"})], secsG
+assert '\"label\": \"\"' in htmlG and '\"rhythm\": \"50\"' in htmlG
+print("OK 3b fichier sans ::song : méta globale -> DATA.sections (label \"\"), agogic appliqué")
+
 
 # --------------------------------------------------------------------------- #
 # 4. agT fonctionnel sous node : agogic par mode

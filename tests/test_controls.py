@@ -122,6 +122,24 @@ assert "@track_count" in err.getvalue() and "@vocal_track_count" in err.getvalue
 print("OK surcharge des passes : @track_count / @vocal_track_count (alias @trackCount), "
       "invalides = WARNING + défaut")
 
+# 2e. Portée HIÉRARCHIQUE (comme @rhythm, PR #158) : @track_count/@vocal_track_count locaux
+#     à un bloc ::song surchargent la méta globale pour CE morceau (effective_section_meta)
+with contextlib.redirect_stderr(io.StringIO()):
+    s8 = k.parse_kkml("@track_count 4\n@vocal_track_count 5\n"
+                      "::song A\n@track_count 3\n@vocal_track_count 2\n::tab\n|:\u5408 \u5408:| (:\u5408 \u5408:) \u5408\n::\n"
+                      "::lyrics\n\u4e00\u3001a\n\n\u4e8c\u3001b\n::\n"
+                      "::song B\n::tab\n|:\u5408 \u5408:| (:\u5408 \u5408:) \u5408\n::\n"
+                      "::lyrics\n\u4e00\u3001a\n::\n")
+    assert s8.blocks[0].meta == {"track_count": "3", "vocal_track_count": "2"}, s8.blocks[0].meta
+    c8 = k.build_control_map(s8)
+    e8 = k.expand_playback(k.build_events_map(s8), c8)
+assert [(c["section"], c["kind"], c.get("passes")) for c in c8 if c["kind"].endswith("start")] == \
+    [("A", "loop_start", 3), ("A", "vocal_loop_start", 2),
+     ("B", "loop_start", 4), ("B", "vocal_loop_start", 5)], c8   # B hérite du global (4 / 5)
+assert [x["n"] for x in e8] == [1, 2, 1, 2, 1, 2, 3, 4, 3, 4, 5,      # A : instr x3, vocal x2
+                               6, 7, 6, 7, 6, 7, 6, 7, 8, 9, 8, 9, 8, 9, 8, 9, 8, 9, 10], e8  # B : instr x4, vocal x5
+print("OK 2e passes hiérarchiques : @track_count/@vocal_track_count par ::song (local > global > défaut)")
+
 # 2c. Accordage exotique (ex. @choshi ichiniage, vu sur てぃんさぐぬ花) : simple
 #     métadonnée, AUCUN effet sur la carte de contrôle (fixture non conservée)
 with contextlib.redirect_stderr(io.StringIO()):
