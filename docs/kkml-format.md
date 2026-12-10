@@ -133,18 +133,18 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 ## Sections
 
 ### Compilation nommée
-`::compilation nom` — nom de compilation.
-
+`::compilation` 
+@title my_compilation — nom de compilation.
 `::` ferme la section courante.
 
 ### Morceau nommé
-`::song nom` — nom de morceau (sous-section de `::compilation`).
-
+`::song` (sous-section de `::compilation`).
+@title my_song — nom de morceau.
 `::` ferme la section courante.
 
 ### Partie de morceau nommée (mouvement)
-`::part nom` — partie d'un morceau (sous-section de `::song`).
-
+`::part` — partie d'un morceau (sous-section de `::song`).
+@title my_part — nom de partie.
 `::` ferme la section courante.
 
 ### Tablature
