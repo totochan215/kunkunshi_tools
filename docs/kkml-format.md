@@ -248,8 +248,8 @@ Séparateurs à l'intérieur d'une figure (dans une cellule) :
 | `//` `/`     | Deux double croches et une croche       | `合//工/中`           |
 | `/` avec `-` à gauche | Note à cheval seule (pas de note principale — Portama : cellule principale vide + note à cheval) | `-/合` |
 | `/` en tête de bloc | **Note à cheval de tête** (rang -1) : note à cheval sur le bord *précédent* de la 1re case (haut en vertical, gauche en horizontal) — token `/B` en tout premier token du bloc `::tab` ; ne consomme pas de case ; hors tête de bloc : avertissement + ignoré. Rendu : vertical, horizontal, mega | `/六` |
-| `:`          | Shuffle (ハネ) : deux notes dans le temps de la case, agogic long/court — comme Portama en mode 半拍 `'50'`. PAS une croche pointée + double croche | `合:工` |
-| `::`         | Shuffle inversé (agogic court/long) | `合::工`              |
+| `:`          | Shuffle (ハネ) (agogique long/court) de croches. | `合:工` |
+| `::`         | Shuffle inversé (agogique court/long) de croches. | `合::工`              |
 | `+` `=` `-`  | Accord (notes simultanées, max 3) — `+` canonique, `=` et `-` variantes acceptées | `四+工`, `四=工` ou `合+四+工` |
 | (aucun)      | Position étendue, altération, etc.      | `下老`, `イ尺`, `尺♯`… |
 
@@ -304,7 +304,7 @@ Au sein des sections `::tab` et `::vocal`, les équivalents pleine largeur des s
 |-----------------|---------------|-----------------------|
 | `　` (U+3000)   | ` `           | séparateur de temps   |
 | `／` (U+FF0F)   | `/`           | deux croches          |
-| `：` (U+FF1A)   | `:`           | shuffle (ハネ, mode 半拍 `'50'` Portama), marques de répétition |
+| `：` (U+FF1A)   | `:`           | shuffle de croches, marques de répétition |
 | `｜` (U+FF5C)   | `\|`          | marques de répétition |
 | `＋` (U+FF0B)   | `+`           | accord (taachi / tsuiri-bichi), forme canonique |
 | `＝` (U+FF1D)   | `=`           | accord (taachi / tsuiri-bichi), variante de +   |
