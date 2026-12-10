@@ -66,9 +66,10 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
         info = lambda m: print(f"{tool}: INFO: {m}", file=sys.stderr)
     lines = text.splitlines()
     meta_lines = []          # lignes @… globales (hors bloc ::song), ordre conservé
-    songs = []               # [(label, [lignes de contenu])]
+    songs = []               # [(label, [lignes de contenu], [lignes @ locales du ::song])]
     cur_label = None
     cur_lines = None
+    cur_local = None
     in_song = False          # dans un bloc ::song ouvert : les lignes @… sont LOCALES au morceau
     for ln in lines:
         s = ln.strip()
@@ -77,34 +78,34 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
             in_song = False
         if s.startswith("@") and not s.startswith("::"):
             if in_song and cur_lines is not None:
-                cur_lines.append(ln)      # métadonnée locale du ::song : reste dans le morceau
+                cur_local.append(ln)      # métadonnée locale du ::song : reste dans le morceau
             else:
                 meta_lines.append(ln)
             continue
         if kind in _SONG_KINDS:
             in_song = True
             label = s[2:].strip().split(None, 1)[1].strip() if len(s[2:].strip().split(None, 1)) > 1 else ""
-            songs.append((label or None, []))
-            cur_label, cur_lines = songs[-1][0], songs[-1][1]
+            songs.append((label or None, [], []))
+            cur_label, cur_lines, cur_local = songs[-1]
             continue
         if cur_lines is None:
             if not s:
                 continue          # lignes vides avant le 1er contenu/::song : ignorées
             # contenu avant le 1er ::song : morceau sans label
-            songs.append((None, []))
-            cur_label, cur_lines = None, songs[-1][1]
+            songs.append((None, [], []))
+            cur_label, cur_lines, cur_local = None, songs[-1][1], songs[-1][2]
         cur_lines.append(ln)
     if not songs:
         return [(None, text)]
 
     out = []
     has_title = any(re.match(r"\s*@title\b", m) for m in meta_lines)
-    for label, content in songs:
+    for label, content, local in songs:
         # forme canonique : pas de lignes vides de fin de morceau (la s\u00e9paration entre
         # morceaux est rajout\u00e9e par kkml_merge) -> round-trip split/merge byte-identique
         while content and not content[-1].strip():
             content.pop()
-        metas = list(meta_lines)
+        metas = list(meta_lines) + list(local)
         if label is not None:
             # le label ::song devient le @title du morceau (remplac\u00e9 EN PLACE,
             # ordre des m\u00e9tadonn\u00e9es conserv\u00e9 ; sinon ins\u00e9r\u00e9 en t\u00eate)
