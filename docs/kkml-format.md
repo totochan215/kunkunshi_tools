@@ -124,7 +124,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 
 Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_color`, `frame_color`, `frame_width`, `cell_color`, `cell_width`, `arrow_color`, `arrow_width`, `rep_fill`, `vrep_fill`, `circle_width` du `LayoutSpec` de `kkml2svg.py`) ; la métadonnée KKML correspondante surcharge le défaut du layout. Une valeur invalide (couleur non HTML, épaisseur non positive, `rep_fill`/`vrep_fill` autre que `on`/`off`) est ignorée avec un `AVERTISSEMENT` et le défaut du layout s'applique. Chindami : `cell_width = arrow_width = 0.4` (filets 0,4 pt), `rep_fill = on` par défaut (flèches instrumentales pleines : seule la tête est remplie, la queue en L du path porte `fill="none"`), `vrep_fill = off` (disques vocaux creux), `circle_width = 0.5` (cercles de 尺).
 
-Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne, y compris après des sections. Toute métadonnée située en dehors des sections a une portée *globale* (elle  s'applique à l'ensemble du fichier). Toute métadonnée située à l'intérieur d'une section a une portée *locale* (elle s'applique uniquement à la section en question et à ses enfants.)
+Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne. Toute métadonnée située en dehors des sections a une portée *globale* (elle  s'applique à l'ensemble du fichier). Toute métadonnée située à l'intérieur d'une section a une portée *locale* (elle s'applique uniquement à la section en question et à ses enfants.)
 
 En cas de doublon, la section enfant prime sur la section parent, et la section parent prime sur le fichier. la première occurrence au sein d'un même niveau prime sur les autres occurrences.
 
@@ -132,11 +132,14 @@ Les mises en page et/ou la ligne de commande peuvent surcharger certaines métad
 
 ## Sections
 
+### Compilation nommée
+`::compilation nom` — nom de compilation.
+
 ### Morceau nommé
-`::song nom` — nom de morceau (dans une compilation), s'applique au bloc suivant. 
+`::song nom` — nom de morceau (sous-section de `::compilation`).
 
 ### Partie de morceau nommée
-`::part nom` — partie d'un morceau (sous-section de `::song`) : parsée (label conservé, kind `part`) mais **sans incidence sur les layouts pour le moment** (aucun rendu spécifique).
+`::part nom` — partie d'un morceau (sous-section de `::song`).
 
 ### Saut de bloc (uniquement si supporté par le layout)
 `::block` — ferme le bloc de tablature courant et passe au bloc suivant ; le bloc sauté est rempli de *dans* vides jusqu'à son nombre de *dans* prévus (`dans_per_block`).
