@@ -7,6 +7,8 @@
 @mega_dans 33
 
 ::song ｛南嶽｝《なんだき》節《ぶし》
+@rhythm 50
+@rhythm_mode 50
 ::
 
 ::tab
@@ -27,6 +29,8 @@
 ::
 
 ::song ｛仲順｝《ちゅんじゅん》流《なが》り
+@rhythm 0
+@rhythm_mode 0
 ::
 
 ::tab
@@ -62,6 +66,8 @@
 ::
 
 ::song ｛久高｝《くだか》
+@rhythm 0
+@rhythm_mode 0
 ::
 
 ::tab
@@ -90,6 +96,8 @@
 ::
 
 ::song スンサーミー
+@rhythm 0
+@rhythm_mode 0
 ::
 
 ::tab
@@ -118,6 +126,8 @@
 ::
 
 ::song トゥタンカーニー
+@rhythm 0
+@rhythm_mode 0
 ::
 
 ::tab
@@ -147,6 +157,8 @@
 ::
 
 ::song 海《うみ》ヤカラ
+@rhythm 50
+@rhythm_mode 50
 ::
 
 ::tab
@@ -177,6 +189,8 @@
 ::
 
 ::song テンヨー節《ぶし》
+@rhythm 50
+@rhythm_mode 50
 ::
 
 ::tab
@@ -207,6 +221,8 @@
 ::
 
 ::song いちゅうび小《ぐゎ》節《ぶし》
+@rhythm 50
+@rhythm_mode 50
 ::
 
 ::tab
@@ -233,6 +249,8 @@
 ::
 
 ::song 固《かた》み節《ぶし》
+@rhythm 0
+@rhythm_mode 0
 ::
 
 ::tab
@@ -265,6 +283,8 @@
 ::
 
 ::song ｛唐船｝《としん》ドーイ
+@rhythm 100
+@rhythm_mode 100
 ::
 
 ::tab
