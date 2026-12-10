@@ -83,6 +83,25 @@ assert "WARNING" not in err.getvalue(), err.getvalue()
 assert re.search(r'font-size="\d+"[^>]*>六</text>', svgm)
 print("OK mega : /六 rendu en tête de chanson dans le medley")
 
+# 5b. Tuto (player) : /\u516d rendu sur le bord GAUCHE de la 1re case de la 1re page de tab
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    songt = k.parse_kkml(kkml)
+    pagest = k.render_svg(songt, layout="tuto")
+assert "non support" not in err.getvalue(), err.getvalue()
+svgt = "\n".join(pagest)
+mts = re.findall(r'<text x="([0-9.-]+)" y="([0-9.]+)"[^>]*font-size="(\d+)"[^>]*>\u516d</text>', svgt)
+assert mts, "straddle de t\u00eate \u516d absent du SVG tuto"
+W, H, ml, mt, cols, pd, cw, ch, fs = k._tuto_geom(songt, None, None, k.TUTO)
+mt = min(mts, key=lambda t: float(t[0]))
+assert abs(float(mt[0]) - ml) < 1e-6, (mt[0], ml)   # centr\u00e9 sur le bord gauche (x = ml)
+assert float(mt[0]) < ml + cw / 2                    # hors de la 1re case (centre = ml + cw/2)
+# le player embarquait d\u00e9j\u00e0 la case 0 (t=-0,5) : coh\u00e9rence focus case -1
+with contextlib.redirect_stderr(io.StringIO()):
+    html = k.build_player_html(songt)
+assert ("\"t\":-0.5" in html) or ("\"t\": -0.5" in html), "s\u00e9quence player sans anacrouse t=-0,5"
+print("OK tuto : /\u516d sur le bord gauche de la 1re case (x=%s = ml), plus de WARNING ; player coh\u00e9rent (t=-0,5)" % mt[0])
+
 # 6. Layout non supporté (nomura) : WARNING, pas de crash
 err = io.StringIO()
 with contextlib.redirect_stderr(err):
