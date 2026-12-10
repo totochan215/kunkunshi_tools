@@ -6768,7 +6768,9 @@ function agT(t, label) {                             // temps agogic de l'onset 
   r = Math.min(100, Math.max(0, r));
   const L = 0.5 + 0.25 * r / 100;                    // fraction longue
   const unit = (mode === "100") ? 2 : 1;             // '50' = chaque temps, '100' = 2 temps
-  const s0 = (label in SEC0) ? SEC0[label] : 0;      // ancré au début du morceau (temps expansé)
+  const s0r = (label in SEC0) ? SEC0[label] : 0;
+  const s0 = Math.floor(s0r / unit) * unit;          // ancrage sur la GRILLE de temps (pas sur le 1er
+                                                     // événement : une anacrouse t=-0,5 ne décale pas la phase)
   const rel = t - s0, b = Math.floor(rel / unit), g = rel - b * unit, half = unit / 2;
   const ta = b * unit + ((g <= half) ? (g / half) * L * unit
                                      : L * unit + ((g - half) / half) * (1 - L) * unit);
