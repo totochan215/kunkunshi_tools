@@ -147,15 +147,15 @@ Options CLI : `-o/--output`
 **Normalise** un fichier KKML sous sa forme canonique. 
 (idempotent : `clean(clean(x)) == clean(x)`) :
 
-    python3 kkml_clean.py dirty.kkml                  # réécrit le fichier en place
-    python3 kkml_clean.py -n dirty.kkml               # mode test (dry run)
-    python3 kkml_clean.py -n -o clean.kkml dirty.kkml # écrit dans un autre morceau
+    python3 kkml_clean.py dirty.kkml                      # réécrit le fichier en place
+    python3 kkml_clean.py -n dirty.kkml                   # mode test (dry run)
+    python3 kkml_clean.py -n -o clean.kkml dirty.kkml     # écrit dans un autre morceau
 
 Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_beautify.py
 
-**Embellit** un fichier KKML pour l'édition en **chasse fixe** : dans les sections `::tab` et `::vocal`, les tokens sont d'abord normalisés (comme `kkml_clean.py`) puis complétés d'espaces simples pour que les débuts de chaque cellule soient alignés en colonnes. Le reste du fichier est inchangé. Idempotent. Rendu SVG inchangé.
+**Embellit** un fichier KKML pour l'édition en **chasse fixe** : dans les sections `::tab`, `::vocal` et `::melody`, les tokens sont d'abord normalisés (comme dans `kkml_clean.py`) puis complétés d'espaces pour que les débuts de chaque cellule soient alignés en colonnes. Le reste du fichier est inchangé. Idempotent, sans impact sur les rendus et exports.
 
     python3 kkml_beautify.py morceau.kkml                  # réécrit le fichier en place
     python3 kkml_beautify.py -n morceau.kkml               # mode test (dry run)
@@ -165,7 +165,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_double.py / kkml_halve.py
 
-**Déforme temporellement** un fichier KKML (moteur commun `kkml_timewarp.py`) :
+**Déforme temporellement** un fichier KKML en utilisant le moteur commun `kkml_timewarp.py` :
 
 - `kkml_double.py` : croches → noires, toutes les durées ×2 en temps (`A` → `A .`,
   `A/B` → `A B`, `A:B` → `A -/B`), `::vocal` réaligné, `@speed` ×2 ; si `@rhythm` et `@rhythm_mode`
@@ -212,8 +212,8 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 **Sépare** une compilation KKML en **un fichier KKML par morceau**.
 
-- les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
-- le label de `::song` devient le `@title` du fichier produit (remplacé en place) ;
+- les métadonnées sont copiées en en-tête de chaque fichier ; leur ordre est conservé ;
+- le label de `::song` devient le `@title` du fichier produit ;
 - un fichier sans `::song` est laissé inchangé ;
 - les lignes vides de fin de morceau sont supprimées (forme canonique).
 
