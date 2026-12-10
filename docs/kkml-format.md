@@ -124,9 +124,11 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 
 Ces 10 attributs de design sont définis dans chaque mise en page (champs `text_color`, `frame_color`, `frame_width`, `cell_color`, `cell_width`, `arrow_color`, `arrow_width`, `rep_fill`, `vrep_fill`, `circle_width` du `LayoutSpec` de `kkml2svg.py`) ; la métadonnée KKML correspondante surcharge le défaut du layout. Une valeur invalide (couleur non HTML, épaisseur non positive, `rep_fill`/`vrep_fill` autre que `on`/`off`) est ignorée avec un `AVERTISSEMENT` et le défaut du layout s'applique. Chindami : `cell_width = arrow_width = 0.4` (filets 0,4 pt), `rep_fill = on` par défaut (flèches instrumentales pleines : seule la tête est remplie, la queue en L du path porte `fill="none"`), `vrep_fill = off` (disques vocaux creux), `circle_width = 0.5` (cercles de 尺).
 
-Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne, y compris après des sections. Toute métadonnée située en dehors des sections a une portée globale (elle  s'applique à l'ensemble du fichier). Toute métadonnée située à l'intérieur d'une section a une portée section (elle s'applique uniquement à une section et à ses enfants.)
+Toutes les métadonnées sont optionnelles. L'ordre est sans importance. Les métadonnées peuvent être localisées à tout début de ligne, y compris après des sections. Toute métadonnée située en dehors des sections a une portée *globale* (elle  s'applique à l'ensemble du fichier). Toute métadonnée située à l'intérieur d'une section a une portée *locale* (elle s'applique uniquement à la section en question et à ses enfants.)
+
 En cas de doublon, la section enfant prime sur la section parent, et la section parent prime sur le fichier. la première occurrence au sein d'un même niveau prime.
-Les mises en page et/ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées.
+
+Les mises en page et/ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées. Les surcharges sont *globales* par construction.
 
 ## Sections
 
