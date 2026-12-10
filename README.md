@@ -45,7 +45,7 @@ Exemple :
 - Métadonnées : `@title`, `@choshi`, `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
   `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, `@source` etc.
 - Sections :
-    - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = shuffle de croches,
+    - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = shuffle de croches, `/B` note de tête, 
       `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
     - `::vocal` — paroles en phonétique alignées sur la tablature,
     - `::lyrics` — paroles complètes avec support éventuel du guide phonétique (ruby), sans alignement sur la tablature.
@@ -61,7 +61,7 @@ Détail complet : [docs/notation.md](docs/notation.md) et [docs/kkml-format.md](
 
 ### portama2kkml.py
 
-Convertit un fichier JSON [Portama](https://portama.com/) en **KKML**.
+Convertit un fichier **JSON [Portama](https://portama.com/)** en **KKML**.
 
     python3 portama2kkml.py chanson.json -o chanson.kkml
     python3 portama2kkml.py chanson.json                        # -> chanson.kkml
@@ -73,7 +73,7 @@ Gère : kandokoro simples (合, 乙, 老 etc.), kandokoro composites (下老, �
 
 ### kkml2svg.py
 
-Rend un fichier KKML sous forme d'**un ou plusieurs fichier(s) SVG**, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande. En option, le script peut également générer un lecteur interactif en HTML incorporant les fichiers SVG produits.
+Rend un fichier **KKML** sous forme d'**un ou plusieurs fichier(s) SVG**, en appliquant les options de mise en page stockées dans les métadonnées ou forcées en ligne de commande. En option, le script peut également générer un lecteur interactif en HTML incorporant les fichiers SVG produits.
 
     python3 kkml2svg.py chanson.kkml -o chanson.svg
     python3 kkml2svg.py chanson.kkml                  # -> chanson.svg
@@ -83,7 +83,7 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizon
 
 ### kkml2pdf.py
 
-Rend un fichier KKML sous forme d'un **PDF multipage**, en appelant `kkml2svg.py` (cf. ci-dessus) et en assemblant les pages produites.
+Rend un fichier **KKML** sous forme d'un **PDF multipage**, en appelant `kkml2svg.py` (cf. ci-dessus) et en assemblant les pages produites.
 Réservé aux layouts dont le format de page est fixe et prédéfini en cm :
 `chindami` (23 × 15 cm), `nomura` (A4 portrait 21 × 29,7 cm), `mega` (A3 paysage 42 × 29,7 cm). 
 Les layouts à taille libre `vertical` et `horizontal` de même que le layout à taille en px `tuto` sont refusés.
@@ -102,7 +102,7 @@ Préférer le moteur `rsvg-convert` sur Mac.
 
 ### kkml2mid.py
 
-Convertit un fichier KKML en **fichier MIDI standard (SMF, format 1)** : la carte d'événements de `kkml2svg.py` (layout `tuto`) sert de pivot — les boucles sont développées et chaque événement devient une note dont la hauteur vient de l'accordage du KKML (`@choshi` et `@base_note`/`@chogen`).
+Convertit un fichier **KKML** en **fichier MIDI standard (SMF, format 1)** : la carte d'événements de `kkml2svg.py` (layout `tuto`) sert de pivot — les boucles sont développées et chaque événement devient une note dont la hauteur vient de l'accordage du KKML (`@choshi` et `@base_note`/`@chogen`).
 
     python3 kkml2mid.py chanson.kkml -o chanson.mid
     python3 kkml2mid.py chanson.kkml                  # -> chanson.mid
@@ -114,7 +114,7 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq 
 
 ### kkml2portama.py
 
-Convertit un fichier KKML en **JSON [Portama](https://portama.com/)** (sens inverse de `portama2kkml.py`). 
+Convertit un fichier **KKML** en **JSON [Portama](https://portama.com/)** (sens inverse de `portama2kkml.py`). 
 En cas de compilation (multi-chansons), le fichier passe d'abord par `kkml_split.py` car les compilations
 ne sont pas supportées par Portama. Dans ce cas, un JSON Portama est produit par chanson (`<base>-<n>.json`).
 
@@ -210,7 +210,7 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_split.py
 
-Sépare une compilation KKML en **un fichier KKML par morceau** (`::song` ; `::songs`/`::section` = alias).
+**Sépare** une compilation KKML en **un fichier KKML par morceau**.
 
 - les métadonnées (`@…`) sont copiées en haut de chaque fichier (ordre conservé) ;
 - le label de `::song` devient le `@title` du fichier produit (remplacé en place) ;
@@ -225,8 +225,8 @@ Options CLI : `-n/--dry-run`, `-o/--output`
 
 ### kkml_merge.py
 
-Fusionne plusieurs morceaux KKML en **une compilation** (inverse de `kkml_split.py`) : chaque
-fichier devient un morceau `::song <label>` (label = `@title` du fichier, ou son nom de fichier sans
+**Fusionne** plusieurs morceaux KKML en une **compilation KKML** (inverse de `kkml_split.py`) : 
+chaque fichier devient un morceau `::song <label>` (label = `@title` du fichier, ou son nom de fichier sans
 extension sans `@title`). En-tête commun = métadonnées du 1er fichier, ordre conservé (même clé, valeurs différentes
 → WARNING, le 1er fichier fait foi) ; `-t` donne un `@title` à la compilation elle-même.
 
@@ -236,7 +236,7 @@ extension sans `@title`). En-tête commun = métadonnées du 1er fichier, ordre 
 
 Options CLI : `-o/--output`, `-t/--title`
 
-Round-trip **byte-identique sur fichiers canoniques** (`kkml_clean`) : `kkml_merge(kkml_split(c))` == c
+Round-trip **byte-identique sur fichiers canoniques** (`kkml_clean.py`) : `kkml_merge(kkml_split(c))` == c
 (avec `-t` = `@title` de la compilation) et `kkml_split(kkml_merge(parts))` == parts — vérifié sur
 `samples/kkml/PSC-eisa-medley.kkml` (10 parts), en API et en CLI ; sur fichier non canonique,
 égalité à lignes vides près.
@@ -254,7 +254,12 @@ La roadmap du projet et le contexte technique pour contributeurs/agents IA sont 
 
 ### Matériel disponible
 
-- [samples/kkml/](samples/kkml/) — fichiers KKML de référence : chansons/medleys réels uniquement, en forme canonique (clean ; les originaux « sales » sont dans [tests/fixtures/dirty/](tests/fixtures/dirty/), les fichiers synthétiques de test dans [tests/fixtures/synthetic/](tests/fixtures/synthetic/))
-- [samples/portama-json/](samples/portama-json/) — fichiers Portama bruts en JSON de **chansons réelles uniquement** (les fixtures synthétiques `テスト節*.json` sont dans [tests/fixtures/portama/](tests/fixtures/portama/))
-- [samples/portama-pdf/](samples/portama-pdf/) — fichiers Portama rendus au format PDF
+- [samples/kkml/](samples/kkml/) — fichiers KKML de référence : **chansons/medleys réels uniquement**, en forme canonique.
+- [samples/portama-json/](samples/portama-json/) — fichiers Portama bruts en JSON de **chansons réelles uniquement**.
+- [tests/fixtures/dirty/](tests/fixtures/dirty/) — fichiers originaux KKML « salis » pour les besoins des tests.
+- [tests/fixtures/synthetic/](tests/fixtures/synthetic/) — fichiers synthétiques KKML construits pour les besoins des tests.
+- [tests/fixtures/portama/](tests/fixtures/portama/) — fichiers synthétiques Portama construits pour les besoins des tests.
+- [samples/portama-pdf/](samples/portama-pdf/) — fichiers Portama de chansons réelles rendus au format PDF
 - [samples/svg/](samples/svg/) — rendus SVG de référence
+
+TODO: à réordonner (échantillons destinés aux utilisateurs humains, *golden* tout au long des pipelines, etc.)
