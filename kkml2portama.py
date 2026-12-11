@@ -322,7 +322,11 @@ def _cells_per_dan(text, meta_pairs_max):
 def convert_unit_to_portama(text, song, unit):
     """Convertit UN morceau (texte KKML complet d'un ::song) en dict JSON Portama."""
     label, tab_blk, voc_blk, lyr_blk = unit
-    meta = song.meta
+    # méta EFFECTIVE du morceau (hiérarchique, comme @rhythm dans le player) :
+    # globale surchargée par les métas locales du bloc ::song — couvre aussi le
+    # cas d'un fichier à UN seul ::song (pas re-découpé par kkml_split)
+    sec_metas = dict(k.effective_section_meta(song))
+    meta = sec_metas.get(label if label is not None else "", song.meta)
 
     # --- score ---
     score = []
