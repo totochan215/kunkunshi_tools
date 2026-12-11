@@ -71,8 +71,10 @@ with tempfile.TemporaryDirectory() as td:
     assert r.returncode == 0 and sortie.is_file(), r.stderr
     gen = sortie.read_text(encoding="utf-8")
     assert "SCRIPTS_EMBEDDED = {}" not in gen
-    assert "SCRIPTS_EMBEDDED = {'kkml2svg.py':" in gen
-    assert "'kkml_clean.py':" in gen
+    for script in ["kkml2svg.py", "kkml_clean.py", "kkml_beautify.py", "kkml_double.py",
+                   "kkml_halve.py", "kkml_expand.py", "kkml_split.py", "kkml_merge.py",
+                   "kkml2pdf.py", "kkml2mid.py", "kkml2portama.py", "portama2kkml.py"]:
+        assert f"'{script}':" in gen, script
     assert "def main():" in gen  # sources des scripts embarquées
     r = subprocess.run([sys.executable, "-m", "py_compile", str(sortie)],
                        capture_output=True, text=True)
@@ -88,6 +90,51 @@ assert cmd == [sys.executable, "/tmp/scripts/kkml_clean.py", str(ANBA),
                "-n", "-o", "out.kkml"], cmd
 print("OK 5b commande kkml_clean : -n, -o, sans option")
 
+# 5c. commandes des autres onglets
+cmd = gui.construire_commande_kkml("double", str(ANBA), sortie="d.kkml", dry_run=True,
+                                    scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml_double.py", str(ANBA), "-n", "-o", "d.kkml"], cmd
+try:
+    gui.construire_commande_kkml("nope", str(ANBA), scripts_dir="/tmp/scripts")
+    raise AssertionError("outil inconnu accepté")
+except ValueError:
+    pass
+cmd = gui.construire_commande_split(str(ANBA), sortie="base", dry_run=True, scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml_split.py", str(ANBA), "-n", "-o", "base"], cmd
+cmd = gui.construire_commande_merge(["a.kkml", "b.kkml"], sortie="out.kkml", titre="Recueil",
+                                     scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml_merge.py", "a.kkml", "b.kkml",
+               "-o", "out.kkml", "-t", "Recueil"], cmd
+try:
+    gui.construire_commande_merge([], scripts_dir="/tmp/scripts")
+    raise AssertionError("merge sans entrée accepté")
+except ValueError:
+    pass
+cmd = gui.construire_commande_pdf(str(ANBA), sortie="out.pdf", layout="nomura", cols=8,
+                                  engine="cairosvg", merger="pypdf", keep_temp="/tmp/t",
+                                  scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml2pdf.py", str(ANBA), "-o", "out.pdf",
+               "-c", "8", "-l", "nomura", "--engine", "cairosvg", "--merger", "pypdf",
+               "--keep-temp", "/tmp/t"], cmd
+cmd = gui.construire_commande_mid(str(ANBA), sortie="out.mid", cols=8, ppq=480,
+                                  program=106, channel=0, speed=120, scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml2mid.py", str(ANBA), "-o", "out.mid",
+               "-c", "8", "--ppq", "480", "--program", "106", "--channel", "0",
+               "--speed", "120"], cmd
+cmd = gui.construire_commande_portama(gui.PORTAMA_JSON2KKML, "in.json", sortie="out.kkml",
+                                       scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/portama2kkml.py", "in.json", "-o", "out.kkml"], cmd
+cmd = gui.construire_commande_portama(gui.PORTAMA_KKML2JSON, str(ANBA), scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml2portama.py", str(ANBA)], cmd
+try:
+    gui.construire_commande_portama("nope", "x", scripts_dir="/tmp/scripts")
+    raise AssertionError("direction inconnue acceptée")
+except ValueError:
+    pass
+assert gui.lire_nombre("") is None and gui.lire_nombre("8") == 8
+assert gui.lire_nombre("104,5") == 104.5
+print("OK 5c commandes onglets : kkml/beautify..., split, merge, pdf, mid, portama, lire_nombre")
+
 # 6. fumée : la commande construite lance bien kkml2svg sur un échantillon
 with tempfile.TemporaryDirectory() as td:
     out = Path(td) / "anba.svg"
@@ -102,5 +149,21 @@ cmd = gui.construire_commande_clean(str(ANBA), dry_run=True)
 r = subprocess.run(cmd, capture_output=True, text=True)
 assert r.returncode == 0 and "::tab" in r.stdout, r.stderr
 print("OK 7 fumée : construire_commande_clean + kkml_clean -n -> KKML sur stdout")
+
+# 8. fumées : kkml2mid -> .mid (MThd) ; split -n sur le medley ; merge de deux morceaux
+MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
+with tempfile.TemporaryDirectory() as td:
+    out = Path(td) / "anba.mid"
+    r = subprocess.run(gui.construire_commande_mid(str(ANBA), sortie=str(out)),
+                       capture_output=True, text=True)
+    assert r.returncode == 0 and out.read_bytes()[:4] == b"MThd", r.stderr
+    r = subprocess.run(gui.construire_commande_split(str(MEDLEY), dry_run=True),
+                       capture_output=True, text=True)
+    assert r.returncode == 0 and "::tab" in r.stdout, r.stderr
+    out = Path(td) / "merge.kkml"
+    r = subprocess.run(gui.construire_commande_merge([str(ANBA), str(MEDLEY)], sortie=str(out)),
+                       capture_output=True, text=True)
+    assert r.returncode == 0 and out.is_file() and "::tab" in out.read_text(encoding="utf-8"), r.stderr
+print("OK 8 fumées : kkml2mid -> MThd, split -n (medley), merge -> .kkml")
 
 print("\nTous les tests kkml_gui passent.")
