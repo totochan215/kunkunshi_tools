@@ -86,9 +86,9 @@ def render(kkml):
 
 
 base, _ = render(SRC)
-one, _ = render(SRC.replace("@mega_dans 33", "@mega_dans 33\n@lyr_blocks 1"))
-two, _ = render(SRC.replace("@mega_dans 33", "@mega_dans 33\n@lyr_blocks 2"))
-three, _ = render(SRC.replace("@mega_dans 33", "@mega_dans 33\n@lyr_blocks 3"))
+one, _ = render(SRC.replace("@dans_per_block 33", "@dans_per_block 33\n@lyr_blocks 1"))
+two, _ = render(SRC.replace("@dans_per_block 33", "@dans_per_block 33\n@lyr_blocks 2"))
+three, _ = render(SRC.replace("@dans_per_block 33", "@dans_per_block 33\n@lyr_blocks 3"))
 assert base == one                      # défaut = 1 bloc : byte-identique
 assert two != base and three != base    # multi-blocs : rendu différent
 

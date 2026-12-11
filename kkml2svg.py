@@ -528,7 +528,7 @@ META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
 META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "marker", "end_circle", "show_dots",
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
              "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
-             "mega_dans",
+             "dans_per_block",
              "page_dans", "dans_per_page", "tuto_block", "tuto_page_size", "kinsoku", "page_base",
              "track_count", "vocal_track_count", "trackCount",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
@@ -541,7 +541,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
 # fichier) : @choshi (décision 2026-12-09 : un seul accordage par instrument) et
 # toutes les métas de mise en page / de boucles.
 LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "marker",
-                       "end_circle", "show_dots", "mega_dans", "page_dans", "dans_per_page",
+                       "end_circle", "show_dots", "dans_per_block", "page_dans", "dans_per_page",
                        "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
@@ -644,13 +644,6 @@ def parse_kkml(text):
                                  "la capacité de page est dérivée du layout (blocs x dans_per_block) ; "
                                  "conservé comme simple plafond (vertical/tuto/mega), sans effet en "
                                  "nomura/chindami/horizontal (page imposée)")
-            elif key == "mega_dans":
-                # DÉPRÉCIÉ : dans_per_block est une propriété du BLOC fixée par le layout
-                # (MEGA.dans_per_block) ; conservé comme surcharge de la valeur effective en mega
-                song.meta[key] = val
-                _info_deprecated("@mega_dans",
-                                 "dans_per_block est fixé par le layout (MEGA.dans_per_block = 32) ; "
-                                 "conservé comme simple surcharge de la valeur effective en mega")
             elif key == "layout":
                 song.layout = val if val in ("vertical", "horizontal", "nomura", "chindami", "tuto", "mega") else "vertical"
             else:
@@ -4618,16 +4611,16 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
 
     # Géométrie verticale : spec.tab_blocks blocs de spec.cells_per_dan cases + gaps, marges
     spec = spec or MEGA
-    # @mega_dans N (DÉPRÉCIÉ) : surcharge de spec.dans_per_block (dans par bloc horizontal, mega)
+    # @dans_per_block N : surcharge de spec.dans_per_block (dans par bloc horizontal, mega)
     dans_per_block = spec.dans_per_block
-    if song.meta.get("mega_dans"):
+    if song.meta.get("dans_per_block"):
         try:
-            dans_per_block = max(1, int(song.meta["mega_dans"]))
+            dans_per_block = max(1, int(song.meta["dans_per_block"]))
         except ValueError:
-            print(f"kkml2svg: WARNING: @mega_dans non entier ({song.meta['mega_dans']!r}), "
+            print(f"kkml2svg: WARNING: @dans_per_block non entier ({song.meta['dans_per_block']!r}), "
                   f"défaut {spec.dans_per_block} utilisé", file=sys.stderr)
     dans_per_page = spec.tab_blocks * dans_per_block   # capacité dérivée page->bloc->dan : blocs x dans_per_block
-                                                  # (dans_per_block effectif, ajustable par @mega_dans)
+                                                  # (dans_per_block effectif, ajustable par @dans_per_block)
     cell_h = ((spec.page_h - 2 * spec.margin_t - (spec.tab_blocks - 1) * spec.tab_block_gap)
               / (spec.tab_blocks * spec.cells_per_dan))
     fs = max(spec.fs_min, int(cell_h * spec.fs_ratio))  # ratio fs/case ~0,38 (calibrage Portama)
