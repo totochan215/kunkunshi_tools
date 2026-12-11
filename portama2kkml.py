@@ -310,8 +310,8 @@ META_TO_PORTAMA_FIELD = {
     "musicno": "musicno",
     "chogen": "chogen",
     "speed": "speed",
-    "rythm": "rhythm",
-    "rythm_mode": "rhythmMode",
+    "rhythm": "rhythm",
+    "rhythm_mode": "rhythmMode",   # @rythm/@rythm_mode legacy supprimés 2026-12-10
 }
 
 

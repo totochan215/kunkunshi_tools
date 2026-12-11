@@ -171,10 +171,11 @@ assert [b[0] for b in k._meta_blocks(song, order=("genre", "author"))] == ["ZZGe
 assert [b[0] for b in k._meta_blocks(song, speed_h=True, order=("author",))] == ["ZZAuteur", TEMPO]
 print("OK 7 : _meta_blocks(order=...)")
 
-# 8. CLI 2026-12-03 : -p/--dans-per-page/--page-dans supprimé de kkml2svg et kkml2pdf
-#    (déprécié ; la méta @dans_per_page reste acceptée comme plafond), --samples conservé
+# 8. CLI 2026-12-03 : -p/--dans-per-page/--page-dans supprimé de kkml2svg, kkml2pdf ET
+#    kkml2mid (2026-12-10) ; la méta @dans_per_page/@page_dans est supprimée aussi (2026-12-10),
+#    --samples conservé
 import subprocess, sys, tempfile
-for tool in ("kkml2svg.py", "kkml2pdf.py"):
+for tool in ("kkml2svg.py", "kkml2pdf.py", "kkml2mid.py"):
     r = subprocess.run([sys.executable, tool, "--help"], capture_output=True, text=True)
     assert r.returncode == 0
     assert "--dans-per-page" not in r.stdout and "--page-dans" not in r.stdout, (tool, r.stdout)
@@ -193,9 +194,9 @@ with tempfile.TemporaryDirectory() as td:
     r = subprocess.run([sys.executable, str(ROOT / "kkml2svg.py"), "--samples", td, "-l", "tuto",
                         "--player", kk], capture_output=True, text=True)
     assert r.returncode == 0 and os.path.exists(os.path.join(td, "t-player.html")), (r.returncode, r.stderr)
-# la méta dépréciée @dans_per_page reste acceptée (plafond via song.page_dans)
+# la méta @dans_per_page a été supprimée (2026-12-10) : clé désormais inconnue, sans effet
 song = k.parse_kkml("@dans_per_page 3\n::tab\n合\n::\n")
-assert song.page_dans == 3
-print("OK 8 : -p CLI supprimé (exit 2) sur kkml2svg/kkml2pdf, --samples OK, @dans_per_page méta OK")
+assert song.page_dans is None and song.meta.get("dans_per_page") == "3", song.meta
+print("OK 8 : -p CLI supprimé (exit 2) sur kkml2svg/kkml2pdf/kkml2mid, --samples OK, @dans_per_page supprimée")
 
 print("Tous les tests passent.")

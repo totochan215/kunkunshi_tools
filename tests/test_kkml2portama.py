@@ -10,8 +10,8 @@ N JSON, un par chanson ::song).
   ①-④ -> yubii ; position hors carte PUA -> WARNING + cellule vide ;
 - ::vocal -> allRubyData (3 caractères/paire) + vocalPosMarkers (mid par défaut) ;
 - ::lyrics -> allLyricsData {"1": [frame par couplet]} ; sans paroles -> placeholder ;
-- métas : @title ruby -> base[lecture] ; @choshi -> 5 codes ; @speed/@rythm/
-  @rythm_mode/@musicno/@chogen (ou @base_note) -> champs ; trackCount =
+- métas : @title ruby -> base[lecture] ; @choshi -> 5 codes ; @speed/@rhythm/
+  @rhythm_mode/@musicno/@chogen (ou @base_note) -> champs ; trackCount =
   @vocal_track_count ou nb de couplets si boucle vocale, sinon 1 ;
   @track_count -> WARNING (non représentable) ; cellsPerDan = @cells_per_dan x2 ;
 - round-trip : samples/portama-json/*.json + fixtures -> portama2kkml -> kkml2portama
@@ -116,7 +116,7 @@ print("OK 1c position hors carte PUA -> WARNING + cellule vide")
 # --------------------------------------------------------------------------- #
 # 2. Métadonnées
 # --------------------------------------------------------------------------- #
-SRC3 = ("@title ｛安波節｝《あはぶし》\n@choshi 二揚げ\n@speed 173\n@rythm 100\n@rythm_mode 100\n"
+SRC3 = ("@title ｛安波節｝《あはぶし》\n@choshi 二揚げ\n@speed 173\n@rhythm 100\n@rhythm_mode 100\n"
         "@musicno 5170\n@base_note C3\n@cells_per_dan 12\n::tab\n合\n::\n")
 d = conv(SRC3)[0]
 assert d["title"] == "安波節[あはぶし]" and d["findname"] == "安波節", (d["title"], d["findname"])

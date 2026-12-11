@@ -529,19 +529,19 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
              "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
              "dans_per_block",
-             "page_dans", "dans_per_page", "tuto_block", "tuto_page_size", "kinsoku", "page_base",
+             "tuto_block", "tuto_page_size", "kinsoku", "page_base",
              "track_count", "vocal_track_count", "trackCount",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
              # compatibilité Portama (valeurs stockées telles quelles dans song.meta)
-             "musicno", "chogen", "base_note", "rythm", "rythm_mode",
-             "rhythm", "rhythm_mode"}
+             "musicno", "chogen", "base_note",
+             "rhythm", "rhythm_mode"}   # @rythm/@rythm_mode legacy supprimés 2026-12-10
 # Métadonnées NON localisables dans un bloc ::song/::part (restent globales au
 # fichier) : @choshi (décision 2026-12-09 : un seul accordage par instrument) et
 # toutes les métas de mise en page / de boucles.
 LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "marker",
-                       "end_circle", "show_dots", "dans_per_block", "page_dans", "dans_per_page",
+                       "end_circle", "show_dots", "dans_per_block",
                        "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
@@ -552,8 +552,8 @@ class Song:
         self.blocks = []
         self.cols = 12         # DEPRECATED : @cells_per_dan n'est plus une propriété de la chanson ; défaut de mise en page = 12 (vertical/horizontal)
         self.layout = "vertical"
-        self.page_dans = None  # alias DÉPRÉCIÉ @dans_per_page/-p : simple plafond de la
-                              # capacité dérivée du layout (blocs x dans_per_block) ; None = pas de plafond
+        self.page_dans = None  # plafond de dans par page (paramètre API/CLI interne uniquement ;
+                              # les métas @dans_per_page/@page_dans ont été supprimées le 2026-12-10) ; None = pas de plafond
 
 
 class Block:
@@ -598,7 +598,7 @@ def parse_kkml(text):
         m = re.match(r"@(\S+)\s*(.*)", stripped)
         key, val = (m.group(1), m.group(2).strip()) if m else (None, None)
         if m and key not in META_KEYS and len(key) > 1:
-            # préfixe le plus long d'abord : @rythm_mode0 ne doit pas matcher @rythm
+            # préfixe le plus long d'abord : @rhythm_mode0 ne doit pas matcher @rhythm
             for mk in sorted(META_KEYS, key=len, reverse=True):
                 if key.startswith(mk) and len(key) > len(mk):
                     _info_input_variant("@" + key, "@" + mk + " " + key[len(mk):])
@@ -633,17 +633,6 @@ def parse_kkml(text):
                 # ignoré au parsing, le layout applique son propre défaut
                 # (ou -c en CLI pour vertical/horizontal).
                 pass
-            elif key in ("dans_per_page", "page_dans"):
-                if key == "page_dans":
-                    _info_input_variant("@page_dans", "@dans_per_page")  # ancien nom, accept\u00e9
-                try:
-                    song.page_dans = int(val)
-                except ValueError:
-                    pass
-                _info_deprecated("@dans_per_page",
-                                 "la capacité de page est dérivée du layout (blocs x dans_per_block) ; "
-                                 "conservé comme simple plafond (vertical/tuto/mega), sans effet en "
-                                 "nomura/chindami/horizontal (page imposée)")
             elif key == "layout":
                 song.layout = val if val in ("vertical", "horizontal", "nomura", "chindami", "tuto", "mega") else "vertical"
             else:
@@ -3866,8 +3855,8 @@ def _tuto_geom(song, cols=None, page_dans=None, spec=None):
         cols = spec.cells_per_dan
     if page_dans is None:
         page_dans = spec.dans_per_block
-    elif spec.page_dans_cap:            # @dans_per_page déprécié = simple plafond de la
-        page_dans = min(page_dans, spec.page_dans_cap)   # capacité dérivée (blocs x dans_per_block)
+    elif spec.page_dans_cap:            # plafond de la capacité dérivée (blocs x dans_per_block)
+        page_dans = min(page_dans, spec.page_dans_cap)   # (la méta @dans_per_page a été supprimée 2026-12-10)
     ml = mt = mb = spec.u(spec.margin_l)
     # Largeur du bloc INCHANGÉE : cell_w calculée avec l'ancienne marge droite
     # renforcée (16 + 1/4 de case, historique pour les vocals sous le straddle
@@ -4302,10 +4291,9 @@ def effective_section_meta(song):
 
 
 def meta_rhythm(meta):
-    """(rhythm, rhythm_mode) d'une meta dict, en acceptant les deux orthographes
-    (@rhythm/@rhythm_mode Portama et @rythm/@rythm_mode historique)."""
-    return (meta.get("rhythm", meta.get("rythm")),
-            meta.get("rhythm_mode", meta.get("rythm_mode")))
+    """(rhythm, rhythm_mode) d'une meta dict — orthographe canonique Portama
+    (les legacy @rythm/@rythm_mode ont été supprimés le 2026-12-10)."""
+    return meta.get("rhythm"), meta.get("rhythm_mode")
 
 
 def write_events_map(path, events, song, cols=None, page_dans=None):
@@ -4491,7 +4479,7 @@ def _focus_rect_svg(box, color, spec):
 # sinon elles sont paginées sur des pages A3 dédiées APRÈS les pages de
 # tablature, en lignes verticales (行) de droite à gauche (avance de ligne
 # horizontale 行送り). Pagination
-# automatique : 64 dans par page A3 (@dans_per_page / -p peut réduire ce plafond).
+# automatique : 64 dans par page A3 (capacité dérivée tab_blocks x dans_per_block).
 
 
 def _mega_title_halfw(text, fs):
@@ -4541,8 +4529,8 @@ def _mega_paginate(stream, dans_per_block, tab_blocks_per_page=2, per_page=None,
     complétant de dans VIDES jusqu'à `dans_per_block` colonnes ; ("__page__",)
     fait de même puis complète la page de blocs vides jusqu'à `tab_blocks_per_page`
     — même si bloc/page n'étaient pas pleins (sauts volontaires ::block /
-    ::page). `per_page` = plafond de colonnes par page (-p / @dans_per_page,
-    défaut tab_blocks_per_page * dans_per_block). `rows` = cases par dan (pour
+    ::page). `per_page` = plafond de colonnes par page (défaut
+    tab_blocks_per_page * dans_per_block). `rows` = cases par dan (pour
     les dans vides)."""
     if per_page:
         per_page = max(1, min(per_page, tab_blocks_per_page * dans_per_block))

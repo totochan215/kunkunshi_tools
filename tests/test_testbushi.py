@@ -82,9 +82,9 @@ assert "?" not in kkml
 print("OK conversion テスト節.json : 5 dans, tokens exacts, aucun `?`")
 
 # métadonnées de compatibilité présentes
-for m in ("@musicno 0", "@chogen 7", "@speed 120", "@rythm 0", "@rythm_mode 0"):
+for m in ("@musicno 0", "@chogen 7", "@speed 120", "@rhythm 0", "@rhythm_mode 0"):
     assert m in kkml, m
-print("OK métadonnées @musicno/@chogen/@speed/@rythm/@rythm_mode émises")
+print("OK métadonnées @musicno/@chogen/@speed/@rhythm/@rhythm_mode émises")
 
 # --- 2. Section ::vocal : marqueurs mid des cellules à cheval --------------
 voc = vocal_lines(k.parse_kkml(kkml))

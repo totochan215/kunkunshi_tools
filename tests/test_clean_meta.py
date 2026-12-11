@@ -48,7 +48,7 @@ out = c.clean(src)
 assert meta_lines(out) == ["@format KKML", "@source S", "@choshi 本調子", "@author A"], meta_lines(out)
 print("OK sans @format/@version/@title : ordre du fichier conservé")
 
-# 4. @layout/@cells_per_dan/@dans_per_page conservés à leur place (ordre fichier)
+# 4. @layout/@cells_per_dan conservés à leur place (ordre fichier) ; @dans_per_page (clé désormais inconnue) aussi
 src = "@cells_per_dan 2\n@layout tuto\n@title t\n@dans_per_page 3\n::tab\n合 工 工 工\n::\n"
 out = c.clean(src)
 assert meta_lines(out) == ["@format KKML", "@title t", "@cells_per_dan 2", "@layout tuto",

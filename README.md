@@ -110,7 +110,7 @@ Convertit un fichier **KKML** en **fichier MIDI standard (SMF, format 1)** : la 
 
 Fichier produit : 2 pistes — tempo (`@speed` BPM, défaut 104, 1 temps = 1 beat = 1 noire, mesure 4/4) et notes avec **program change GM n°107 Shamisen (valeur 106 en 0-based)** canal 0. PPQ 480 ticks/noire, durées = écart entre onsets (1 temps pour la dernière note), anacrouse (`/B` en tête de bloc `::tab`, t négatif) décalée pour que le 1er onset soit à tick 0, silences ignorées, accords = plusieurs note-on au même tick, ornements = vélocité 112.
 
-Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-p/--dans-per-page`, `--ppq N` (défaut 480), `--program N` (0-based, défaut `106` = GM n°107 "Shamisen" ; `107` = GM n°108 "Koto"), `--channel N` (défaut 0), `--speed BPM` (surcharge `@speed`).
+Options CLI : `-o/--output`, `-c/--cells-per-dan`, `--ppq N` (défaut 480), `--program N` (0-based, défaut `106` = GM n°107 "Shamisen" ; `107` = GM n°108 "Koto"), `--channel N` (défaut 0), `--speed BPM` (surcharge `@speed`).
 
 ### kkml2portama.py
 
@@ -130,7 +130,7 @@ accords (`note2`), silences, tenus, répétitions `|: :|` / `(: :)`, shuffle `A:
 `::vocal` -> `allRubyData` (1 ligne par dan, 3 caractères par paire, complété d'U+3000)
 + `vocalPosMarkers` (`(`/`)` -> principale `mid`, `.(` -> straddle `mid`, `..(` -> straddle `bot`),
 `::lyrics` -> `allLyricsData` (1 frame par couplet ; placeholder `歌詞を入力` sans paroles),
-métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rythm`, `@rhythm_mode`,
+métadonnées (`@title` ruby -> `base[lecture]`, `@choshi`, `@speed`, `@rhythm`, `@rhythm_mode`,
 `@musicno`, `@base_note` <-> `chogen`, `@cells_per_dan` -> `cellsPerDan`, `@track_count` /
 `@vocal_track_count` -> `trackCount`), `orientation` forcé « landscape ».
 

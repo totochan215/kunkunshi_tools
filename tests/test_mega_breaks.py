@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests du layout mega : @dans_per_block (dans par bloc) et sauts ::block/::page.
 
-Implémenté le 2026-11-21 (@mega_dans, renommé @dans_per_block le 2026-12-10) :
+Implémenté le 2026-11-21 (méthode alors nommée différemment, renommée @dans_per_block le 2026-12-10) :
 - `@dans_per_block N` = nombre de colonnes (dans) par bloc horizontal en mega
   (défaut 32, spec MEGA) ; la géométrie (cell_w, pagination) s'adapte ;
 - `::block` ferme le bloc courant et `::page` ferme la page courante, même

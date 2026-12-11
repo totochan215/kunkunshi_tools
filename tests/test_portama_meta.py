@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests des métadonnées de compatibilité Portama en KKML.
 
-@musicno / @chogen / @speed / @rythm / @rythm_mode (doc : docs/kkml-format.md)
+@musicno / @chogen / @speed / @rhythm / @rhythm_mode (doc : docs/kkml-format.md)
 sont stockées telles quelles (chaînes) dans song.meta et mappées vers les
 champs JSON Portama musicno (int) / chogen / speed / rhythm / rhythmMode,
 pour permettre le round-trip Portama -> KKML -> Portama.
@@ -40,16 +40,16 @@ for path in JSON_PATHS:
     for key, field in p2k.META_TO_PORTAMA_FIELD.items():
         if field in j and j[field] not in (None, ""):
             assert f"@{key} {j[field]}" in kkml, (fn, key)
-print(f"OK round-trip @musicno/@chogen/@speed/@rythm/@rythm_mode sur "
+print(f"OK round-trip @musicno/@chogen/@speed/@rhythm/@rhythm_mode sur "
       f"{len(JSON_PATHS)} échantillons (samples + fixtures ; valeurs et types exacts)")
 
 # 2. Tolérance @cléValeur collé (ces clés sont dans META_KEYS)
-song = k.parse_kkml("@musicno5172\n@chogen5\n@speed100\n@rythm0\n@rythm_mode0\n::tab\n合\n::\n")
+song = k.parse_kkml("@musicno5172\n@chogen5\n@speed100\n@rhythm0\n@rhythm_mode0\n::tab\n合\n::\n")
 assert song.meta["musicno"] == "5172", song.meta
 assert song.meta["chogen"] == "5", song.meta
 assert song.meta["speed"] == "100", song.meta
-assert song.meta["rythm"] == "0", song.meta
-assert song.meta["rythm_mode"] == "0", song.meta
+assert song.meta["rhythm"] == "0", song.meta
+assert song.meta["rhythm_mode"] == "0", song.meta
 print("OK formes collées @musicno5172 etc. reconnues (META_KEYS)")
 
 # 3. Absence préservée : JSON sans ces champs -> pas de méta -> pas de champ
@@ -66,8 +66,8 @@ for mode, expected in (("50", "合:工"), ("0", "合/工"), ("100", "合/工")):
          "score": [[{"note": chr(0xE000)}, {"note": chr(0xE020)}]]}
     kkml = p2k.convert_portama_to_kkml(j)
     assert expected in kkml, (mode, kkml)
-    assert f"@rythm_mode {mode}" in kkml, (mode, kkml)   # méta toujours verbatim (round-trip)
-print("OK rhythmMode '50' -> A:B (shuffle visible) ; '0'/'100' -> A/B ; @rythm_mode verbatim")
+    assert f"@rhythm_mode {mode}" in kkml, (mode, kkml)   # méta toujours verbatim (round-trip)
+print("OK rhythmMode '50' -> A:B (shuffle visible) ; '0'/'100' -> A/B ; @rhythm_mode verbatim")
 print("OK choshi 'hon' émis en @choshi 本調子 (CHOSHI_MAP), jamais en @tuning")
 
 # 4. musicno reste utilisé par le rendu chindami (n° > 999 tronqué mod 1000)
