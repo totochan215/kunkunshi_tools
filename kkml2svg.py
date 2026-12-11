@@ -27,7 +27,6 @@ Options supplémentaires en-tête KKML (défauts : @layout vertical,
     @author Nom          → auteur (défaut: vide)
     @source Texte        → source de la version du morceau (texte libre ;
                            NON affiché dans le SVG, information KKML ; défaut: vide)
-    @end_circle off      → désactive le marqueur de fin de chanson (cercle creux)
                            dans la colonne marker, au bas de la dernière case remplie
                            (défaut: on)
     @show_dots on        → affiche les points ・ (U+30FB) de positionnement des
@@ -525,7 +524,7 @@ META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
-META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "marker", "end_circle", "show_dots",
+META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "marker", "show_dots",
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
              "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
              "dans_per_block",
@@ -541,7 +540,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
 # fichier) : @choshi (décision 2026-12-09 : un seul accordage par instrument) et
 # toutes les métas de mise en page / de boucles.
 LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "marker",
-                       "end_circle", "show_dots", "dans_per_block",
+                       "show_dots", "dans_per_block",
                        "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
@@ -550,7 +549,6 @@ class Song:
     def __init__(self):
         self.meta = {}
         self.blocks = []
-        self.cols = 12         # DEPRECATED : @cells_per_dan n'est plus une propriété de la chanson ; défaut de mise en page = 12 (vertical/horizontal)
         self.layout = "vertical"
         self.page_dans = None  # plafond de dans par page (paramètre API/CLI interne uniquement ;
                               # les métas @dans_per_page/@page_dans ont été supprimées le 2026-12-10) ; None = pas de plafond
@@ -1297,7 +1295,6 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
         'shaku_circled': song.meta.get('shaku_circled', 'off') == 'on',
         'shaku_sharp': song.meta.get('shaku_sharp', 'off') == 'on',
         'alt_pos': alt_pos,
-        'end_circle': song.meta.get('end_circle', 'on') == 'on',
         'show_dots': song.meta.get('show_dots', 'off') == 'on',
         'lyrics_size': song.meta.get('lyrics_size', 'medium'),
         'kinsoku': kinsoku,
@@ -1642,7 +1639,7 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
             kind = items[2]
             if kind == "tab":
                 last_tab_idx = si
-        # @end_circle déprécié/ignoré : le ┘● est désormais rendu par le token
+        # le cercle de fin est rendu par le token explicite )| (vocalRepEnd)
         # explicite )| (vocalRepEnd), cohérent avec Portama où le marqueur est
         # posé sur une cellule et non déduit de la dernière case remplie.
         do_end_circle = False
@@ -3434,7 +3431,7 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
     for si, (_, _, kind, _v, *_r) in enumerate(prepared):
         if kind == "tab":
             last_tab_idx = si
-    # @end_circle déprécié/ignoré : le ┘● est désormais rendu par le token
+    # le cercle de fin est rendu par le token explicite )| (vocalRepEnd)
     # explicite )| (vocalRepEnd), cohérent avec Portama où le marqueur est
     # posé sur une cellule et non déduit de la dernière case remplie.
     do_end_circle = False
@@ -5226,7 +5223,7 @@ def _render_repeat_arrow(out, x_left, cy, cell_h, marker_w, arrow_type,
 def _render_vrep_marker(out, x_left, cy, cell_h, marker_w, marker_type,
                         stroke="#bbbbbb", sw=0.75, filled=False):
     """Symbole de répétition du chant dans la colonne marker — même
-    géométrie et même taille que l'ancien marqueur @end_circle
+    géométrie du marqueur de fin )| (l'ancienne méta @end_circle a été supprimée le 2026-12-10)
     (_render_end_circle) : barre horizontale sur 66% de marker_w, montant
     vertical, disque creux (rayon 22% de marker_w).
     Le coude barre/montant est UN SEUL path (pas deux <line> superposées) ;
@@ -5327,16 +5324,6 @@ def _info_input_variant(orig, canon):
 
 
 _INFO_INPUT_SEEN = set()
-
-
-_INFO_DEPRECATED_SEEN = set()
-
-
-def _info_deprecated(key, msg):
-    """INFO stderr (une seule fois par clé) : entrée dépréciée mais encore acceptée."""
-    if key not in _INFO_DEPRECATED_SEEN:
-        _INFO_DEPRECATED_SEEN.add(key)
-        print(f"kkml2svg: INFO: {key} est déprécié : {msg}", file=sys.stderr)
 
 
 _WARNED_MISC = set()

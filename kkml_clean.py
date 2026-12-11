@@ -46,7 +46,6 @@ def info(msg):
     print(f"kkml_clean: INFO: {msg}", file=sys.stderr)
 
 
-_DEPRECATED_INFO_SHOWN = set()
 
 
 def warn(msg):
