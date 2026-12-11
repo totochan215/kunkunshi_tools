@@ -45,6 +45,16 @@ cmd = gui.construire_commande(str(ANBA), sortie=None, layout=None, cols=None,
 assert cmd == [sys.executable, "/tmp/scripts/kkml2svg.py", str(ANBA)], cmd
 print("OK 3 options vides -> absentes (noms dérivés par kkml2svg)")
 
+# 3b. changer_extension : .svg <-> .html selon --player, cas limites
+assert gui.changer_extension("a.svg", True) == "a.html"
+assert gui.changer_extension("a.html", False) == "a.svg"
+assert gui.changer_extension("", True) == ""
+assert gui.changer_extension("a.svg", False) == "a.svg"
+assert gui.changer_extension("a.html", True) == "a.html"
+assert gui.changer_extension("a.txt", True) == "a.txt"
+assert gui.changer_extension("a.SVG", True) == "a.html"
+print("OK 3b changer_extension : .svg<->.html, vide et extensions autres inchangées")
+
 # 4. mode dépôt : repertoire_scripts() = racine du dépôt, kkml2svg.py présent
 rep = gui.repertoire_scripts()
 assert rep == str(ROOT) and os.path.isfile(os.path.join(rep, "kkml2svg.py"))
