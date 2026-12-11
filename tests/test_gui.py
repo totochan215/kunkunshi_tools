@@ -133,7 +133,12 @@ except ValueError:
     pass
 assert gui.lire_nombre("") is None and gui.lire_nombre("8") == 8
 assert gui.lire_nombre("104,5") == 104.5
-print("OK 5c commandes onglets : kkml/beautify..., split, merge, pdf, mid, portama, lire_nombre")
+assert len(gui.GM_INSTRUMENTS) == 128 and gui.GM_INSTRUMENTS[106] == "Shamisen"
+assert gui.programme_depuis_choix(gui.AUTO_PROGRAM) is None
+assert gui.programme_depuis_choix("") is None
+assert gui.programme_depuis_choix("106 — Shamisen") == 106
+assert gui.programme_depuis_choix("40 — Violin") == 40
+print("OK 5c commandes onglets : kkml/beautify..., split, merge, pdf, mid, portama, GM, lire_nombre")
 
 # 6. fumée : la commande construite lance bien kkml2svg sur un échantillon
 with tempfile.TemporaryDirectory() as td:
