@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+build_portable.py — Génère une version portable de la GUI en un seul fichier.
+
+Lit kkml_gui.py et le script kkml2svg.py du dépôt, et produit
+dist/kunkunshi_gui_portable.py : au lancement, ce fichier écrit le script
+embarqué dans %TEMP%\\kunkunshi_tools_<pid>\\ (supprimé à la fermeture) et
+l'exécute en sous-processus. Le script reste séparé dans le dépôt (CLI
+utilisable).
+
+Usage :
+    python3 build_portable.py [--output dist/kunkunshi_gui_portable.py]
+
+Le fichier généré n'est pas destiné à être versionné.
+"""
+
+import argparse
+import os
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+
+SCRIPTS = ["kkml2svg.py"]
+
+MARQUEUR = "SCRIPTS_EMBEDDED = {}"
+
+
+def main():
+    parse = argparse.ArgumentParser(
+        description="Génère dist/kunkunshi_gui_portable.py (GUI + kkml2svg embarqué).")
+    parse.add_argument("--output",
+                       default=os.path.join(ICI, "dist", "kunkunshi_gui_portable.py"),
+                       help="chemin du fichier généré "
+                            "(défaut : dist/kunkunshi_gui_portable.py)")
+    args = parse.parse_args()
+
+    with open(os.path.join(ICI, "kkml_gui.py"), encoding="utf-8") as f:
+        gui = f.read()
+    if MARQUEUR not in gui:
+        sys.exit(f"Erreur : marqueur {MARQUEUR!r} introuvable dans kkml_gui.py.")
+
+    embarques = {nom: open(os.path.join(ICI, nom), encoding="utf-8").read()
+                 for nom in SCRIPTS}
+    bloc = "SCRIPTS_EMBEDDED = " + repr(embarques)
+    portable = gui.replace(MARQUEUR, bloc, 1)
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
+    with open(args.output, "w", encoding="utf-8") as f:
+        f.write(portable)
+    taille = os.path.getsize(args.output)
+    print(f"OK : {args.output} ({taille / 1024:.0f} Ko, "
+          f"{len(embarques)} script embarqué)")
+
+
+if __name__ == "__main__":
+    main()
