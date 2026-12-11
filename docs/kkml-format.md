@@ -276,11 +276,12 @@ TODO: risque de collision entre :: et la fin de section.
 
 En cas de figure non reconnue (ni position, ni séparateur, ex. `合工尺`), le convertisseur émet une alerte sur stderr (une seule fois par figure unique) et applique un rendu dégradé — les 3 premiers caractères au maximum, condensés en largeur comme `イ中` (2 caractères) ou `イ下尺` (3 caractères). L'ancien comportement « ornement » (empilement vertical de tous les caractères) est déprécié : il n'a pas de sémantique musicale (les kanji empilés réels sont des croches `A/B`, du hayabiki `A:B` ou des accords `A+B`, chacun ayant son séparateur).
 
-**DÉPRÉCIÉ (2026-11-01)** — anciennement marqueurs autonomes `|(` (vocalRepStart) et `)|` (vocalRepEnd), encore acceptés avec un AVERTISSEMENT. La boucle vocale se note désormais dans `::vocal` avec `(:` ... `:)`. — répétition du chant (section reprise au chant/à la piste suivante, mécanique Portama). Contrairement aux suffixes `(` `)` 声だし/声切り, ils ne sont pas attachés à une note et peuvent occuper une case vide.
+Boucle vocale `(: ... :)` — répétition du chant (section reprise au chant/à la piste suivante, mécanique Portama `vocalRepStart/End`). Contrairement aux suffixes `(` `)` 声だし/声切り, les marqueurs `(:` `:)` ne sont pas attachés à une note et peuvent occuper une case vide. **Les anciens marqueurs autonomes `|(` / `)|` ont été supprimés le 2026-12-10** : ils ne sont plus reconnus (WARNING « token non reconnu »).
 
-Rendu : les marqueurs `|(` et `)|` vivent dans la colonne marker (comme les flèches de `|:` / `:|`) — les kanjis de notes ne sont JAMAIS décalés, le contenu de la case est rendu centré normalement. `)|` = ┘● : barre horizontale, montant vertical montant, disque creux au-dessus (géométrie du marqueur de fin ; l'ancienne méta `@end_circle` a été supprimée le 2026-12-10) ; `|(` = image spéculaire par rapport à l'axe HORIZONTAL : barre en haut, montant vertical descendant, disque creux en dessous.
+Rendu : les marqueurs `(:` et `:)` vivent dans la colonne marker (comme les flèches de `|:` / `:|`) — les kanjis de notes ne sont JAMAIS décalés, le contenu de la case est rendu centré normalement.
 
-Composition : le marqueur partage librement sa case avec du contenu, rendu centré sans décalage. Exemples : `|((◯` = début de boucle vocale + 声だし + repos (cas 安波節 : le chant commence pendant un silence du sanshin) ; `|(尺)` = ┘○ miroir + 尺 + 声切り ; `◯)|` = fin de boucle posée sur un repos ; `合)|` = fin de boucle sur une note.
+Composition : le marqueur partage librement sa case avec du contenu, rendu centré sans décalage. Exemples : `(:中` = début de boucle vocale + 中 ; `中:)` = 中 + fin de boucle vocale.
+
 | `ー` `ｰ` `－` (symbole isolé) | `-` | case vide (dans `::tab` comme dans `::vocal`). Un ー collé à un kanji (ex. `中ー`) reste une figure non reconnue dans `::tab` ; dans `::vocal`/`::lyrics` collé à une syllabe il reste la voyelle longue, on ne devine pas l'intention |
 
 L'espace séparateur entre une clé de métadonnée et sa valeur est lui aussi toléré absent : `@title｛安波節｝《あはぶし》` (sans espace après `@title`) est reconnu comme `@title ｛安波節｝…`, avec une info stderr par clé concernée.

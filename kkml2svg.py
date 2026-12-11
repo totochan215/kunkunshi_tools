@@ -151,14 +151,10 @@ REST_VARIANTS = {"◯", "○", "〇", "⚪"}  # O/o/0 retirés : collision romaj
 REPEAT_START = "|:"
 REPEAT_END = ":|"
 
-# Marqueurs de répétition du chant (Portama vocalRepStart/vocalRepEnd).
-# DÉPRÉCIÉ (2026-11-01) : |( et )| entrent en conflit avec le shuffle A:B et la
-# barre | (saut de ligne de couplet). Encore acceptés avec un WARNING ;
-# la boucle vocale se note désormais dans ::vocal avec (: ... :).
-VREPEAT_START = "|("
-VREPEAT_END = ")|"
+# Boucle vocale : (: ... :) uniquement (les anciens marqueurs |( )| Portama
+# vocalRepStart/End ont été supprimés le 2026-12-10).
 
-# Caractères des marqueurs de répétition/boucles (|: :| (| )| ( )) : aucun
+# Caractères des marqueurs de répétition/boucles (|: :| (: :)) : aucun
 # n'est une variante de repos, donc sert à isoler la "base" d'un token.
 _MARKER_CHARS = frozenset("|():")
 
@@ -776,10 +772,10 @@ def parse_kkml(text):
                         _info_input_variant(tk, EMPTY_TOKEN)
                         norm.append(EMPTY_TOKEN)
                         continue
-                    # Désambiguation : boucles |: :| |( )| appartiennent à
+                    # Désambiguation : boucles |: :| appartiennent à
                     # ::tab exclusivement — jamais reprises dans ::vocal.
                     # `(:` / `:)` restent des boucles vocales (admises ici).
-                    for loop in (REPEAT_START, REPEAT_END, VREPEAT_START, VREPEAT_END):
+                    for loop in (REPEAT_START, REPEAT_END):
                         if loop in tk and not tk.startswith("(:") and not tk.endswith(":)"):
                             _warn_once(f"'{tk}' : marqueur de boucle {loop!r} ignoré dans ::vocal (réservé à ::tab)")
                             tk = tk.replace(loop, '')
@@ -5129,12 +5125,13 @@ def _render_techniques(out, suffixes, cx, cy, cell_w, cell_h, fs, text_w=None,
 
 
 def _strip_repeat_marks(tok):
-    """Détache |: (début), :| (fin), |( (début boucle vocale) et )| (fin
-    boucle vocale) d'un token.
+    """Détache |: (début), :| (fin), (: (début boucle vocale) et :) (fin
+    boucle vocale) d'un token. Les anciens marqueurs |( / )| ont été supprimés
+    (2026-12-10) : ils ne sont plus reconnus.
     Retourne (repeat_start, base_tok, repeat_end, vrep_start, vrep_end) :
     des booléens et le token sans les marqueurs. Le rendu des kanjis de
-    notes n'est PAS décalé — les marqueurs |( / )| vivent dans la colonne
-    marker, comme les flèches de |: / :|."""
+    notes n'est PAS décalé — les marqueurs vivent dans la colonne marker,
+    comme les flèches de |: / :|."""
     rs = False
     re_ = False
     vs = False
@@ -5156,20 +5153,12 @@ def _strip_repeat_marks(tok):
         elif tok.startswith(REPEAT_START):
             rs = True
             tok = tok[len(REPEAT_START):]
-        elif tok.startswith(VREPEAT_START):
-            vs = True
-            _warn_once("'|(' DÉPRÉCIÉ : boucle vocale à écrire (: ... :) dans ::vocal")
-            tok = tok[len(VREPEAT_START):]
-        elif tok.endswith(')'):
-            koe = True
+        elif tok.endswith(')') and not tok.endswith(')|'):
+            koe = True            # )| n'est plus un marqueur : ne pas le prendre pour koekiri
             tok = tok[:-1]
         elif tok.endswith(REPEAT_END):
             re_ = True
             tok = tok[:-len(REPEAT_END)]
-        elif tok.endswith(VREPEAT_END):
-            ve = True
-            _warn_once("')|' DÉPRÉCIÉ : boucle vocale à écrire (: ... :) dans ::vocal")
-            tok = tok[:-len(VREPEAT_END)]
         else:
             break
     return rs, tok, re_, vs, ve, koe
