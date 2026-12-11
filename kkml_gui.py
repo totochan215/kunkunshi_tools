@@ -882,7 +882,29 @@ def main():
                                      f"Échec (code {code}). Consultez le journal.")
 
     app = KkmlGui()
-    app.update_idletasks()   # force le premier rendu (fenêtre vide sinon sur macOS)
+    app.update_idletasks()
+
+    def _forcer_rendu():
+        # Contournement fenêtre blanche/figée sur macOS (Tk 8.6 système) :
+        # bascule -topmost + update() forcés pour déclencher le redessin.
+        app.update_idletasks()
+        app.update()
+        try:
+            app.attributes("-topmost", True)
+            app.attributes("-topmost", False)
+        except tk.TclError:
+            pass
+        app.update()
+
+    app.after(50, _forcer_rendu)
+    app.after(400, _forcer_rendu)
+
+    if sys.platform == "darwin" and tk.TkVersion < 9:
+        print(f"kkml_gui: WARNING: Tk {tk.TkVersion} système détecté sur macOS — si la "
+              "fenêtre reste blanche ou figée, lancez la GUI avec un Python embarquant "
+              "Tk >= 9 (python.org ou Homebrew) : le Tk 8.6 système est déprécié.",
+              file=sys.stderr)
+
     app.mainloop()
 
 
