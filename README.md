@@ -81,6 +81,14 @@ Rend un fichier **KKML** sous forme d'**un ou plusieurs fichier(s) SVG**, en app
 
 Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML), `--samples DIR` (banque de sons de sanshin à embarquer dans le player).
 
+### kkml_gui.py
+
+Petite **interface graphique** (tkinter, bibliothèque standard) pour piloter `kkml2svg.py` sans ligne de commande : choix du fichier .kkml, de la sortie, du layout, des cellules par dan, du kinsoku, et des options `--player` / `--samples` / `--focus` / `--focus-color` / `--events-map`, avec le journal de kkml2svg en direct.
+
+    python3 kkml_gui.py
+
+Une version **portable en un seul fichier** est générée automatiquement dans `dist/kunkunshi_gui_portable.py` par le bot GitHub (workflow `build-portable.yml`, sur chaque push sur `main`) : `python3 build_portable.py` la régénère localement. Le fichier embarque `kkml2svg.py` et l'écrit dans `%TEMP%` au lancement. `dist/` est ignoré par git localement (`git add -f` côté bot).
+
 ### kkml2pdf.py
 
 Rend un fichier **KKML** sous forme d'un **PDF multipage**, en appelant `kkml2svg.py` (cf. ci-dessus) et en assemblant les pages produites.
