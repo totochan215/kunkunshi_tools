@@ -86,7 +86,10 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizon
 Petite **interface graphique à onglets** (tkinter, bibliothèque standard) pour piloter les outils KKML sans ligne de commande, avec le journal en direct :
 
 - onglet **kkml2svg** : choix du fichier .kkml, de la sortie, du layout, des cellules par dan, du kinsoku, et des options `--player` / `--samples` / `--focus` / `--focus-color` / `--events-map` (cocher `--player` force le layout `tuto` et la sortie `.html`) ;
-- onglet **kkml_clean** : fichier .kkml, sortie facultative (`-o`), mode test `-n`.
+- onglet **KKML -> KKML** : `kkml_clean`, `kkml_beautify`, `kkml_double`, `kkml_halve`, `kkml_expand` (entrée, `-o`, `-n`) ;
+- onglet **split / merge** : `kkml_split` (medley -> un .kkml par morceau) et `kkml_merge` (plusieurs .kkml -> compilation, `-t`) ;
+- onglets **kkml2pdf** et **kkml2mid** : exports PDF (layout page fixe, `--engine`, `--merger`, `--keep-temp`) et MIDI (`--ppq`, `--program`, `--channel`, `--speed`) ;
+- onglet **Portama <-> KKML** : `portama2kkml` (JSON -> KKML) et `kkml2portama` (KKML -> JSON).
 
     python3 kkml_gui.py
 

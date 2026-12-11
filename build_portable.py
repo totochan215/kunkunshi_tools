@@ -4,10 +4,11 @@
 build_portable.py — Génère une version portable de la GUI en un seul fichier.
 
 Lit kkml_gui.py et les scripts du dépôt embarqués dans la GUI (onglets
-kkml2svg et kkml_clean), et produit dist/kunkunshi_gui_portable.py : au
-lancement, ce fichier écrit les scripts embarqués dans
-%TEMP%\\kunkunshi_tools_<pid>\\ (supprimé à la fermeture) et les exécute en
-sous-processus. Les scripts restent séparés dans le dépôt (CLI utilisable).
+kkml2svg, KKML->KKML, split/merge, kkml2pdf, kkml2mid, Portama), et produit
+dist/kunkunshi_gui_portable.py : au lancement, ce fichier écrit les scripts
+embarqués dans %TEMP%\\kunkunshi_tools_<pid>\\ (supprimé à la fermeture) et
+les exécute en sous-processus (kkml2pdf.py y importe kkml2svg.py depuis ce
+même dossier). Les scripts restent séparés dans le dépôt (CLI utilisable).
 
 Usage :
     python3 build_portable.py [--output dist/kunkunshi_gui_portable.py]
@@ -21,7 +22,9 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 
-SCRIPTS = ["kkml2svg.py", "kkml_clean.py"]
+SCRIPTS = ["kkml2svg.py", "kkml_clean.py", "kkml_beautify.py", "kkml_double.py",
+           "kkml_halve.py", "kkml_expand.py", "kkml_split.py", "kkml_merge.py",
+           "kkml2pdf.py", "kkml2mid.py", "kkml2portama.py", "portama2kkml.py"]
 
 MARQUEUR = "SCRIPTS_EMBEDDED = {}"
 
