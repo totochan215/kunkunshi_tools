@@ -72,11 +72,21 @@ with tempfile.TemporaryDirectory() as td:
     gen = sortie.read_text(encoding="utf-8")
     assert "SCRIPTS_EMBEDDED = {}" not in gen
     assert "SCRIPTS_EMBEDDED = {'kkml2svg.py':" in gen
-    assert "def main():" in gen  # source de kkml2svg embarquée
+    assert "'kkml_clean.py':" in gen
+    assert "def main():" in gen  # sources des scripts embarquées
     r = subprocess.run([sys.executable, "-m", "py_compile", str(sortie)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
 print("OK 5 build_portable.py -> fichier portable valide (marqueur remplacé, compile)")
+
+# 5b. commande kkml_clean (onglet clean) : -n, -o, en place
+cmd = gui.construire_commande_clean(str(ANBA), scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml_clean.py", str(ANBA)], cmd
+cmd = gui.construire_commande_clean(str(ANBA), sortie="out.kkml", dry_run=True,
+                                     scripts_dir="/tmp/scripts")
+assert cmd == [sys.executable, "/tmp/scripts/kkml_clean.py", str(ANBA),
+               "-n", "-o", "out.kkml"], cmd
+print("OK 5b commande kkml_clean : -n, -o, sans option")
 
 # 6. fumée : la commande construite lance bien kkml2svg sur un échantillon
 with tempfile.TemporaryDirectory() as td:
@@ -86,5 +96,11 @@ with tempfile.TemporaryDirectory() as td:
     assert r.returncode == 0, r.stderr
     assert out.is_file() and "<svg" in out.read_text(encoding="utf-8")
 print("OK 6 fumée : construire_commande + kkml2svg -> SVG produit")
+
+# 7. fumée : commande kkml_clean en mode test (-n) sur un échantillon
+cmd = gui.construire_commande_clean(str(ANBA), dry_run=True)
+r = subprocess.run(cmd, capture_output=True, text=True)
+assert r.returncode == 0 and "::tab" in r.stdout, r.stderr
+print("OK 7 fumée : construire_commande_clean + kkml_clean -n -> KKML sur stdout")
 
 print("\nTous les tests kkml_gui passent.")

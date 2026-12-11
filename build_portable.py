@@ -3,11 +3,11 @@
 """
 build_portable.py — Génère une version portable de la GUI en un seul fichier.
 
-Lit kkml_gui.py et le script kkml2svg.py du dépôt, et produit
-dist/kunkunshi_gui_portable.py : au lancement, ce fichier écrit le script
-embarqué dans %TEMP%\\kunkunshi_tools_<pid>\\ (supprimé à la fermeture) et
-l'exécute en sous-processus. Le script reste séparé dans le dépôt (CLI
-utilisable).
+Lit kkml_gui.py et les scripts du dépôt embarqués dans la GUI (onglets
+kkml2svg et kkml_clean), et produit dist/kunkunshi_gui_portable.py : au
+lancement, ce fichier écrit les scripts embarqués dans
+%TEMP%\\kunkunshi_tools_<pid>\\ (supprimé à la fermeture) et les exécute en
+sous-processus. Les scripts restent séparés dans le dépôt (CLI utilisable).
 
 Usage :
     python3 build_portable.py [--output dist/kunkunshi_gui_portable.py]
@@ -21,14 +21,14 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 
-SCRIPTS = ["kkml2svg.py"]
+SCRIPTS = ["kkml2svg.py", "kkml_clean.py"]
 
 MARQUEUR = "SCRIPTS_EMBEDDED = {}"
 
 
 def main():
     parse = argparse.ArgumentParser(
-        description="Génère dist/kunkunshi_gui_portable.py (GUI + kkml2svg embarqué).")
+        description="Génère dist/kunkunshi_gui_portable.py (GUI + scripts embarqués).")
     parse.add_argument("--output",
                        default=os.path.join(ICI, "dist", "kunkunshi_gui_portable.py"),
                        help="chemin du fichier généré "
@@ -50,7 +50,7 @@ def main():
         f.write(portable)
     taille = os.path.getsize(args.output)
     print(f"OK : {args.output} ({taille / 1024:.0f} Ko, "
-          f"{len(embarques)} script embarqué)")
+          f"{len(embarques)} scripts embarqués)")
 
 
 if __name__ == "__main__":

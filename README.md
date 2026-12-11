@@ -83,11 +83,14 @@ Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizon
 
 ### kkml_gui.py
 
-Petite **interface graphique** (tkinter, bibliothèque standard) pour piloter `kkml2svg.py` sans ligne de commande : choix du fichier .kkml, de la sortie, du layout, des cellules par dan, du kinsoku, et des options `--player` / `--samples` / `--focus` / `--focus-color` / `--events-map`, avec le journal de kkml2svg en direct.
+Petite **interface graphique à onglets** (tkinter, bibliothèque standard) pour piloter les outils KKML sans ligne de commande, avec le journal en direct :
+
+- onglet **kkml2svg** : choix du fichier .kkml, de la sortie, du layout, des cellules par dan, du kinsoku, et des options `--player` / `--samples` / `--focus` / `--focus-color` / `--events-map` (cocher `--player` force le layout `tuto` et la sortie `.html`) ;
+- onglet **kkml_clean** : fichier .kkml, sortie facultative (`-o`), mode test `-n`.
 
     python3 kkml_gui.py
 
-Une version **portable en un seul fichier** est générée automatiquement dans `dist/kunkunshi_gui_portable.py` par le bot GitHub (workflow `build-portable.yml`, sur chaque push sur `main`) : `python3 build_portable.py` la régénère localement. Le fichier embarque `kkml2svg.py` et l'écrit dans `%TEMP%` au lancement. `dist/` est ignoré par git localement (`git add -f` côté bot).
+Une version **portable en un seul fichier** est générée automatiquement dans `dist/kunkunshi_gui_portable.py` par le bot GitHub (workflow `build-portable.yml`, sur chaque push sur `main`) : `python3 build_portable.py` la régénère localement. Le fichier embarque les scripts des onglets (`kkml2svg.py`, `kkml_clean.py`) et les écrit dans `%TEMP%` au lancement. `dist/` est ignoré par git localement (`git add -f` côté bot).
 
 ### kkml2pdf.py
 
