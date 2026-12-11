@@ -19,6 +19,10 @@ sys.path.insert(0, str(ROOT))
 
 import kkml_gui as gui
 
+# 0. le module pose TK_SILENCE_DEPRECATION=1 (avertissement Tk système déprécié, macOS)
+assert os.environ.get("TK_SILENCE_DEPRECATION") == "1"
+print("OK 0 TK_SILENCE_DEPRECATION=1 posé à l'import du module")
+
 ANBA = ROOT / "samples" / "kkml" / "安波節.kkml"
 
 # 1. commande minimale : entrée seule, scripts_dir explicite

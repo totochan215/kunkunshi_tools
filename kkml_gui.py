@@ -29,6 +29,8 @@ import sys
 import subprocess
 import threading
 
+os.environ.setdefault("TK_SILENCE_DEPRECATION", "1")   # Tk système déprécié (macOS)
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 
 SCRIPTS_EMBEDDED = {}   # rempli par build_portable.py (version portable)
@@ -827,6 +829,8 @@ def main():
         def __init__(self):
             super().__init__()
             self.title("kunkunshi_tools")
+            self.minsize(760, 560)
+            self.geometry("900x640")
             self.notebook = ttk.Notebook(self)
             self.notebook.pack(fill="both", expand=True, padx=4, pady=4)
             self.notebook.add(OngletKkml2svg(self.notebook), text="kkml2svg")
@@ -878,6 +882,7 @@ def main():
                                      f"Échec (code {code}). Consultez le journal.")
 
     app = KkmlGui()
+    app.update_idletasks()   # force le premier rendu (fenêtre vide sinon sur macOS)
     app.mainloop()
 
 
