@@ -202,8 +202,6 @@ def main():
                     help="fichier .mid de sortie (défaut : <base>.mid ; stdout si entrée '-')")
     ap.add_argument("-c", "--cells-per-dan", dest="cols", type=int,
                     help="cellules par dan (carte tuto, comme kkml2svg)")
-    ap.add_argument("-p", "--dans-per-page", "--page-dans", dest="page_dans", type=int,
-                    help="plafond de dans par page (carte tuto, comme kkml2svg)")
     ap.add_argument("--ppq", type=int, default=DEFAULT_PPQ,
                     help=f"ticks par noire, 1..32767 (défaut {DEFAULT_PPQ})")
     ap.add_argument("--program", type=int, default=DEFAULT_PROGRAM,
@@ -247,7 +245,7 @@ def main():
 
     song = k.parse_kkml(text)
     data, st = build_midi_bytes(song, ppq=ppq, program=program, channel=channel,
-                                cols=args.cols, page_dans=args.page_dans, speed=speed)
+                                cols=args.cols, speed=speed)   # -p/--dans-per-page supprimé (2026-12-10)
     if st["sequence"] == 0:
         print(f"{TOOL}: WARNING: aucun événement dans la carte, fichier MIDI "
               "vide écrit (tempo seul)", file=sys.stderr)

@@ -35,7 +35,7 @@ Correspondance (inverse de portama2kkml.py, cf. docs/portama-format.md) :
   couplet jointes, `|` -> saut de ligne ; positions de frames en grille simple
   (comme les samples) ; sans ::lyrics -> frame placeholder "歌詞を入力" ;
 - métadonnées : @title (ruby ［b］《r》 -> b[r]) -> title, findname = titre clair ;
-  @choshi -> choshi (5 codes ; inconnu -> WARNING + hon) ; @speed/@rythm/@rythm_mode/
+  @choshi -> choshi (5 codes ; inconnu -> WARNING + hon) ; @speed/@rhythm/@rhythm_mode/
   @musicno/@chogen/@base_note -> speed/rhythm/rhythmMode/musicno/chogen (chogen
   esclave de @base_note : chogen = midi - 55 ; défauts speed "104", chogen "5",
   rhythm "0", rhythmMode "0") ; @vocal_track_count -> trackCount (défaut : nb de

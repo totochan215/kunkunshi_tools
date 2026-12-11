@@ -108,7 +108,7 @@ def clean(text):
         if key not in meta:
             meta[key] = val
     # ordre d'apparition des clés @ dans le fichier (mêmes normalisations que
-    # le parser : préfixe connu collé, @cols/@page_dans renommés)
+    # le parser : préfixe connu collé, @cols renommé)
     file_keys = []
     for line in text.splitlines():
         s = line.strip()
@@ -128,17 +128,6 @@ def clean(text):
             key = k.META_ALIASES[key]
         if key == "cols":
             key = "cells_per_dan"
-        elif key == "page_dans":
-            key = "dans_per_page"
-        if key == "dans_per_page" and key not in _DEPRECATED_INFO_SHOWN:
-            _DEPRECATED_INFO_SHOWN.add(key)
-            info("@dans_per_page est déprécié : la capacité de page est dérivée du layout "
-                 "(blocs x dans_per_block) ; conservé comme simple plafond "
-                 "(vertical/tuto/mega), sans effet en nomura/chindami/horizontal (page imposée)")
-        if key == "mega_dans" and key not in _DEPRECATED_INFO_SHOWN:
-            _DEPRECATED_INFO_SHOWN.add(key)
-            info("@mega_dans est déprécié : dans_per_block est fixé par le layout "
-                 "(MEGA.dans_per_block = 32) ; conservé comme surcharge de la valeur effective en mega")
         if key not in file_keys:
             file_keys.append(key)
     # @cells_per_dan est ignoré par le parser de kkml2svg (indication de mise
@@ -150,9 +139,6 @@ def clean(text):
             info("@cols renommé en @cells_per_dan")
             key = "cells_per_dan"
         meta.setdefault(key, val)
-    # @layout / @dans_per_page lus hors song.meta (@page_dans = ancien nom)
-    if getattr(song, "page_dans", None) is not None:
-        meta.setdefault("dans_per_page", str(song.page_dans))
     if "layout" in file_keys:
         meta.setdefault("layout", song.layout)
     # @format KKML ajouté s'il est absent (épinglé en première ligne ensuite)
