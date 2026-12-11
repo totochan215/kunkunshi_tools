@@ -140,6 +140,18 @@ assert [x["n"] for x in e8] == [1, 2, 1, 2, 1, 2, 3, 4, 3, 4, 5,      # A : inst
                                6, 7, 6, 7, 6, 7, 6, 7, 8, 9, 8, 9, 8, 9, 8, 9, 8, 9, 10], e8  # B : instr x4, vocal x5
 print("OK 2e passes hiérarchiques : @track_count/@vocal_track_count par ::song (local > global > défaut)")
 
+# 2f. Les anciens marqueurs |( )| (vocalRep legacy) sont supprimés (2026-12-10) :
+#     plus de vocal_loop_start/end, token non reconnu ; (: :) inchangé
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    s9 = k.parse_kkml("@title t\n::tab\n|(\u5408 )| (:\u4e2d \u4e2d:) \u5408\n::\n")
+    c9 = k.build_control_map(s9)
+assert not any("vocal" in c["kind"] for c in c9 if "|(" in (c.get("token") or "")), c9
+assert [(c["kind"]) for c in c9 if "vocal" in c["kind"]] == ["vocal_loop_start", "vocal_loop_end"], c9  # (: :) seul
+assert k._strip_repeat_marks("|(")[3] is False and k._strip_repeat_marks("\u5408)|")[4] is False
+assert "non reconnu" in err.getvalue() or "ignoré" in err.getvalue(), err.getvalue()
+print("OK 2f : |( )| supprimés (non reconnus, plus de boucle vocale), (: :) intact")
+
 # 2c. Accordage exotique (ex. @choshi ichiniage, vu sur てぃんさぐぬ花) : simple
 #     métadonnée, AUCUN effet sur la carte de contrôle (fixture non conservée)
 with contextlib.redirect_stderr(io.StringIO()):
