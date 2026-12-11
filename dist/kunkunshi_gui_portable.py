@@ -30,6 +30,21 @@ _DIR_SCRIPTS = None
 
 LAYOUTS = ["vertical", "horizontal", "nomura", "chindami", "tuto", "mega"]
 KINSOKU = ["simple", "strict", "off"]
+AUTO_LAYOUT = "auto (@layout du fichier)"
+
+
+def changer_extension(sortie, player):
+    """Ajuste l'extension de la sortie selon --player : .svg <-> .html.
+    Sortie vide ou extension inattendue : inchangée (kkml2svg dérive alors
+    le nom de l'entrée : <base>.svg, ou <base>-player.html avec --player)."""
+    if not sortie:
+        return sortie
+    base, ext = os.path.splitext(sortie)
+    if player and ext.lower() == ".svg":
+        return base + ".html"
+    if not player and ext.lower() == ".html":
+        return base + ".svg"
+    return sortie
 
 
 def repertoire_scripts():
@@ -109,6 +124,7 @@ def main():
             self.var_focus = tk.StringVar()
             self.var_focus_color = tk.StringVar()
             self.var_events = tk.StringVar()
+            self._layout_avant_player = None
             self._construire()
 
         def _construire(self):
@@ -127,10 +143,10 @@ def main():
                       foreground="gray").grid(row=2, column=1, sticky="w")
 
             ttk.Label(cadre, text="Layout :").grid(row=3, column=0, sticky="w", **pad)
-            combo = ttk.Combobox(cadre, textvariable=self.var_layout, state="readonly",
-                                 values=["auto (@layout du fichier)"] + LAYOUTS, width=24)
-            combo.current(0)
-            combo.grid(row=3, column=1, sticky="w", **pad)
+            self.combo_layout = ttk.Combobox(cadre, textvariable=self.var_layout, state="readonly",
+                                             values=[AUTO_LAYOUT] + LAYOUTS, width=24)
+            self.combo_layout.current(0)
+            self.combo_layout.grid(row=3, column=1, sticky="w", **pad)
 
             ttk.Label(cadre, text="Cellules par dan (-c) :").grid(row=4, column=0, sticky="w", **pad)
             ttk.Entry(cadre, textvariable=self.var_cols, width=8).grid(row=4, column=1, sticky="w", **pad)
@@ -143,6 +159,7 @@ def main():
 
             ttk.Checkbutton(cadre, text="--player (lecteur HTML, layout tuto)",
                             variable=self.var_player).grid(row=6, column=1, sticky="w", **pad)
+            self.var_player.trace_add("write", self._on_player)
 
             ttk.Label(cadre, text="--samples DIR :").grid(row=7, column=0, sticky="w", **pad)
             ttk.Entry(cadre, textvariable=self.var_samples, width=52).grid(row=7, column=1, **pad)
@@ -164,6 +181,20 @@ def main():
             self.journal.grid(row=11, column=0, columnspan=3, sticky="nsew", **pad)
             cadre.rowconfigure(11, weight=1)
             cadre.columnconfigure(1, weight=1)
+
+        def _on_player(self, *args):
+            if self.var_player.get():
+                if self.var_layout.get() != "tuto":
+                    self._layout_avant_player = self.var_layout.get()
+                self.var_layout.set("tuto")
+                self.combo_layout.config(state="disabled")
+                self.var_sortie.set(changer_extension(self.var_sortie.get(), True))
+            else:
+                if self._layout_avant_player:
+                    self.var_layout.set(self._layout_avant_player)
+                    self._layout_avant_player = None
+                self.combo_layout.config(state="readonly")
+                self.var_sortie.set(changer_extension(self.var_sortie.get(), False))
 
         def _ecrire_log(self, texte):
             self.journal.config(state="normal")
@@ -222,7 +253,7 @@ def main():
             else:
                 cols = None
             layout = self.var_layout.get()
-            if layout.startswith("auto"):
+            if layout == AUTO_LAYOUT:
                 layout = None
             kinsoku = self.var_kinsoku.get()
             if kinsoku.startswith("auto"):
