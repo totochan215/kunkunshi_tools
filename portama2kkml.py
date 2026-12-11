@@ -332,6 +332,13 @@ def portama_fields_from_meta(meta):
         out[field] = val
     # @chogen est maître côté Portama ; déduit de @base_note (esclave) si absent
     # (chogen = MIDI − 55 ; 5 <=> C3 = 60)
+    # @rhythm/@rhythm_mode (orthographe canonique Portama, PR #158) priment sur
+    # l'orthographe legacy @rythm/@rythm_mode — même résolution que meta_rhythm()
+    r, rm = _k.meta_rhythm(meta)
+    if r not in (None, ""):
+        out["rhythm"] = r
+    if rm not in (None, ""):
+        out["rhythmMode"] = rm
     if "chogen" not in out and (meta.get("base_note") or "").strip():
         try:
             out["chogen"] = str(_k.base_note_midi({"base_note": meta["base_note"]}) - 55)

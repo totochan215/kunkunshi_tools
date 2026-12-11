@@ -156,7 +156,7 @@ Dans un bloc `::song` ou `::part`, les lignes `@clé valeur` en tête de bloc so
 ::
 ```
 
-Le player applique `@rhythm`/`@rhythm_mode` **par morceau** sur la séquence expansée (agogic : mode `50` = long/court dans chaque temps, `100` = sur 2 temps ; ratio long:court = L:(1−L) avec L = 0,5 + 0,25×rhythm/100, défaut 50 → 5:3 ; durée totale invariante). Le rendu SVG, lui, rend le KKML tel quel (pas de conversion implicite). `@choshi` dans un bloc = avertissement, ignoré (global au fichier).
+Le player applique `@rhythm`/`@rhythm_mode` **par morceau** sur la séquence expansée (agogic : mode `50` = long/court dans chaque temps, `100` = sur 2 temps ; ratio long:court = L:(1−L) avec L = 0,5 + 0,25×rhythm/100, défaut 50 → 5:3 ; durée totale invariante). Le rendu SVG, lui, rend le KKML tel quel (pas de conversion implicite). **Sont aussi à portée hiérarchique** : `@track_count` / `@vocal_track_count` (passages des boucles instrumentale/vocale — appliqués par le player, `--events-map` et le MIDI). **Restent globales au fichier** (dans un bloc = avertissement, ignorées) : `@choshi` (décision 2026-12-09), `@speed`, et toutes les métadonnées de mise en page/design (`@layout`, `@cells_per_dan`, couleurs, `@alt_pos`…).
 
 ### Morceau nommé
 `::song` (sous-section de `::compilation`).

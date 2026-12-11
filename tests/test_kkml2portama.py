@@ -28,6 +28,7 @@ import contextlib
 import glob
 import io
 import json
+import re
 import os
 import subprocess
 import sys
@@ -139,6 +140,17 @@ with contextlib.redirect_stderr(io.StringIO()) as err:
 assert "pas de champ Portama" in err.getvalue() and d[0]["trackCount"] == 1
 print("OK 2 métas : title ruby, choshi, speed/rythm/rhythmMode, musicno, chogen<->base_note, trackCount, défauts")
 
+# métas LOCALES d'un ::song (portée hiérarchique) : exportées aussi quand le fichier
+# n'a qu'UN seul ::song (pas re-découpé) — via effective_section_meta
+with contextlib.redirect_stderr(io.StringIO()):
+    d = conv(f"::song A\n@rhythm 0\n@vocal_track_count 7\n::tab\n|:\u5408 \u5408:|\n::\n")[0]
+assert d["rhythm"] == "0" and d["trackCount"] == 7, (d["rhythm"], d["trackCount"])
+# et en compilation (re-découpage kkml_split) : chaque morceau garde SA méta
+with contextlib.redirect_stderr(io.StringIO()):
+    ds = conv(f"@rhythm 50\n::song A\n@rhythm 0\n::tab\n\u5408\n::\n::song B\n::tab\n\u5408\n::\n")
+assert [x["rhythm"] for x in ds] == ["0", "50"], [x["rhythm"] for x in ds]
+print("OK 2b métas locales ::song hiérarchiques exportées (rhythm/trackCount), mono-::song compris")
+
 # --------------------------------------------------------------------------- #
 # 3. ::vocal -> allRubyData + vocalPosMarkers ; ::lyrics -> allLyricsData frames
 # --------------------------------------------------------------------------- #
@@ -220,7 +232,11 @@ def tab_flat(text):
 
 def ntok(t):
     t = t.replace("︎", "").replace("⚪", "○").replace("◯", "○")
-    return t.replace("s:", ":")      # portama2kkml émet As:B pour main isSmall + straddle
+    t = t.replace("s:", ":")      # portama2kkml émet As:B pour main isSmall + straddle
+    # gobu A/B vs shuffle A:B à 2 parties : indiscernables après round-trip Portama
+    # (rhythmMode='50' désormais exporté -> portama2kkml réémet A:B) -> normalisé en A/B.
+    # Les ':' de marqueurs (|: :| (: :)) sont exclus (précédé de | ou (, suivi de | ou )).
+    return re.sub(r"(?<![|(\[]):(?![|)])", "/", t)
 
 for path in sorted(glob.glob("samples/kkml/*.kkml")):
     text = io.open(path, encoding="utf-8").read()
