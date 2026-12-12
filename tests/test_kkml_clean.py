@@ -475,10 +475,10 @@ assert CIR_W not in out43, repr(out43)
 assert "|:" + CIR_R in out43 and CIR_R + ":|" in out43
 assert "/" + CIR_R in out43                       # straddle de tête normalisé
 assert "\u4e2d/" + CIR_R in out43 and "\u56db/" + CIR_R in out43 and "\u5408:" + CIR_R in out43, repr(out43)  # gobu/shuffle (2026-12-12)
-# les straddles note/note (○/工) ne sont PAS touchés
+# le marqueur de note de tête (○/B) devient aussi ◯ (décision 2026-12-12)
 t43b = "@format KKML\n::tab\n" + chr(0x25cb) + "/" + chr(0x5de5) + " 合\n::\n"
 out43b, _e43b, _rc43b = run_clean(t43b)
-assert chr(0x25cb) + "/" + chr(0x5de5) in out43b, repr(out43b)
+assert chr(0x25ef) + "/" + chr(0x5de5) in out43b, repr(out43b)  # 2026-12-12 : ○/B (note de tête) -> ◯/B
 print("OK variantes de repos : ⚪/⚪︎ -> ◯ dans ::tab (composites et /B inclus), ○/工 préservé")
 
 # 44. alias de noms de sections mal formatés : acceptés au parsing (info stderr),

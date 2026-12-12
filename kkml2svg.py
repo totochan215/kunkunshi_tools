@@ -175,14 +175,13 @@ def _normalize_rest_token(tk):
             if v != REST_TOKEN:
                 tk = tk.replace(v, REST_TOKEN)
         return tk
-    # composites gobu (A/B) et shuffle (A:B) : un sous-token ⚪/〇 (U+26AA/U+3007)
-    # est un repos -> ◯ (ex. 中/⚪ -> 中/◯, A:⚪ -> A:◯) — 2026-12-12.
-    # U+25CB (○) en composite est un marqueur de note (straddle ○/B), PAS un
-    # repos : il est préservé (le ○ isolé, lui, reste normalisé en ◯).
+    # composites gobu (A/B) et shuffle (A:B) : chaque sous-token variante de
+    # repos (⚪ ○ 〇 ◯, ex. 中/⚪ -> 中/◯, A:⚪ -> A:◯, ○/B -> ◯/B) devient ◯ —
+    # 2026-12-12 (y compris le marqueur de note de tête ○/B, qui peut devenir ◯).
     for sep in ("/", ":"):
         if sep in tk:
             return sep.join(
-                REST_TOKEN if p in ("\u26aa", "\u3007") else p
+                REST_TOKEN if p in REST_VARIANTS else p
                 for p in tk.split(sep))
     return tk
 
