@@ -85,11 +85,11 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@source`        | —          | Source de la version du morceau (recueil Chindami Kunkunshi, recueil Nomura-Ryu, site web, production personnelle, etc.). Texte libre.|
 | `@copyright`     | —          | Précisions sur les droits de propriété intellectuelle. Texte libre. TODO: |
 | `@comment`       | —          | Commentaire. Texte libre.        |
-| `@choshi`        | `本調子`    | Accordage relatif. `本調子` : honchoushi, `二揚げ` : niage, `三下げ` : sansage, `一二揚げ` : ichiniage, `一揚げ`: ichisage. *Ancien nom `@tuning` accepté (alias).* |
+| `@choshi`        | `本調子`    | Accordage relatif. `本調子` : honchoushi, `二揚げ` : niage, `三下げ` : sansage, `一二揚げ` : ichiniage, `一揚げ`: ichisage. |
 | `@base_note`     | `C3`       | Note de base : hauteur de la position 合 (accordages 本調子, 二揚げ, 三下げ) ou 合 + 1 ton (accordages 一揚げ, 一二揚げ). **Esclave de `@chogen`** : utilisé si `@chogen` est absent. `@chogen` = `5` équivaut à `@base_note` = `C3`. En cas d'incohérence : WARNING + `@chogen` retenu. `@chogen` est déduit à l'export Portama (`chogen` = midi − 55). |
 | `@layout`        | `vertical` | Modèle de mise en page : `vertical`, `horizontal`, `nomura`, `chindami`, `tuto` ou `mega` (voir [svg-layout.md](svg-layout.md)) |
 | `@page_base`     | `1`        | Numéro affiché sur la 1ère page (layouts à page fixe `nomura`/`chindami`/`mega`. Les pages suivantes s'incrémentent automatiquement. Entier >= 1 |
-| `@tuto_page_size` | `1280x720` | Layout `tuto` uniquement : dimensions de la page en pixels (`LxH`) ; chaque page SVG fait exactement LxH. *Ancien nom `@tuto_block` accepté (alias).* |
+| `@tuto_page_size` | `1280x720` | Layout `tuto` uniquement : dimensions de la page en pixels (`LxH`) ; chaque page SVG fait exactement LxH. |
 | `@dans_per_block` | défaut du layout | Nombre de *dans* (colonnes) par **bloc** : surcharge le champ `dans_per_block` du `LayoutSpec` du layout courant — effectif en `mega` (défaut 32 ; 2 blocs/page A3, donc 64 dans/page par défaut, la largeur des cases s'adapte). La capacité de page dérivée (`tab_blocks × dans_per_block`) suit la valeur effective. Globale au fichier. |
 | `@cells_per_dan` | —          | Nombre de cellules par *dan*. Utilisé par `kkml_clean.py` comme indice de repli pour ::tab, ::vocal et ::melody. Surcharge les valeurs par défaut des mises en page `vertical` et `horizontal` (défaut `12`) et `tuto` (défaut `8`), mais pas celles de `chindami`, `nomura` et `mega`, qui sont structurelles (`12`). `-c n` en CLI. *Ancien nom `@cols` accepté mais non canonique.* |
 | `@marker`        | `on`       | Active/désactive les colonnes/lignes de marker : `on` : activé, `off`, désactivé. Certaines mises en pages surchargent cette valeur. |

@@ -345,8 +345,6 @@ def warp_text(text, factor, tool="kkml_timewarp", warn=None, info=None):
                 if key.startswith(mk) and len(key) > len(mk):
                     key, val = mk, key[len(mk):] + ((" " + val) if val else "")
                     break
-        if key in k.META_ALIASES:
-            key = k.META_ALIASES[key]
         if key == "speed":
             speed_seen = True
             toks = val.split(None, 1)

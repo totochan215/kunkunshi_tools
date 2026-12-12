@@ -363,7 +363,7 @@ assert abs((c33[0] - 42) - FS33*(0.5 + K33)) < 0.5, c33
 print("OK vertical : ' et ^ chacun à son offset propre (dx'=%.2f, dx^=%.2f)" % (U33, K33))
 
 # 34. horizontal : accordage à droite du titre (même y), espace titre->tab réduit
-t34 = "@title test\n@tuning " + chr(0x672C)+chr(0x8ABF)+chr(0x5B50) + "\n@layout horizontal\n::tab\n" + chr(0x5408) + "\n::\n"
+t34 = "@title test\n@choshi " + chr(0x672C)+chr(0x8ABF)+chr(0x5B50) + "\n@layout horizontal\n::tab\n" + chr(0x5408) + "\n::\n"
 h34 = _k.render_svg(_k.parse_kkml(t34), layout="horizontal")[0]
 import re as _re34
 texts34 = [(float(m.group(1)), float(m.group(2)), m.group(3)) for m in _re34.finditer(r'<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</text>', h34)]

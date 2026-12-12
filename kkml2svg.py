@@ -513,18 +513,12 @@ LYRICS_VARIANTS = {"lyrics-kanji", "lyrics-romaji", "lyrics-kana", "lyrics-ruby"
 SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
                    "songs": "song", "section": "song", "parts": "part"}
 
-# Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
-# @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
-META_ALIASES = {"tuning": "choshi",
-                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)
-
-# Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
-# "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
-META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "marker", "show_dots",
+# Clés de métadonnées reconnues (pour la tolérance @cléValeur collée)
+META_KEYS = {"title", "choshi", "cols", "cells_per_dan", "layout", "marker", "show_dots",
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
              "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
              "dans_per_block",
-             "tuto_block", "tuto_page_size", "kinsoku", "page_base",
+             "tuto_page_size", "kinsoku", "page_base",
              "track_count", "vocal_track_count",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
@@ -535,9 +529,9 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
 # Métadonnées NON localisables dans un bloc ::song/::part (restent globales au
 # fichier) : @choshi (décision 2026-12-09 : un seul accordage par instrument) et
 # toutes les métas de mise en page / de boucles.
-LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "marker",
+LOCAL_META_EXCLUDED = {"choshi", "cols", "cells_per_dan", "layout", "marker",
                        "show_dots", "dans_per_block",
-                       "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
+                       "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
                        "circle_width", "alt_pos"}   # track_count/vocal_track_count : PAS exclus -> portée hiérarchique par ::song
@@ -600,10 +594,6 @@ def parse_kkml(text):
                     key = mk
                     break
         if m and not stripped.startswith("::"):
-            if key in META_ALIASES:
-                # alias d'ancien nom (@tuning -> @choshi) : rectifié par le cleaner
-                _info_input_variant("@" + key, "@" + META_ALIASES[key])
-                key = META_ALIASES[key]
             if current is not None and current.kind in ("song", "part"):
                 # métadonnée LOCALE d'un bloc ::song/::part (portée « état courant »,
                 # roadmap 2026-12-09) : stockée dans le bloc, PAS dans song.meta

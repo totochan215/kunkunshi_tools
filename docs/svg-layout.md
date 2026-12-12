@@ -243,7 +243,7 @@ Le layout `tuto` produit des tablatures destinées aux vidéos tutorielles, sur 
 https://www.youtube.com/watch?v=GvcZoeCbIPQ (calibré sur la vidéo : **8 cases par dan**, **7 dans par bloc** (bloc unique)).
 
 - Format horizontal : lecture de gauche à droite et de haut en bas (comme `@layout horizontal`).
-- Canvas de taille fixe en pixels, piloté par `@tuto_page_size LxH` (défaut `1280x720`; ancien nom `@tuto_block` accepté) : chaque page SVG fait exactement `LxH`.
+- Canvas de taille fixe en pixels, piloté par `@tuto_page_size LxH` (défaut `1280x720`) : chaque page SVG fait exactement `LxH`.
 - Marges : 16 px en haut/bas ; **gauche et droite égales** — le bloc de tablature est centré (`ml = mr = (W − cols·cell_w)/2` ≈ 34,9 px à 1280×720) : la largeur du bloc (`cols·cell_w`) est inchangée, seules les marges sont rééquilibrées. Même marge des deux côtés pour la note à cheval du straddle A/B (bord droit de la dernière colonne) et pour l'anacrouse `/B` (straddle de tête, bord gauche de la 1re case).
 - `@cells_per_dan` / `-c` = cases par dan (défaut 8 en tuto, 12 sinon).
 - **Page 1 à part** : titre, tempo, accordage, auteur/compositeur/etc. centrés seuls sur la page ; le tempo `@speed` y est rendu `♩=120` en horizontal, sous le titre, centré, au-dessus de `@choshi`, même fs (px) que la ligne `@choshi` (25 px à 1280x720) ; tous les espacements entre blocs de la page de titre sont uniformes : `md_spacing` = 43,2 px (H×0,06 à H=720)
