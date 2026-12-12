@@ -174,6 +174,15 @@ def _normalize_rest_token(tk):
         for v in REST_VARIANTS:
             if v != REST_TOKEN:
                 tk = tk.replace(v, REST_TOKEN)
+        return tk
+    # composites gobu (A/B) et shuffle (A:B) : chaque sous-token variante de
+    # repos (⚪ ○ 〇 ◯, ex. 中/⚪ -> 中/◯, A:⚪ -> A:◯, ○/B -> ◯/B) devient ◯ —
+    # 2026-12-12 (y compris le marqueur de note de tête ○/B, qui peut devenir ◯).
+    for sep in ("/", ":"):
+        if sep in tk:
+            return sep.join(
+                REST_TOKEN if p in REST_VARIANTS else p
+                for p in tk.split(sep))
     return tk
 
 # Normalisation d'entrée pleine chasse (IME japonais) — sections tab/vocal.

@@ -467,16 +467,18 @@ print("OK trim des fins de lignes (espaces/tabulations)")
 #     y compris en token composite (|:⚪, ⚪:|) et en straddle de tête (/⚪)
 CIR_W, CIR_R = chr(0x26aa), chr(0x25ef)
 t43 = ("@format KKML\n::tab\n/" + CIR_W + " 老 合\n|:" + CIR_W + " 合\n" + CIR_W + ":| 工\n"
-       + CIR_W + " 中\n" + CIR_W + chr(0xfe0e) + " 四\n中 工\n::\n")
+       + CIR_W + " \u4e2d\n" + CIR_W + chr(0xfe0e) + " \u56db\n\u4e2d \u5de5\n"
+       + "\u4e2d/" + CIR_W + chr(0xfe0e) + " \u56db/" + CIR_W + " \u5408:" + CIR_W + chr(0xfe0e) + "\n::\n")
 out43, _e43, rc43 = run_clean(t43)
 assert rc43 == 0
 assert CIR_W not in out43, repr(out43)
 assert "|:" + CIR_R in out43 and CIR_R + ":|" in out43
 assert "/" + CIR_R in out43                       # straddle de tête normalisé
-# les straddles note/note (○/工) ne sont PAS touchés
+assert "\u4e2d/" + CIR_R in out43 and "\u56db/" + CIR_R in out43 and "\u5408:" + CIR_R in out43, repr(out43)  # gobu/shuffle (2026-12-12)
+# le marqueur de note de tête (○/B) devient aussi ◯ (décision 2026-12-12)
 t43b = "@format KKML\n::tab\n" + chr(0x25cb) + "/" + chr(0x5de5) + " 合\n::\n"
 out43b, _e43b, _rc43b = run_clean(t43b)
-assert chr(0x25cb) + "/" + chr(0x5de5) in out43b, repr(out43b)
+assert chr(0x25ef) + "/" + chr(0x5de5) in out43b, repr(out43b)  # 2026-12-12 : ○/B (note de tête) -> ◯/B
 print("OK variantes de repos : ⚪/⚪︎ -> ◯ dans ::tab (composites et /B inclus), ○/工 préservé")
 
 # 44. alias de noms de sections mal formatés : acceptés au parsing (info stderr),
