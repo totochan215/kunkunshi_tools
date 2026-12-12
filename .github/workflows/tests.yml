@@ -108,3 +108,5 @@ jobs:
         run: python3 tests/test_gui.py
       - name: Lancer les tests de ::melody (parsing + rendu nomura)
         run: python3 tests/test_melody.py
+      - name: Lancer les tests de @page_break_before/@block_break_before (métas locales ::song/::part)
+        run: python3 tests/test_breaks.py

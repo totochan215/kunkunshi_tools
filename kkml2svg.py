@@ -529,6 +529,7 @@ META_KEYS = {"title", "choshi", "cols", "cells_per_dan", "layout", "marker", "sh
              "dans_per_block",
              "tuto_page_size", "kinsoku", "page_base",
              "track_count", "vocal_track_count",
+             "page_break_before", "block_break_before",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width",
@@ -544,6 +545,12 @@ LOCAL_META_EXCLUDED = {"choshi", "cols", "cells_per_dan", "layout", "marker",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
                        "circle_width", "alt_pos"}   # track_count/vocal_track_count : PAS exclus -> portée hiérarchique par ::song
+# Métadonnées LOCALISABLES UNIQUEMENT dans un bloc ::song/::part (sauts avant
+# section, décision 2026-12-12) : refusées au niveau global du fichier.
+LOCAL_META_ONLY = {"page_break_before", "block_break_before"}
+# Pseudo-sections marqueurs de saut émises par _build_sections pour ces métas
+# (comme ::block/::page, mais déclenchées par une méta de ::song/::part).
+BREAK_KINDS = ("pagebreak", "blockbreak")
 class Song:
     def __init__(self):
         self.meta = {}
@@ -621,6 +628,26 @@ def parse_kkml(text):
                           f"(métadonnée de mise en page globale au fichier)", file=sys.stderr)
                     i += 1
                     continue
+                if key in LOCAL_META_ONLY:
+                    # saut avant section (2026-12-12) : 'on'/'off' uniquement ;
+                    # PAS d'héritage (lu directement sur le bloc, pas via
+                    # effective_section_meta) ; les deux actifs ensemble = WARNING,
+                    # seul le saut de page est appliqué
+                    v = val.strip().lower()
+                    if v not in ("on", "off"):
+                        print(f"kkml2svg: WARNING: @{key} {val!r} doit être 'on' ou 'off' — ignoré",
+                              file=sys.stderr)
+                        i += 1
+                        continue
+                    current.meta[key] = v
+                    other = ("block_break_before" if key == "page_break_before"
+                             else "page_break_before")
+                    if v == "on" and current.meta.get(other) == "on":
+                        print(f"kkml2svg: WARNING: @{key} et @{other} actifs ensemble dans ce "
+                              f"::{current.kind} — seul le saut de page est appliqué",
+                              file=sys.stderr)
+                    i += 1
+                    continue
                 current.meta[key] = val
                 i += 1
                 continue
@@ -637,6 +664,11 @@ def parse_kkml(text):
                     print(f"kkml2svg: WARNING: plusieurs @choshi différents dans le fichier "
                           f"({song.meta['choshi']!r} puis {val!r}) — compilation à choshi multiples, "
                           f"le dernier gagne (décision 2026-12-09)", file=sys.stderr)
+                if key in LOCAL_META_ONLY:
+                    print(f"kkml2svg: WARNING: @{key} est localisable uniquement dans un bloc "
+                          f"::song/::part — ignorée au niveau du fichier", file=sys.stderr)
+                    i += 1
+                    continue
                 song.meta[key] = val
             i += 1
             continue
@@ -1192,6 +1224,17 @@ def _draw_frame(out, spec, opts=None):
                f'fill="none" stroke="{fcol}" stroke-width="{spec.u(fsw):g}"/>')
 
 
+def _emit_break_markers(sections, blk, cur_title):
+    """Marqueurs de saut (2026-12-12) : un bloc ::song/::part dont la méta
+    LOCALE propre (pas d'héritage) @page_break_before/@block_break_before est
+    'on' émet une pseudo-section marqueur placée avant son contenu. Les deux
+    actifs ensemble : seul 'pagebreak' (le parser a déjà émis le WARNING)."""
+    if blk.meta.get("page_break_before") == "on":
+        sections.append((cur_title, [], "pagebreak", None, None, None))
+    elif blk.meta.get("block_break_before") == "on":
+        sections.append((cur_title, [], "blockbreak", None, None, None))
+
+
 def _build_sections(song, spec):
     """Regroupe les blocs KKML en 4-uplets (section_title, content, kind,
     vocal_flat=None, lead_straddle=None), filtrés selon spec.render_sections.
@@ -1205,9 +1248,11 @@ def _build_sections(song, spec):
     last_tab_blk = None
     for blk in song.blocks:
         if blk.kind == "song":
+            _emit_break_markers(sections, blk, cur_title)
             cur_title = blk.label
             continue
         if blk.kind == "part":
+            _emit_break_markers(sections, blk, cur_title)
             continue    # sous-section de ::song : parsée, sans incidence layout (pour le moment)
         if blk.kind in ("block", "page"):
             # Marqueur de saut mega : conservé dans l'ordre du flux
@@ -1272,7 +1317,7 @@ def _build_sections(song, spec):
     # SECTION_KINDS = toutes). La section ::vocal rattachée à un ::tab voyage
     # dans le 4-uplet du tab (vocal_flat) : elle n'est conservée (rendée avec
     # son tab) que si le layout déclare aussi "vocal" — sinon tab sans vocal.
-    sections = [s for s in sections if s[2] in spec.render_sections]
+    sections = [s for s in sections if s[2] in spec.render_sections or s[2] in BREAK_KINDS]
     if "vocal" not in spec.render_sections or "melody" not in spec.render_sections:
         def _strip_attach(s):
             if s[2] != "tab":
@@ -1311,6 +1356,11 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
     tuning = song.meta.get("choshi", "本調子")
 
     sections = _build_sections(song, spec)
+
+    if (any(s[2] in BREAK_KINDS for s in sections)
+            and (layout == "horizontal" or (layout == "vertical" and not page_dans))):
+        print(f"kkml2svg: WARNING: @page_break_before/@block_break_before sans effet en layout "
+              f"{layout!r} sans pagination — ignorés", file=sys.stderr)
 
     # --- Pré-calcul des dimensions (constantes du spec, en unité native) --- #
     # Page libre (vertical/horizontal) : le hanmen = marges + padding
@@ -1540,36 +1590,55 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
     if page_dans:
         n_tab_cols = sum(len(s[1]) for s in prepared
                          if s[2] == "tab")
-        if n_tab_cols > page_dans:
+        if n_tab_cols > page_dans or any(s[2] in BREAK_KINDS for s in prepared):
             pages = []
-            remaining = list(prepared)
-            while any(len(s[1]) > 0 for s in remaining
-                     if s[2] == "tab"):
+            # débuts de segments forcés par @page_break_before/@block_break_before
+            # (2026-12-12) : index (dans prepared) de la 1re section suivant un marqueur
+            seg_starts = set()
+            seen_break = False
+            for si, s in enumerate(prepared):
+                if s[2] in BREAK_KINDS:
+                    seen_break = True
+                    continue
+                if seen_break:
+                    seg_starts.add(si)
+                    seen_break = False
+            remaining = list(enumerate(prepared))
+            while any(len(sec[1]) > 0 for _, sec in remaining
+                     if sec[2] == "tab"):
                 budget = page_dans
                 first = not pages
                 page_secs = []
                 new_remaining = []
-                for sec in remaining:
+                for k in range(len(remaining)):
+                    si, sec = remaining[k]
                     kind = sec[2]
                     data = sec[1]
+                    if kind in BREAK_KINDS:
+                        continue   # marqueur de saut consommé
                     if kind == "tab":
+                        if si in seg_starts and page_secs:
+                            # saut de page forcé avant cette section :
+                            # cette section et la suite passent à la page suivante
+                            new_remaining.extend(remaining[k:])
+                            break
                         take = min(budget, len(data))
                         if take > 0:
                             page_secs.append(_page_slice(sec, 0, take))
                             data = data[take:]
                             budget -= take
                         if data:
-                            new_remaining.append(_page_slice_rest(sec, data))
+                            new_remaining.append((si, _page_slice_rest(sec, data)))
                         else:
                             if take > 0:
-                                new_remaining.append((sec[0], [], sec[2], None, None, None))
+                                new_remaining.append((si, (sec[0], [], sec[2], None, None, None)))
                             else:
-                                new_remaining.append(sec)
+                                new_remaining.append((si, sec))
                     else:
                         # lyrics et sections non tab : sur la 1re page seulement
                         if first:
                             page_secs.append(sec)
-                        new_remaining.append(sec)
+                        new_remaining.append((si, sec))
                 if not any(s[1] for s in page_secs
                            if s[2] == "tab"):
                     break  # sécurité contre boucle infinie
@@ -2055,13 +2124,23 @@ def _render_chindami(song, sections, fs, marker=False, opts=None, spec=None):
     # Flux : aplatir les sections tab en colonnes de 12, avec vocal sync.
     tab_columns = []
     vocal_columns = []
+    col_pb = []          # saut de page forcé avant cette colonne (@page_break_before/@block_break_before ::song/::part, 2026-12-12)
+    pending_break = False
     for sec in sections:
         kind = sec[2]
         content = sec[1]
         vocal_lines = sec[3] if len(sec) > 3 else None
+        if kind in BREAK_KINDS:
+            pending_break = True
+            continue
         if kind == "tab":
             cols = _wrap_vertical(list(content), rows)
+            base = len(tab_columns)
             tab_columns.extend(cols)
+            col_pb.extend([False] * len(cols))
+            if pending_break and cols:
+                col_pb[base] = True
+            pending_break = False
             if vocal_lines:
                 vocal_columns.extend(_wrap_vertical(list(vocal_lines), rows))
             else:
@@ -2137,6 +2216,12 @@ def _render_chindami(song, sections, fs, marker=False, opts=None, spec=None):
         take = min(budget, remaining)
         page_frame_w = ((tab_right_first - title_extra_w - fx0) if first else frame_w)
         take = min(take, max(1, int(page_frame_w // spec.pile_w)))
+        # saut de page forcé (métas ::song/::part, 2026-12-12) : une colonne
+        # drapeautée commence toujours une nouvelle page
+        for k in range(i + 1, i + take):
+            if col_pb[k]:
+                take = k - i
+                break
         # dernière page de musique : remplir l'espace libre à gauche des
         # piles avec autant de colonnes de paroles qu'il en tient
         # (L + P + title_offset + 12 ≤ largeur utile du cadre)
@@ -2390,15 +2475,25 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
     tab_columns = []
     vocal_columns = []
     melody_columns = []
+    col_pb = []          # saut de page forcé avant cette colonne (@page_break_before/@block_break_before ::song/::part, 2026-12-12)
+    pending_break = False
     for sec in sections:
         kind = sec[2]
         content = sec[1]
         vocal_lines = sec[3] if len(sec) > 3 else None
         melody_lines = sec[5] if len(sec) > 5 else None
+        if kind in BREAK_KINDS:
+            pending_break = True
+            continue
         if kind == "tab":
             flat = list(content)
             cols = _wrap_vertical(flat, rows)
+            base = len(tab_columns)
             tab_columns.extend(cols)
+            col_pb.extend([False] * len(cols))
+            if pending_break and cols:
+                col_pb[base] = True
+            pending_break = False
             if vocal_lines:
                 vocal_columns.extend(_wrap_vertical(list(vocal_lines), rows))
             else:
@@ -2457,20 +2552,21 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
     # suivantes dédiées aux couplets (7 dans virtuels max par page).
     # Jamais de débordement du cadre, jamais de dan de musique perdu.
     music_pages = []
-    remaining = list(tab_columns)
-    remaining_vocal = list(vocal_columns)
-    remaining_melody = list(melody_columns)
+    remaining = list(range(len(tab_columns)))   # indices de colonnes restantes
     pi = 0
     while remaining:
         cap = first_cap if pi == 0 else spec.dans_per_block
-        take = remaining[:cap]
-        take_v = remaining_vocal[:cap] if remaining_vocal else [None] * len(take)
-        take_m = remaining_melody[:cap] if remaining_melody else [None] * len(take)
-        remaining = remaining[cap:]
-        if remaining_vocal:
-            remaining_vocal = remaining_vocal[cap:]
-        if remaining_melody:
-            remaining_melody = remaining_melody[cap:]
+        idxs = remaining[:cap]
+        # saut de page forcé (métas ::song/::part) : une colonne drapeautée
+        # commence toujours une nouvelle page
+        for j in idxs[1:]:
+            if col_pb[j]:
+                idxs = idxs[:idxs.index(j)]
+                break
+        take = [tab_columns[j] for j in idxs]
+        take_v = [vocal_columns[j] if j < len(vocal_columns) else None for j in idxs]
+        take_m = [melody_columns[j] if j < len(melody_columns) else None for j in idxs]
+        remaining = remaining[len(idxs):]
         music_pages.append((take, take_v, take_m))
         pi += 1
 
@@ -4769,6 +4865,12 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
     for sec_title, content, kind, vocal, lead, _mel in sections:
         if kind in ("block", "page"):
             stream.append(("__%s__" % kind,))
+            continue
+        if kind == "pagebreak":
+            stream.append(("__page__",))    # @page_break_before (méta ::song/::part)
+            continue
+        if kind == "blockbreak":
+            stream.append(("__block__",))   # @block_break_before
             continue
         if kind != "tab":
             continue

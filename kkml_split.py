@@ -105,6 +105,13 @@ def split_text(text, tool="kkml_split", warn=None, info=None):
         # morceaux est rajout\u00e9e par kkml_merge) -> round-trip split/merge byte-identique
         while content and not content[-1].strip():
             content.pop()
+        # métas local-only (@page_break_before/@block_break_before, 2026-12-12) :
+        # un saut avant le seul morceau d'un fichier splitté n'a pas de sens ->
+        # non promues en globales (sinon WARNING « localisable uniquement dans
+        # un bloc ::song/::part » au re-parsing)
+        local = [m for m in local
+                 if not re.match(r"\s*@(\w+)", m) or
+                 re.match(r"\s*@(\w+)", m).group(1) not in k.LOCAL_META_ONLY]
         metas = list(meta_lines) + list(local)
         if label is not None:
             # le label ::song devient le @title du morceau (remplac\u00e9 EN PLACE,
