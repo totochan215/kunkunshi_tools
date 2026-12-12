@@ -106,3 +106,5 @@ jobs:
         run: python3 tests/test_kinsoku.py
       - name: Lancer les tests de la GUI kkml_gui (commande kkml2svg, build portable)
         run: python3 tests/test_gui.py
+      - name: Lancer les tests de ::melody (parsing + rendu nomura)
+        run: python3 tests/test_melody.py
