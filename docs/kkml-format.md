@@ -107,7 +107,7 @@ Les lignes précédées du symbole \# (commentaire) sont ignorées.
 | `@cell_width`    | défaut du layout | Épaisseur des filets de cases, en pt. |
 | `@arrow_color`   | défaut du layout | Couleur des flèches de répétition (boucle instrumentale, boucle vocale) et des symboles vocaux (koedashi, koekiri), format HTML. |
 | `@arrow_width`   | défaut du layout | Épaisseur des flèches de boucles, en pt. |
-| `@rep_fill`      | `off`      | Remplissage des flèches de répétition instrumentale. `on` : remplies (couleur `@arrow_color`), `off` : creuses. *Ancien nom `@arrow_fill` accepté (alias).* |
+| `@rep_fill`      | `off`      | Remplissage des flèches de répétition instrumentale. `on` : remplies (couleur `@arrow_color`), `off` : creuses. |
 | `@vrep_fill`     | `off`      | Remplissage des disques de répétition vocale. `on` : remplis (couleur `@arrow_color`), `off` : creux. |
 | `@circle_width`  | défaut du layout | Épaisseur du cercle des 尺 (`@shaku_circled on`), nombre positif (pt). |
 | `@ruby_size`     | `50`       | Taille de police du ruby, en % de la taille de police. **Non utilisé à ce jour** (50 gravé en dur) |

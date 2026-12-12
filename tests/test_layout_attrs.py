@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests des attributs de design par mise en page, surchargeables par
 métadonnées KKML : @text_color @frame_color @frame_width @cell_color
-@cell_width @arrow_color @arrow_width @rep_fill @vrep_fill on|off (alias @arrow_fill = @rep_fill).
+@cell_width @arrow_color @arrow_width @rep_fill @vrep_fill on|off.
 
 Les défauts viennent du LayoutSpec de chaque mise en page (champs
 text_color/frame_color/frame_width/cell_color/cell_width/arrow_color/
@@ -82,7 +82,7 @@ assert 'fill="blue" stroke="blue" stroke-width="1.5"' in svg        # tête remp
 assert 'stroke="blue" stroke-width="1.5"' in svg                     # trait de la flèche
 print("OK métadonnées : @text_color (racine SVG), @cell_*, @arrow_* + @rep_fill on")
 
-# 4. @arrow_fill off (défaut) = têtes creuses ; couleur nommée acceptée
+# 4. @rep_fill off (défaut) = têtes creuses ; couleur nommée acceptée
 svg, _ = render("@title t\n@arrow_color blue\n@rep_fill off\n" + TAB, "vertical")
 assert 'fill="none" stroke="blue"' in svg and 'fill="blue"' not in svg
 svg, _ = render("@title t\n@text_color red\n" + TAB, "vertical")
@@ -107,7 +107,7 @@ print("OK @cell_width et @arrow_width indépendants")
 
 # 7. Valeurs invalides : WARNING + défaut du layout conservé
 svg, err = render("@title t\n@text_color pas-une-couleur!\n@cell_width abc\n"
-                  "@arrow_width -2\n@arrow_fill maybe\n@circle_width abc\n" + TAB, "vertical")
+                  "@arrow_width -2\n@rep_fill maybe\n@circle_width abc\n" + TAB, "vertical")
 assert err.count("WARNING") == 5, err
 assert 'fill="black"' in svg and '<svg fill=' not in svg
 assert 'stroke="#bbbbbb" stroke-width="0.75"' in svg
@@ -131,9 +131,7 @@ for key in ("@text_color #a00000", "@frame_color green", "@frame_width 3",
             "@arrow_width 1.5", "@rep_fill on", "@circle_width 2"):
     assert key in out, (key, out)
 assert c.clean(out) == out
-out_alias = c.clean("@format KKML\n@title t\n@arrow_fill on\n" + TAB)
-assert "@rep_fill on" in out_alias and "@arrow_fill" not in out_alias  # alias rectifié
-print("OK cleaner : métadonnées d'attributs conservées, idempotent")
+print("OK cleaner : métadonnées d'attributs conservées, idempotent (alias @arrow_fill supprimé 2026-12-11)")
 
 # 10. Modèle cadre/hanmen générique : cadre = marges depuis le bord de feuille,
 #     hanmen = cadre - padding ; frame_width = 0 -> cadre non tracé
