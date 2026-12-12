@@ -136,8 +136,8 @@ ne sont pas supportées par Portama. Dans ce cas, un JSON Portama est produit pa
 
     python3 kkml2portama.py morceau.kkml               # -> morceau.json
     python3 kkml2portama.py morceau.kkml -o out/x.json
-    python3 kkml2portama.py medley.kkml                # -> medley-1.json, medley-2.json, ...
-    cat morceau.kkml | python3 kkml2portama.py -       # stdin -> stdout (morceau simple)
+    python3 kkml2portama.py medley.kkml                # -> medley-1.json, ...
+    cat morceau.kkml | python3 kkml2portama.py -       # stdin -> stdout
 
 Gère : cellules -> paires de cellules (principale/straddle, `isSmall`), notes (PUA U+E000+),
 altérations, ornements uchi-utu/kaki-utu/nuchi-utu (`'`, `^`, `"`), yubii (㊀-㊃),
