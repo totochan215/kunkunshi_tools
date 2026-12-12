@@ -127,6 +127,14 @@ En cas de doublon, la section enfant prime sur la section parent, et la section 
 
 Les mises en page et/ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées. Les surcharges sont *globales* par construction.
 
+#### Alias rattrapés (fautes de saisie courantes)
+
+Ces anciennes graphies sont **acceptées au parsing** (INFO stderr) et **rectifiées par `kkml_clean`** en la forme canonique — elles ne figurent volontairement PAS dans le tableau principal ci-dessus :
+
+| Alias (typo) | Forme canonique |
+|---|---|
+| `@base_page` | `@page_base` |
+
 ## Sections
 
 ### Compilation nommée

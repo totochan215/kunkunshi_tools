@@ -526,17 +526,18 @@ SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
                    "songs": "song", "section": "song", "parts": "part"}
 
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
-# table volontairement VIDE (2026-12-11 : @tuning/@tuto_block/@arrow_fill/@trackCount
-# supprimés) — la remplir ici pour rattraper des fautes de saisie courantes
-# (une clé d’alias doit aussi figurer dans META_KEYS pour la forme collée).
-META_ALIASES = {}
+# à remplir pour rattraper des fautes de saisie courantes (une clé d’alias doit
+# aussi figurer dans META_KEYS pour la forme collée @cléValeur). Documentés dans
+# le tableau « Alias rattrapés » de docs/kkml-format.md — PAS dans le tableau
+# principal des métadonnées.
+META_ALIASES = {"base_page": "page_base"}   # 2026-12-12 : typo constatée en vrai
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée)
 META_KEYS = {"title", "choshi", "cols", "cells_per_dan", "layout", "marker", "show_dots",
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
              "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
              "dans_per_block",
-             "tuto_page_size", "kinsoku", "page_base",
+             "tuto_page_size", "kinsoku", "page_base", "base_page",
              "track_count", "vocal_track_count",
              "page_break_before", "block_break_before",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)

@@ -138,7 +138,19 @@ try:
 finally:
     del k.META_ALIASES["titre"]
     k.META_KEYS.discard("titre")
-assert k.META_ALIASES == {}
-print("OK mécanisme d'alias conservé (META_ALIASES vide, fonctionnel si rempli)")
+assert k.META_ALIASES == {"base_page": "page_base"}
+print("OK mécanisme d'alias conservé (fonctionnel si rempli)")
+
+# 11c. alias réel @base_page -> @page_base (2026-12-12) : rectifié au parsing (INFO)
+#      et par le cleaner
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    s = k.parse_kkml("@base_page 3\n::tab\n\u5408\n::\n")
+assert s.meta.get("page_base") == "3" and "base_page" not in s.meta, s.meta
+assert "@base_page" in err.getvalue()
+out = c.clean("@base_page 3\n::tab\n\u5408\n::\n")
+assert any(l.startswith("@page_base 3") for l in meta_lines(out)), meta_lines(out)
+assert not any(l.startswith("@base_page") for l in meta_lines(out))
+print("OK alias réel : @base_page -> @page_base (parsing + cleaner)")
 
 print("\nTous les tests d'ordre des métadonnées passent.")
