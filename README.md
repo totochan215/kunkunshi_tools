@@ -45,14 +45,14 @@ Exemple :
 - Métadonnées : `@title`, `@choshi`, `@cells_per_dan`, `@layout`, `@marker`, `@show_dots`, `@page_base`, `@speed`, `@author`,
   `@source`, `@shaku_circled`, `@shaku_sharp`, `@lyrics_size`, `@source` etc.
 - Sections :
+    - `::song` - morceau nommé au sein d'une compilation,
+    - `::part` - partie nommée au sein d'un morceau,
     - `::tab` — tablature, 1 figure par temps. `A` = 1 noire, `A/B` = 2 croches, `A:B` = shuffle de croches, `/B` note de tête, 
       `|:` `:|` = boucle instrumentale, `(:` `:)` = boucle vocale, `' " ^ v < s` = ornements (technique de jeu),
-    - `::vocal` — paroles en phonétique alignées sur la tablature,
+    - `::vocal` — chant en phonétique aligné sur la tablature,
+    - `::melody` - mélodie du chant alignée sur la tablature,
     - `::lyrics` — paroles complètes avec support éventuel du guide phonétique (ruby), sans alignement sur la tablature.
       Variantes : `::lyrics-kanji`, `::lyrics-ruby`, `::lyrics-kana`, `::lyrics-romaji`. `::lyrics` est un alias de `::lyrics-ruby`.
-
-*D'autres sections sont en cours de développement (`song::`, `part::`, `melody::`).*
-
 - Instructions : saut de page, saut de bloc, etc.
 
 Détail complet : [docs/notation.md](docs/notation.md) et [docs/kkml-format.md](docs/kkml-format.md).
