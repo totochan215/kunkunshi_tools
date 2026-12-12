@@ -269,7 +269,7 @@ La roadmap du projet et le contexte technique pour contributeurs/agents IA sont 
 ## Echantillons de fichiers
 
 ### Matériel de référence et de démonstration
-- [samples/kkml/](samples/kkml/) — fichiers KKML de référence : **chansons/medleys réels uniquement**, en forme canonique.
+- [samples/kkml/](samples/kkml/) — fichiers KKML de référence : de **chansons/compilations réelles uniquement**, en forme canonique.
 - [samples/portama-json/](samples/portama-json/) — fichiers Portama bruts en JSON de **chansons réelles uniquement**.
 
 ### Matériel de test
