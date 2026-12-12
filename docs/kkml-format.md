@@ -127,14 +127,6 @@ En cas de doublon, la section enfant prime sur la section parent, et la section 
 
 Les mises en page et/ou la ligne de commande peuvent surcharger certaines métadonnées, qui sont alors ignorées. Les surcharges sont *globales* par construction.
 
-#### Alias rattrapés (fautes de saisie courantes)
-
-Ces anciennes graphies sont **acceptées au parsing** (INFO stderr) et **rectifiées par `kkml_clean`** en la forme canonique — elles ne figurent volontairement PAS dans le tableau principal ci-dessus :
-
-| Alias (typo) | Forme canonique |
-|---|---|
-| `@base_page` | `@page_base` |
-
 ## Sections
 
 ### Compilation nommée
@@ -464,6 +456,15 @@ Au sein des sections `tab::`, les kandokoro étendus exprimés sous la forme d'u
 | `叱` (U+53F1)  | `ロ七`            |
 | `叭` (U+53ED)  | `ロ八`            |
 | `㕤` (U+3564)  | `ロ九`            |
+
+#### Alias de métadonnées rattrapés (fautes de saisie courantes)
+
+Ces graphies sont **acceptées au parsing** (INFO stderr) et **rectifiées par `kkml_clean`** en la forme canonique — elles ne figurent volontairement PAS dans les tableaux principaux :
+
+| Alias (typo) | Forme canonique |
+|---|---|
+| `@base_page` | `@page_base` |
+
 
 ## Carte d'événements et focus (`kkml2svg.py`)
 
