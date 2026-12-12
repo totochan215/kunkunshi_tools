@@ -551,6 +551,39 @@ LOCAL_META_ONLY = {"page_break_before", "block_break_before"}
 # Pseudo-sections marqueurs de saut émises par _build_sections pour ces métas
 # (comme ::block/::page, mais déclenchées par une méta de ::song/::part).
 BREAK_KINDS = ("pagebreak", "blockbreak")
+# Marge interbloc en layouts libres (vertical/horizontal) pour @block_break_before
+# (2026-12-12) : en vertical le nouveau bloc se loge à GAUCHE du précédent
+# (ordre de lecture droite->gauche), en horizontal EN-DESSOUS.
+FREE_BLOCK_GAP = 30
+
+
+def _split_break_pages(prepared):
+    """Coupe une liste de sections en pages aux marqueurs 'pagebreak'
+    (@page_break_before, 2026-12-12) — layouts libres : chaque page = un
+    fichier SVG. Les marqueurs sont consommés."""
+    pages, cur = [], []
+    for sec in prepared:
+        if sec[2] == "pagebreak":
+            pages.append(cur)
+            cur = []
+            continue
+        cur.append(sec)
+    pages.append(cur)
+    return pages
+
+
+def _split_break_blocks(page_secs):
+    """Coupe une page en blocs aux marqueurs 'blockbreak' (@block_break_before).
+    Retourne une liste de blocs (listes de sections, marqueurs consommés)."""
+    blocks, cur = [], []
+    for sec in page_secs:
+        if sec[2] == "blockbreak":
+            blocks.append(cur)
+            cur = []
+            continue
+        cur.append(sec)
+    blocks.append(cur)
+    return [b for b in blocks if b] or [[]]
 class Song:
     def __init__(self):
         self.meta = {}
@@ -1357,11 +1390,6 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
 
     sections = _build_sections(song, spec)
 
-    if (any(s[2] in BREAK_KINDS for s in sections)
-            and (layout == "horizontal" or (layout == "vertical" and not page_dans))):
-        print(f"kkml2svg: WARNING: @page_break_before/@block_break_before sans effet en layout "
-              f"{layout!r} sans pagination — ignorés", file=sys.stderr)
-
     # --- Pré-calcul des dimensions (constantes du spec, en unité native) --- #
     # Page libre (vertical/horizontal) : le hanmen = marges + padding
     # (padding 0 -> hanmen = marges, comportement historique).
@@ -1450,9 +1478,9 @@ def render_svg(song, cols=None, layout=None, cell_w=None, cell_h=None, font_size
                                 font_size, MARGIN_L, MARGIN_R, MARGIN_T, header_h,
                                 marker, opts, page_dans=page_dans, spec=spec)
     else:
-        svgs = [_render_horizontal(song, sections, cols, cell_w, cell_h,
-                                   font_size, MARGIN_L, MARGIN_R, MARGIN_T, header_h,
-                                   marker, opts, spec=spec)]
+        svgs = _render_horizontal(song, sections, cols, cell_w, cell_h,
+                                  font_size, MARGIN_L, MARGIN_R, MARGIN_T, header_h,
+                                  marker, opts, spec=spec)
 
     # Post-traitement : remplacer la police serif par défaut par le style choisi
     if font_family != 'serif':
@@ -1586,82 +1614,80 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
         mel = sec[5] if len(sec) > 5 else None
         return (sec[0], data, sec[2], vocal, lead, mel)
 
-    pages = [prepared]
-    if page_dans:
-        n_tab_cols = sum(len(s[1]) for s in prepared
-                         if s[2] == "tab")
-        if n_tab_cols > page_dans or any(s[2] in BREAK_KINDS for s in prepared):
-            pages = []
-            # débuts de segments forcés par @page_break_before/@block_break_before
-            # (2026-12-12) : index (dans prepared) de la 1re section suivant un marqueur
-            seg_starts = set()
-            seen_break = False
-            for si, s in enumerate(prepared):
-                if s[2] in BREAK_KINDS:
-                    seen_break = True
+    # --- Pagination (2026-12-12) ---
+    # pages = liste de pages ; page = liste de BLOCS ; bloc = liste de sections.
+    # @page_break_before coupe la PAGE (fichier SVG suivant, même sans page_dans) ;
+    # @block_break_before coupe le BLOC (vertical : bloc suivant à gauche du
+    # précédent, marge FREE_BLOCK_GAP ; horizontal : en-dessous).
+    pages = []
+    for seg in _split_break_pages(prepared):
+        if not page_dans:
+            pages.append(_split_break_blocks(seg))
+            continue
+        n_tab_cols = sum(len(s[1]) for s in seg if s[2] == "tab")
+        if n_tab_cols <= page_dans:
+            pages.append(_split_break_blocks(seg))
+            continue
+        remaining = list(seg)
+        while any(len(sec[1]) > 0 for sec in remaining
+                 if sec[2] == "tab"):
+            budget = page_dans
+            first = not pages
+            page_secs = []
+            new_remaining = []
+            for sec in remaining:
+                kind = sec[2]
+                data = sec[1]
+                if kind == "blockbreak":
+                    # marqueur de bloc : conservé dans la page courante (et
+                    # dans le reste, la coupure de bloc == coupure de page ici)
+                    if page_secs:
+                        page_secs.append(sec)
+                    new_remaining.append(sec)
                     continue
-                if seen_break:
-                    seg_starts.add(si)
-                    seen_break = False
-            remaining = list(enumerate(prepared))
-            while any(len(sec[1]) > 0 for _, sec in remaining
-                     if sec[2] == "tab"):
-                budget = page_dans
-                first = not pages
-                page_secs = []
-                new_remaining = []
-                for k in range(len(remaining)):
-                    si, sec = remaining[k]
-                    kind = sec[2]
-                    data = sec[1]
-                    if kind in BREAK_KINDS:
-                        continue   # marqueur de saut consommé
-                    if kind == "tab":
-                        if si in seg_starts and page_secs:
-                            # saut de page forcé avant cette section :
-                            # cette section et la suite passent à la page suivante
-                            new_remaining.extend(remaining[k:])
-                            break
-                        take = min(budget, len(data))
-                        if take > 0:
-                            page_secs.append(_page_slice(sec, 0, take))
-                            data = data[take:]
-                            budget -= take
-                        if data:
-                            new_remaining.append((si, _page_slice_rest(sec, data)))
-                        else:
-                            if take > 0:
-                                new_remaining.append((si, (sec[0], [], sec[2], None, None, None)))
-                            else:
-                                new_remaining.append((si, sec))
+                if kind == "tab":
+                    take = min(budget, len(data))
+                    if take > 0:
+                        page_secs.append(_page_slice(sec, 0, take))
+                        data = data[take:]
+                        budget -= take
+                    if data:
+                        new_remaining.append(_page_slice_rest(sec, data))
                     else:
-                        # lyrics et sections non tab : sur la 1re page seulement
-                        if first:
-                            page_secs.append(sec)
-                        new_remaining.append((si, sec))
-                if not any(s[1] for s in page_secs
-                           if s[2] == "tab"):
-                    break  # sécurité contre boucle infinie
-                pages.append(page_secs)
-                remaining = new_remaining
-                if len(pages) > 200:
-                    break  # sécurité
+                        if take > 0:
+                            new_remaining.append((sec[0], [], sec[2], None, None, None))
+                        else:
+                            new_remaining.append(sec)
+                else:
+                    # lyrics et sections non tab : sur la 1re page seulement
+                    if first:
+                        page_secs.append(sec)
+                    new_remaining.append(sec)
+            if not any(s[1] for s in page_secs
+                       if s[2] == "tab"):
+                break  # sécurité contre boucle infinie
+            pages.append(_split_break_blocks(page_secs))
+            remaining = new_remaining
+            if len(pages) > 200:
+                break  # sécurité
 
-    # Nombre max de colonnes d'une page (toutes pages : rendu à largeur
-    # constante, la page la plus large gouverne total_w)
-    max_cols = 1
+    # Largeur de contenu max d'une page (toutes pages : rendu à largeur
+    # constante, la page la plus large gouverne total_w) — somme des largeurs
+    # de blocs + marges interblocs FREE_BLOCK_GAP
+    group_w0 = cell_w + marker_w
+    max_content_w = group_w0
+    for page_blocks in pages:
+        bw = [max((len(s[1]) for s in blk if s[2] == "tab"), default=0) * group_w0
+              for blk in page_blocks]
+        max_content_w = max(max_content_w,
+                            sum(bw) + max(0, len(bw) - 1) * FREE_BLOCK_GAP)
     max_col_height = cells_per_dan
-    for page_secs in pages:
-        for items in page_secs:
-            kind = items[2]
-            data = items[1]
-            if kind == "tab":
-                max_cols = max(max_cols, len(data))
 
     # Calculer l'espace pour les paroles verticales
     # --- Rendu : un SVG complet par page --- #
     result = []
-    for page_secs in pages:
+    for page_blocks in pages:
+        page_secs = [s for blk in page_blocks for s in blk]
         lyrics_sections = [(s[0], s[1]) for s in page_secs if s[2] == "lyrics"]
         if lyrics_sections:
             n_verses = 0
@@ -1688,7 +1714,7 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
             lyrics_offset = 0
 
         group_w = cell_w + marker_w
-        total_w = max_cols * group_w + ml + mr + title_offset + lyrics_offset
+        total_w = max_content_w + ml + mr + title_offset + lyrics_offset
         total_h = header_h + mt + GAP_HEADER
 
         # estimer hauteur totale
@@ -1770,31 +1796,40 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
         # posé sur une cellule et non déduit de la dernière case remplie.
         do_end_circle = False
 
-        prev_kind = None
-        for si, items in enumerate(page_secs):
-            sec_title = items[0]
-            data = items[1]
-            kind = items[2]
-            vocal_data = items[3] if len(items) > 3 else None
-            lead = items[4] if len(items) > 4 else None
-            if sec_title:
-                out.append(f'<text x="{ml}" y="{y}" font-family="serif" '
-                           f'font-size="14" fill="#333">{escape(_unescape(sec_title))}</text>')
-                y += 20
+        # Blocs de tablature de DROITE à GAUCHE (ordre de lecture), marge
+        # FREE_BLOCK_GAP entre blocs (@block_break_before, 2026-12-12) ;
+        # chaque bloc démarre en haut de page (y réinitialisé).
+        x_right = total_w - mr - title_offset
+        for blk in page_blocks:
+            bw = max((len(s[1]) for s in blk if s[2] == "tab"), default=0) * group_w
+            tw_blk = x_right + mr + title_offset   # ancre droite du bloc pour _draw_vertical_tab
+            y = header_h + mt + GAP_HEADER
+            prev_kind = None
+            for si, items in enumerate(blk):
+                sec_title = items[0]
+                data = items[1]
+                kind = items[2]
+                vocal_data = items[3] if len(items) > 3 else None
+                lead = items[4] if len(items) > 4 else None
+                if sec_title:
+                    out.append(f'<text x="{ml}" y="{y}" font-family="serif" '
+                               f'font-size="14" fill="#333">{escape(_unescape(sec_title))}</text>')
+                    y += 20
 
-            is_last_tab = (si == last_tab_idx)
-            ec = do_end_circle and is_last_tab
+                is_last_tab = (si == last_tab_idx)
+                ec = do_end_circle and is_last_tab
 
-            if kind == "tab":
-                y = _draw_vertical_tab(out, data, cells_per_dan, ml, y,
-                                       cell_w, cell_h, fs, total_w, mr, marker_w,
-                                       title_offset, opts, end_circle=ec,
-                                       vocal_data=vocal_data, syllable_fs=SYLLABLE_FS,
-                                       lead=lead)
-                y += 6
-            else:  # lyrics — rendu vertical après la grille, ignoré ici
-                pass
-            prev_kind = kind
+                if kind == "tab":
+                    y = _draw_vertical_tab(out, data, cells_per_dan, ml, y,
+                                           cell_w, cell_h, fs, tw_blk, mr, marker_w,
+                                           title_offset, opts, end_circle=ec,
+                                           vocal_data=vocal_data, syllable_fs=SYLLABLE_FS,
+                                           lead=lead)
+                    y += 6
+                else:  # lyrics — rendu vertical après la grille, ignoré ici
+                    pass
+                prev_kind = kind
+            x_right -= bw + FREE_BLOCK_GAP
 
         # --- Paroles verticales à gauche de la grille --- #
         if lyrics_sections:
@@ -3469,6 +3504,17 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
                        fs, ml, mr, mt, header_h, marker=False, opts=None, spec=None):
     title = song.meta.get("title", "")
     tuning = song.meta.get("choshi", "本調子")
+    # @page_break_before (2026-12-12) : chaque page = un fichier SVG (récursion
+    # sur les sous-ensembles de sections coupés aux marqueurs 'pagebreak')
+    if any(s[2] == "pagebreak" for s in sections):
+        result = []
+        for p in _split_break_pages(sections):
+            if not any(s[2] == "tab" and s[1] for s in p):
+                continue
+            result.extend(_render_horizontal(song, p, cols, cell_w, cell_h,
+                                             fs, ml, mr, mt, header_h, marker=marker,
+                                             opts=opts, spec=spec))
+        return result
 
     prepared = []
     for items in sections:
@@ -3553,6 +3599,11 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
     total_h = header_h + mt + GAP_HEADER
     prev_kind = None
     for sec_title, data, kind, _v, *_r in prepared:
+        if kind == "blockbreak":
+            # @block_break_before (2026-12-12) : nouveau bloc EN-DESSOUS
+            total_h += FREE_BLOCK_GAP
+            prev_kind = kind
+            continue
         if sec_title:
             total_h += 22
         if kind in ("lyrics", "vocal") and prev_kind == "tab":
@@ -3632,6 +3683,11 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
 
     prev_kind = None
     for si, (sec_title, data, kind, vrows0, lead) in enumerate(prepared):
+        if kind == "blockbreak":
+            # @block_break_before (2026-12-12) : nouveau bloc EN-DESSOUS
+            y += FREE_BLOCK_GAP
+            prev_kind = kind
+            continue
         if kind in ("lyrics", "vocal") and prev_kind == "tab":
             y += GAP_TAB_LYRICS
         if sec_title:
@@ -3728,7 +3784,7 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
         prev_kind = kind
 
     out.append("</svg>")
-    return "\n".join(out)
+    return ["\n".join(out)]
 
 # --------------------------------------------------------------------------- #
 # 3c. Rendu tuto (tutoriels video) - horizontal, bloc de taille fixe en pixels

@@ -11,7 +11,8 @@ global du fichier, WARNING si les deux sont actifs (page gagne).
     pas d'héritage ::song -> ::part ;
   - rendu : nomura/chindami/mega/vertical(+page_dans) coupent la page au saut,
     mega block_break = nouveau bloc, tuto inchangé (1 section = 1 page déjà) ;
-  - vertical/horizontal sans pagination : WARNING « sans effet » ;
+  - layouts libres vertical/horizontal : pagebreak = fichier SVG suivant,
+    blockbreak = nouveau bloc (gauche en vertical, en-dessous en horizontal) ;
   - kkml_clean conserve la méta ; kkml_split ne la promeut pas en globale.
 
     python3 tests/test_breaks.py
@@ -99,20 +100,27 @@ print("OK 5. page_break_before coupe la page en nomura/chindami/mega/vertical")
 #    en mega, 1 page mais 2 blocs (marqueur __block__ dans le flux)
 bb = k.parse_kkml(medley("@block_break_before on\n"))
 assert len(k.render_svg(bb, layout="nomura")) == 2
+# 6b. les sauts ne changent pas le rendu sans marqueur (vertical/horizontal libres)
+for layout in ("vertical", "horizontal"):
+    assert k.render_svg(plain, layout=layout) == k.render_svg(k.parse_kkml(medley()), layout=layout)
 assert len(k.render_svg(bb, layout="mega")) == 1
 secs = k._build_sections(bb, k.LAYOUTS["mega"])
 assert any(s[2] == "blockbreak" for s in secs)
 print("OK 6. block_break_before actif hors mega (nomura: 2 pages ; mega: bloc séparé)")
 
-# 7. tuto : inchangé (chaque section a déjà sa page) ; vertical/horizontal sans
-#    pagination : WARNING « sans effet »
+# 7. tuto : inchangé (chaque section a déjà sa page) ; layouts libres :
+#    pagebreak = fichier SVG suivant (même sans page_dans), blockbreak =
+#    nouveau bloc (vertical : à gauche, horizontal : en-dessous, marge 30)
 assert len(k.render_svg(brk, layout="tuto")) == len(k.render_svg(plain, layout="tuto"))
 for layout in ("vertical", "horizontal"):
     err = io.StringIO()
     with contextlib.redirect_stderr(err):
-        k.render_svg(brk, layout=layout)
-    assert "sans effet" in err.getvalue(), layout
-print("OK 7. tuto inchangé ; vertical/horizontal sans pagination = WARNING")
+        n_plain = len(k.render_svg(plain, layout=layout))
+        n_brk = len(k.render_svg(brk, layout=layout))
+        n_bb = len(k.render_svg(bb, layout=layout))
+    assert "sans effet" not in err.getvalue(), layout
+    assert n_brk == 2 and n_plain == 1 and n_bb == 1, layout
+print("OK 7. tuto inchangé ; vertical/horizontal : pagebreak = nouveau fichier, blockbreak = nouveau bloc")
 
 # 8. kkml_clean conserve la méta locale ; kkml_split ne la promeut pas en globale
 out = c.clean(medley("@page_break_before on\n"))
