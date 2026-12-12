@@ -72,7 +72,8 @@ print("OK 1 : constantes globales META_ORDER / SECTION_KINDS")
 # 2. Constantes déclarées par layout
 for name in ("vertical", "horizontal"):
     assert k.LAYOUTS[name].meta_order == k.META_ORDER, name
-    assert k.LAYOUTS[name].render_sections == k.SECTION_KINDS, name
+    attendu = k.SECTION_KINDS + ("melody",) if name == "nomura" else k.SECTION_KINDS
+    assert k.LAYOUTS[name].render_sections == attendu, name
     assert k.LAYOUTS[name].render_koe is True and k.LAYOUTS[name].render_yubii is True
 t = k.LAYOUTS["tuto"]
 assert t.render_sections == ("tab", "vocal")
@@ -101,7 +102,8 @@ assert not hasattr(k.LAYOUTS["vertical"], "blocks")   # champ renommé tab_block
 assert not hasattr(k.LAYOUTS["vertical"], "max_dans")   # champ supprimé (remplacé par dans_per_block)
 print("OK modèle page->bloc->dan : writing_mode + page_dans_cap par layout (max_dans supprimé)")
 for name in ("nomura", "chindami", "mega"):
-    assert k.LAYOUTS[name].render_sections == k.SECTION_KINDS, name
+    attendu = k.SECTION_KINDS + ("melody",) if name == "nomura" else k.SECTION_KINDS
+    assert k.LAYOUTS[name].render_sections == attendu, name
     assert k.LAYOUTS[name].render_koe is True and k.LAYOUTS[name].render_yubii is True
 print("OK 2 : constantes déclarées dans chaque LayoutSpec")
 

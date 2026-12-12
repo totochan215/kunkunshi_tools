@@ -62,6 +62,9 @@ from dataclasses import dataclass, field
 # entière (女絃, 無名指, octave de 中 — traité 野村流, 増訂琉球音樂樂典 p. 14),
 
 POSITION_CHARS = set("合乙老下四上中尺工五六七八九十")
+# Caractères de kandokoro autorisés dans ::melody (liste étendue : positions de
+# base, préfixe d'octave 下, suffixes d'ornement/altération) ; les points . subdivisent.
+MELODY_KANDOKORO_CHARS = POSITION_CHARS | {"下", "♯", "♭", "'", '"', "^"}
 SPECIAL_CHARS = set("○〇▲Ⓡ□×◯・#")
 
 # Échelle du ruby par rapport à la taille de base : JIS X 4051 (base normative de
@@ -784,8 +787,32 @@ def parse_kkml(text):
                     if tk:
                         norm.append(tk)
                 current.lines.append(norm)
+            elif current.kind == "melody":
+                # Mélodie du chant : mêmes règles d'alignement que ::vocal,
+                # mais PAS de koedashi/koekiri ( ) : avertis + retirés.
+                norm = []
+                for tk in stripped.split():
+                    if tk in EMPTY_INPUT_VARIANTS:
+                        _info_input_variant(tk, EMPTY_TOKEN)
+                        norm.append(EMPTY_TOKEN)
+                        continue
+                    if "(" in tk or ")" in tk:
+                        _warn_once(f"'{tk}' : ( ) koedashi/koekiri non supportés dans ::melody, ignorés")
+                        tk = tk.replace("(", "").replace(")", "")
+                    for loop in (REPEAT_START, REPEAT_END):
+                        if loop in tk and not tk.startswith("(:") and not tk.endswith(":)"):
+                            _warn_once(f"'{tk}' : marqueur de boucle {loop!r} ignoré dans ::melody (réservé à ::tab)")
+                            tk = tk.replace(loop, '')
+                    bare = tk.replace(".", "").replace("-", "")
+                    if bare and any(c not in MELODY_KANDOKORO_CHARS for c in bare):
+                        _warn_once(f"'{tk}' : caractère non kandokoro dans ::melody "
+                                   f"({bare!r}) — liste étendue autorisée : positions, "
+                                   f"'下', suffixes d'ornement/altération")
+                    if tk:
+                        norm.append(tk)
+                current.lines.append(norm)
             else:
-                # Section de type inconnu (ex. ::melody, en cours de développement) :
+                # Section de type inconnu :
                 # contenu conservé tel quel (liste de tokens), ignoré au rendu
                 # tant que le layout ne le déclare pas dans render_sections.
                 current.lines.append(stripped.split())
@@ -983,7 +1010,8 @@ NOMURA = LayoutSpec(
     marker_ratio=1.0,             # sous-colonne marker = pleine case
     fs=26.0,
     cell_color="#333333", cell_width=0.6, arrow_color="#333333", arrow_width=0.6, page_no_fs=13,
-    meta_order=("choshi",))   # nomura : seule la colonne titre (titre, tempo, @choshi) affiche des méta
+    meta_order=("choshi",),   # nomura : seule la colonne titre (titre, tempo, @choshi) affiche des méta
+    render_sections=SECTION_KINDS + ("melody",))   # nomura : seule mise en page à rendre ::melody (3e tiers du marker)
 
 CHINDAMI = LayoutSpec(
     name="chindami", unit="pt",
@@ -1183,18 +1211,18 @@ def _build_sections(song, spec):
             continue    # sous-section de ::song : parsée, sans incidence layout (pour le moment)
         if blk.kind in ("block", "page"):
             # Marqueur de saut mega : conservé dans l'ordre du flux
-            sections.append((cur_title, [], blk.kind, None, None))
+            sections.append((cur_title, [], blk.kind, None, None, None))
             continue
         if blk.kind == "tab":
             flat = []
             for toks in blk.lines:
                 flat.extend(toks)
-            sections.append((cur_title, flat, "tab", None, getattr(blk, "leading_straddle", None)))
+            sections.append((cur_title, flat, "tab", None, getattr(blk, "leading_straddle", None), None))
             last_tab_index = len(sections) - 1
             last_tab_blk = blk
             cur_title = None
         elif blk.kind == "lyrics":
-            sections.append((cur_title, blk.lines, "lyrics", None, None))
+            sections.append((cur_title, blk.lines, "lyrics", None, None, None))
             cur_title = None
         elif blk.kind == "vocal":
             # Syllabes vocales : 1 token (séparé par espaces) = 1 syllabe.
@@ -1210,14 +1238,34 @@ def _build_sections(song, spec):
                     n = len(tab_toks)
                     padded = list(syls[:n]) + ["-"] * max(0, n - len(syls))
                     vocal_flat.extend(padded)
-                sec_title, tab_content, tab_kind, _, lead0 = sections[last_tab_index]
-                sections[last_tab_index] = (sec_title, tab_content, tab_kind, vocal_flat, lead0)
+                sec6 = sections[last_tab_index]
+                sec_title, tab_content, tab_kind, _, lead0 = sec6[0], sec6[1], sec6[2], sec6[3], sec6[4]
+                mel0 = sec6[5] if len(sec6) > 5 else None
+                sections[last_tab_index] = (sec_title, tab_content, tab_kind, vocal_flat, lead0, mel0)
             else:
                 # Pas de section ::tab précédente : aplatir tel quel (non rendu)
                 vocal_flat = []
                 for syls in blk.lines:
                     vocal_flat.extend(syls)
-                sections.append((cur_title, [], "vocal", vocal_flat, None))
+                sections.append((cur_title, [], "vocal", vocal_flat, None, None))
+            cur_title = None
+        elif blk.kind == "melody":
+            # ::melody s'aligne comme ::vocal (aplatissement avec padding par
+            # ligne de ::tab) ; rattachée au ::tab dans le 6e champ du uplet.
+            if last_tab_index >= 0 and last_tab_blk is not None:
+                melody_flat = []
+                for j, tab_toks in enumerate(last_tab_blk.lines):
+                    toks = blk.lines[j] if j < len(blk.lines) else []
+                    n = len(tab_toks)
+                    padded = list(toks[:n]) + ["-"] * max(0, n - len(toks))
+                    melody_flat.extend(padded)
+                sec6 = sections[last_tab_index]
+                sections[last_tab_index] = (sec6[0], sec6[1], sec6[2], sec6[3], sec6[4], melody_flat)
+            else:
+                melody_flat = []
+                for toks in blk.lines:
+                    melody_flat.extend(toks)
+                sections.append((cur_title, [], "melody", melody_flat, None, None))
             cur_title = None
 
     # Sections rendues : constante du layout (spec.render_sections, défaut =
@@ -1225,9 +1273,15 @@ def _build_sections(song, spec):
     # dans le 4-uplet du tab (vocal_flat) : elle n'est conservée (rendée avec
     # son tab) que si le layout déclare aussi "vocal" — sinon tab sans vocal.
     sections = [s for s in sections if s[2] in spec.render_sections]
-    if "vocal" not in spec.render_sections:
-        sections = [(s[0], s[1], s[2], None, s[4]) if s[2] == "tab" else s
-                    for s in sections]
+    if "vocal" not in spec.render_sections or "melody" not in spec.render_sections:
+        def _strip_attach(s):
+            if s[2] != "tab":
+                return s
+            return (s[0], s[1], s[2],
+                    s[3] if "vocal" in spec.render_sections else None,
+                    s[4] if len(s) > 4 else None,
+                    (s[5] if len(s) > 5 else None) if "melody" in spec.render_sections else None)
+        sections = [_strip_attach(s) for s in sections]
     return sections
 
 
@@ -2333,10 +2387,12 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
     # --- Flux : aplatir toutes les sections tab en colonnes de 12 --- #
     tab_columns = []
     vocal_columns = []
+    melody_columns = []
     for sec in sections:
         kind = sec[2]
         content = sec[1]
         vocal_lines = sec[3] if len(sec) > 3 else None
+        melody_lines = sec[5] if len(sec) > 5 else None
         if kind == "tab":
             flat = list(content)
             cols = _wrap_vertical(flat, rows)
@@ -2345,6 +2401,10 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
                 vocal_columns.extend(_wrap_vertical(list(vocal_lines), rows))
             else:
                 vocal_columns.extend([None] * len(cols))
+            if melody_lines:
+                melody_columns.extend(_wrap_vertical(list(melody_lines), rows))
+            else:
+                melody_columns.extend([None] * len(cols))
         elif kind == "vocal":
             vflat = []
             for toks in content:
@@ -2352,6 +2412,8 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
             vocal_columns.extend(_wrap_vertical(vflat, rows))
     if vocal_columns and len(vocal_columns) < len(tab_columns):
         vocal_columns += [None] * (len(tab_columns) - len(vocal_columns))
+    if melody_columns and len(melody_columns) < len(tab_columns):
+        melody_columns += [None] * (len(tab_columns) - len(melody_columns))
 
     # --- Sections lyrics (couplets) : lignes verticales (行) --- #
     lyrics_sections = [(s[0], s[1]) for s in sections if s[2] == "lyrics"]
@@ -2395,15 +2457,19 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
     music_pages = []
     remaining = list(tab_columns)
     remaining_vocal = list(vocal_columns)
+    remaining_melody = list(melody_columns)
     pi = 0
     while remaining:
         cap = first_cap if pi == 0 else spec.dans_per_block
         take = remaining[:cap]
         take_v = remaining_vocal[:cap] if remaining_vocal else [None] * len(take)
+        take_m = remaining_melody[:cap] if remaining_melody else [None] * len(take)
         remaining = remaining[cap:]
         if remaining_vocal:
             remaining_vocal = remaining_vocal[cap:]
-        music_pages.append((take, take_v))
+        if remaining_melody:
+            remaining_melody = remaining_melody[cap:]
+        music_pages.append((take, take_v, take_m))
         pi += 1
 
     # dans virtuels de couplets acceptés sur la dernière page de musique
@@ -2418,20 +2484,20 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
 
     pages = []          # (cols, vocal_cols, is_last, lyr_dans_here, lyr_col_offset)
     lyr_col_offset = 0
-    for mi, (mcols, mcols_v) in enumerate(music_pages):
+    for mi, (mcols, mcols_v, mcols_m) in enumerate(music_pages):
         is_last = (mi == len(music_pages) - 1) and lyr_left == 0
         here = lyr_here if mi == len(music_pages) - 1 else 0
-        pages.append((mcols, mcols_v, is_last, here, lyr_col_offset))
+        pages.append((mcols, mcols_v, mcols_m, is_last, here, lyr_col_offset))
         if here:
             lyr_col_offset += here * LYRICS_MAX_COLS
     if not music_pages:
         is_last = lyr_left == 0
-        pages.append(([], [], is_last, lyr_here, 0))
+        pages.append(([], [], [], is_last, lyr_here, 0))
         lyr_col_offset += lyr_here * LYRICS_MAX_COLS
     while lyr_left > 0:
         here = min(lyr_left, spec.dans_per_block)
         lyr_left -= here
-        pages.append(([], [], lyr_left == 0, here, lyr_col_offset))
+        pages.append(([], [], [], lyr_left == 0, here, lyr_col_offset))
         lyr_col_offset += here * LYRICS_MAX_COLS
 
     # --- Géométrie page --- #
@@ -2446,7 +2512,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
 
     result = []
     n_pages = len(pages)
-    for pi, (cols, cols_v, is_last, lyr_here, lyr_col_offset) in enumerate(pages):
+    for pi, (cols, cols_v, cols_m, is_last, lyr_here, lyr_col_offset) in enumerate(pages):
         has_title_col = (pi == 0 and (title or ("choshi" in spec.meta_order and tuning)))
         n_lyr_on_page = lyr_here
 
@@ -2501,6 +2567,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
         # 2. dans (cases + marker)
         for ci, col in enumerate(cols):
             vocal_col = cols_v[ci] if ci < len(cols_v) else None
+            melody_col = cols_m[ci] if ci < len(cols_m) else None
             gx = x_right - group_w
             # cases [gx, gx+cell_w], marker à DROITE [gx+cell_w, gx+group_w]
             nx = gx                     # bord gauche des cases
@@ -2601,6 +2668,32 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
                                     out.append(f'<text x="{sx}" y="{yy}" text-anchor="middle" '
                                                f'font-family="serif" font-size="{syl_fs}" '
                                                f'fill="#333">{escape(ch)}</text>')
+            # mélodie dans le marker : 3e tiers de la colonne (compté depuis la
+            # droite en vertical), centré horizontalement sur mx + marker_w/6 ;
+            # mêmes règles d'alignement que ::vocal (sous-parties j/n de la case,
+            # donc centré verticalement sur la syllabe correspondante).
+            if melody_col and marker_w > 0:
+                mel_fs = min(fs * 0.45, marker_w * 0.7)
+                for ri, mtok in enumerate(melody_col):
+                    if ri >= rows:
+                        break
+                    if not mtok or mtok == "-":
+                        continue
+                    cy = grid_y0 + ri * cell_h
+                    mxk = gx + cell_w + marker_w / 6
+                    elems = _vocal_elements(mtok)
+                    n = max(len(elems), 1)
+                    for j, el in enumerate(elems):
+                        my = cy + cell_h / 2 + cell_h * (j / n) + mel_fs / 3
+                        if el == "" and o.get('show_dots'):
+                            out.append(f'<text x="{mxk:g}" y="{my:g}" text-anchor="middle" '
+                                       f'font-family="serif" font-size="{mel_fs:g}" '
+                                       f'fill="#333">{chr(0x30FB)}</text>')
+                        else:
+                            for ch in el:
+                                out.append(f'<text x="{mxk:g}" y="{my:g}" text-anchor="middle" '
+                                           f'font-family="serif" font-size="{mel_fs:g}" '
+                                           f'fill="black">{escape(ch)}</text>')
             x_right -= (group_w + spec.dan_gap)
 
         # 3. paroles : lignes verticales (行) à gauche (dans virtuels de CETTE page)
@@ -3940,7 +4033,7 @@ def _tuto_tab_pages(sections, cols, page_dans, spec):
     tête '/B' de la section (None sauf sur le 1er chunk de la section)."""
     page = 1
     dan = 1
-    for sec_title, content, kind, vocal, lead in sections:
+    for sec_title, content, kind, vocal, lead, _mel in sections:
         if kind not in spec.render_sections:
             continue
         rows = _wrap_horizontal(content, cols)
@@ -4671,7 +4764,7 @@ def _render_mega(song, sections, marker=False, opts=None, page_dans=None, spec=N
     # ("__block__",) / ("__page__",) pour les sauts ::block / ::page
     stream = []
     sec_id = -1
-    for sec_title, content, kind, vocal, lead in sections:
+    for sec_title, content, kind, vocal, lead, _mel in sections:
         if kind in ("block", "page"):
             stream.append(("__%s__" % kind,))
             continue

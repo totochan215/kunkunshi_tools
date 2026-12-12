@@ -182,9 +182,14 @@ Le player applique `@rhythm`/`@rhythm_mode` **par morceau** sur la séquence exp
 
 ### Mélodie du chant
 
-`::melody` 
-
-TODO:
+`::melody` — mélodie du chant, alignée sur `::vocal` (mêmes règles d'alignement :
+aplatissement avec padding par ligne de `::tab`). 1 kandokoro par syllabe ; liste étendue
+autorisée (positions de base, `下`, suffixes d'ornement/altération — dont les kandokoro
+de chant de hauteur inférieure à 合) ; tout autre caractère → WARNING au parsing.
+PAS de koedashi/koekiri `(` `)` dans `::melody` (WARNING + retirés).
+Rendu : **layout `nomura` uniquement** pour l'instant — kandokoro dans le 3e tiers de
+la colonne marker (compté depuis la droite), centré horizontalement sur le milieu de ce tiers,
+centré verticalement sur la syllabe `::vocal` correspondante.
 
 `::` ferme la section courante.
 
