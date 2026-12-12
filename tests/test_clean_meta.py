@@ -123,4 +123,22 @@ with contextlib.redirect_stderr(err):
 assert any("tuto_block" in l for l in meta_lines(out)) and "renommé" not in err.getvalue()
 print("OK alias @tuto_block supprimé : non rectifié, ignoré")
 
+# 11b. le MÉCANISME d'alias est conservé (META_ALIASES = {}, vide) : un alias
+# déclaré là est rectifié au parsing (info stderr) et par le cleaner
+k.META_ALIASES["titre"] = "title"
+k.META_KEYS.add("titre")
+try:
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        s = k.parse_kkml("@titre x\n::tab\n\u5408\n::\n")
+    assert s.meta.get("title") == "x" and "titl" not in s.meta, s.meta
+    assert "@titre" in err.getvalue()
+    out = c.clean("@titre x\n::tab\n\u5408\n::\n")
+    assert "@title x" in meta_lines(out) and not any(l.startswith("@titre") for l in meta_lines(out))
+finally:
+    del k.META_ALIASES["titre"]
+    k.META_KEYS.discard("titre")
+assert k.META_ALIASES == {}
+print("OK mécanisme d'alias conservé (META_ALIASES vide, fonctionnel si rempli)")
+
 print("\nTous les tests d'ordre des métadonnées passent.")

@@ -122,6 +122,9 @@ def clean(text):
                 if key.startswith(mk) and len(key) > len(mk):
                     key = mk
                     break
+        if key in k.META_ALIASES:
+            info(f"@{key} renommé en @{k.META_ALIASES[key]}")
+            key = k.META_ALIASES[key]
         if key == "cols":
             key = "cells_per_dan"
         if key not in file_keys:

@@ -513,6 +513,12 @@ LYRICS_VARIANTS = {"lyrics-kanji", "lyrics-romaji", "lyrics-kana", "lyrics-ruby"
 SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
                    "songs": "song", "section": "song", "parts": "part"}
 
+# Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
+# table volontairement VIDE (2026-12-11 : @tuning/@tuto_block/@arrow_fill/@trackCount
+# supprimés) — la remplir ici pour rattraper des fautes de saisie courantes
+# (une clé d’alias doit aussi figurer dans META_KEYS pour la forme collée).
+META_ALIASES = {}
+
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée)
 META_KEYS = {"title", "choshi", "cols", "cells_per_dan", "layout", "marker", "show_dots",
              "lyrics_size", "lyr_blocks", "genre", "author", "composer", "lyricist",
@@ -594,6 +600,10 @@ def parse_kkml(text):
                     key = mk
                     break
         if m and not stripped.startswith("::"):
+            if key in META_ALIASES:
+                # alias d’ancien nom : rectifié par le cleaner
+                _info_input_variant("@" + key, "@" + META_ALIASES[key])
+                key = META_ALIASES[key]
             if current is not None and current.kind in ("song", "part"):
                 # métadonnée LOCALE d'un bloc ::song/::part (portée « état courant »,
                 # roadmap 2026-12-09) : stockée dans le bloc, PAS dans song.meta
