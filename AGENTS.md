@@ -295,6 +295,8 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 - ⬜ (2026-12-12) **`::melody` → 2e piste MIDI dans kkml2mid** (proposé par l'utilisateur) : la mélodie du chant émise sur une piste séparée avec un program change **flûte (GM 74) ou shakuhachi (GM 79)** au choix (ex. `--melody-program 79`) ; piste 0 (tempo) et piste 1 (sanshin) inchangées.
 
+- ⬜ (2026-12-12) **Métronome sur une piste MIDI séparée, instrument « samba » (proposé par l'utilisateur)** : les clics de métronome (count-in + temps de la lecture, même grille que B8/B9) émis sur une **3e piste MIDI** avec un son de **castagnettes d'Okinawa (samba)** — program change GM 116 (Castanets) ou, mieux, **samples faits sur mesure** (mêmes mécanismes que `--samples` : banque locale de MP3 de samba, embarqués/rejoués par pitch-shift comme gen05, ou repli Karplus-Strong) ; à articuler avec l'entrée `::melody` → 2e piste ci-dessus (piste 0 = tempo, piste 1 = sanshin, piste 2 = mélodie, piste 3 = métronome samba).
+
 ### Phase D — Vidéo didactique
 
 - ⬜ D1 kkml2video.py : boucle de frames (--focus n → SVG), rastérisation via le même moteur que kkml2pdf.py (rsvg-convert/inkscape/cairosvg, détection auto), assemblage ffmpeg, piste audio (MIDI rendu ou interprétation enregistrée) ; ❓ décision : ffmpeg requis chez l'utilisateur ;
