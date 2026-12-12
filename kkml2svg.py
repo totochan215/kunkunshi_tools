@@ -784,6 +784,11 @@ def parse_kkml(text):
                     if tk:
                         norm.append(tk)
                 current.lines.append(norm)
+            else:
+                # Section de type inconnu (ex. ::melody, en cours de développement) :
+                # contenu conservé tel quel (liste de tokens), ignoré au rendu
+                # tant que le layout ne le déclare pas dans render_sections.
+                current.lines.append(stripped.split())
             i += 1
             continue
 
