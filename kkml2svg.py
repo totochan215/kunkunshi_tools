@@ -7320,7 +7320,10 @@ def main():
                          "(échantillons sanshin Portama /editor/MP3/CFC, cordes grave/milieu/aiguë) ; "
                          "embarqués en base64 dans le HTML (file://-safe : décodés par atob + "
                          "decodeAudioData, aucun fetch) et joués par playbackRate = 2^((midi − hauteur "
-                         "de l’échantillon gen05)/12). Échantillon absent ou sans synchro MPEG = WARNING + corde en "
+                         "de l’échantillon gen05)/12) — hauteurs attendues, fixées dans SAMPLE_MIDI : "
+                         "C05.mp3 = 老 mi3 (MIDI 64), B05.mp3 = 中 la3 (69), A05.mp3 = 五 ré4 (74), enregistrées "
+                         "en 本調子 chogen 5 (C3 = 60), un seul coup de corde par fichier (voir "
+                         "docs/kkml-format.md). Échantillon absent ou sans synchro MPEG = WARNING + corde en "
                          "Karplus-Strong. Ignoré sans --player")
     args = ap.parse_args()
 

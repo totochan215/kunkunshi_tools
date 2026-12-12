@@ -81,6 +81,8 @@ Rend un fichier **KKML** sous forme d'**un ou plusieurs fichier(s) SVG**, en app
 
 Options CLI : `-o/--output`, `-c/--cells-per-dan`, `-l/--layout vertical|horizontal|nomura|chindami|tuto|mega`, `--kinsoku simple|strict|off`, `-F/--focus 0|n|t:x` (layout `tuto` uniquement : produit un seul fichier `<base>-focus-<n>.svg` avec un rectangle autour de la note sélectionnée), `--focus-color COULEUR`, `--events-map FICHIER.json` (produit une carte d'événements n↔t, voir [docs/kkml-format.md](docs/kkml-format.md#carte-dévénements-et-focus-kkml2svgpy)), `--player` (produit un lecteur interactif en HTML), `--samples DIR` (banque de sons de sanshin à embarquer dans le player).
 
+Banque de sons personnelle pour le player (`--samples DIR`) : un dossier contenant `C05.mp3`, `B05.mp3`, `A05.mp3` (cordes grave/milieu/aiguë) — ce sont les positions gen05 老/中/五 (pas les cordes à vide), enregistrées en 本調子 chogen 5 aux hauteurs fixes MIDI 64/69/74 ; sans `--samples`, le player synthétise le son en Karplus-Strong. Détail du format attendu : [docs/kkml-format.md](docs/kkml-format.md).
+
 ### kkml_gui.py
 
 Petite **interface graphique à onglets** (tkinter, bibliothèque standard) pour piloter les outils KKML sans ligne de commande, avec le journal en direct :
