@@ -2673,7 +2673,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
             # d'alignement que ::vocal (sous-parties j/n de la case, donc centré
             # verticalement sur la syllabe correspondante).
             if melody_col and marker_w > 0:
-                mel_fs = min(fs * 0.45, marker_w * 0.7)
+                mel_fs = min(9.0, marker_w * 0.55)   # même fs que les syllabes ::vocal (syl_fs)
                 for ri, mtok in enumerate(melody_col):
                     if ri >= rows:
                         break

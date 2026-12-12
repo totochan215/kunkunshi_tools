@@ -70,15 +70,16 @@ SRC = ("@title t\n::tab\n合 四\n::\n::vocal\nあ い\n::\n::melody\n五 合\n:
        "::lyrics\nテスト\n::\n")
 svgs = k.render_svg(k.parse_kkml(SRC), layout="nomura")
 svg = svgs[0] if isinstance(svgs, list) else svgs
-texts = [(float(x), float(y), t) for x, y, t in
-         re.findall(r'<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</text>', svg)]
-five = [(x, y) for x, y, t in texts if t == "五"]
-a = [(x, y) for x, y, t in texts if t == "あ"]
+texts = [(float(x), float(y), float(fs), t) for x, y, fs, t in
+         re.findall(r'<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)</text>', svg)]
+five = [(x, y, fs) for x, y, fs, t in texts if t == "五"]
+a = [(x, y, fs) for x, y, fs, t in texts if t == "あ"]
 assert len(five) == 1 and len(a) == 1, (five, a)
 assert five[0][0] > a[0][0], "melody devrait être à droite du vocal (tiers droit vs tiers gauche)"
 assert abs(five[0][1] - a[0][1]) < 3, "melody centré en vertical sur la syllabe ::vocal"
+assert five[0][2] == a[0][2], f"melody et vocal devraient avoir la même fs ({five[0][2]} vs {a[0][2]})"
 print(f"OK 4 nomura : 五 en tiers droit du marker (x={five[0][0]:.1f} > vocal x={a[0][0]:.1f}), "
-      f"aligné en y sur あ")
+      f"aligné en y sur あ, même fs={five[0][2]:g} pt")
 
 # 5. autres layouts : ::melody non rendu
 sv = k.render_svg(k.parse_kkml(SRC), layout="vertical")
