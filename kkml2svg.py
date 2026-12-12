@@ -515,8 +515,8 @@ SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
 
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
-META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
-                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
+META_ALIASES = {"tuning": "choshi",
+                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
@@ -528,7 +528,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "track_count", "vocal_track_count",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
-             "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
+             "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width",
              # compatibilité Portama (valeurs stockées telles quelles dans song.meta)
              "musicno", "chogen", "base_note",
              "rhythm", "rhythm_mode"}   # @rythm/@rythm_mode legacy supprimés 2026-12-10
@@ -540,7 +540,7 @@ LOCAL_META_EXCLUDED = {"choshi", "tuning", "cols", "cells_per_dan", "layout", "m
                        "tuto_block", "tuto_page_size", "page_base", "font_style", "lyr_blocks",
                        "kinsoku", "text_color", "frame_color", "frame_width", "cell_color",
                        "cell_width", "arrow_color", "arrow_width", "rep_fill", "vrep_fill",
-                       "circle_width", "arrow_fill", "alt_pos"}   # track_count/vocal_track_count : PAS exclus -> portée hiérarchique par ::song
+                       "circle_width", "alt_pos"}   # track_count/vocal_track_count : PAS exclus -> portée hiérarchique par ::song
 class Song:
     def __init__(self):
         self.meta = {}
