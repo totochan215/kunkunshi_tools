@@ -297,6 +297,8 @@ les priorités du projet. Statuts : ✅ fait · 🚧 en cours · ⬜ à faire ·
 
 - ⬜ (2026-12-12) **Métronome sur une piste MIDI séparée, instrument « samba » (proposé par l'utilisateur)** : les clics de métronome (count-in + temps de la lecture, même grille que B8/B9) émis sur une **3e piste MIDI** avec un son de **castagnettes d'Okinawa (samba)** — program change GM 116 (Castanets) ou, mieux, **samples faits sur mesure** (mêmes mécanismes que `--samples` : banque locale de MP3 de samba, embarqués/rejoués par pitch-shift comme gen05, ou repli Karplus-Strong) ; à articuler avec l'entrée `::melody` → 2e piste ci-dessus (piste 0 = tempo, piste 1 = sanshin, piste 2 = mélodie, piste 3 = métronome samba).
 
+- ⬜ (2026-12-12) **Importer une mélodie simple depuis un fichier MIDI** (proposé par l'utilisateur) : outil type `mid2kkml` (inverse de kkml2mid) lisant une piste MIDI **monophonique simple** (une note à la fois) et la convertissant en section `::melody` (kandokoro) — alignée sur le `::vocal`/`::tab` existant, ou avec génération d'un `::tab` minimal ; inverse de l'entrée « `::melody` → 2e piste MIDI » ci-dessus. À articuler avec C2 (calibration des hauteurs) et la validation `MELODY_KANDOKORO_CHARS` (2026-12-11).
+
 ### Phase D — Vidéo didactique
 
 - ⬜ D1 kkml2video.py : boucle de frames (--focus n → SVG), rastérisation via le même moteur que kkml2pdf.py (rsvg-convert/inkscape/cairosvg, détection auto), assemblage ffmpeg, piste audio (MIDI rendu ou interprétation enregistrée) ; ❓ décision : ffmpeg requis chez l'utilisateur ;
