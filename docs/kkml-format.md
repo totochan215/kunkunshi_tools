@@ -187,9 +187,10 @@ aplatissement avec padding par ligne de `::tab`). 1 kandokoro par syllabe ; list
 autorisée (positions de base, `下`, suffixes d'ornement/altération — dont les kandokoro
 de chant de hauteur inférieure à 合) ; tout autre caractère → WARNING au parsing.
 PAS de koedashi/koekiri `(` `)` dans `::melody` (WARNING + retirés).
-Rendu : **layout `nomura` uniquement** pour l'instant — kandokoro dans le 3e tiers de
-la colonne marker (compté depuis la droite), centré horizontalement sur le milieu de ce tiers,
-centré verticalement sur la syllabe `::vocal` correspondante.
+Rendu : **layout `nomura` uniquement** pour l'instant — la colonne marker est divisée
+en 3 tiers : `::vocal` dans le tiers GAUCHE, `::melody` dans le tiers DROIT (3e tiers),
+centré horizontalement sur le milieu de son tiers et verticalement sur la syllabe
+`::vocal` correspondante ; le tiers central est réservé à un futur codage de la technique de chant.
 
 `::` ferme la section courante.
 

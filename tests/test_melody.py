@@ -75,9 +75,9 @@ texts = [(float(x), float(y), t) for x, y, t in
 five = [(x, y) for x, y, t in texts if t == "五"]
 a = [(x, y) for x, y, t in texts if t == "あ"]
 assert len(five) == 1 and len(a) == 1, (five, a)
-assert five[0][0] < a[0][0], "melody devrait être à gauche du vocal (3e tiers vs centre)"
+assert five[0][0] > a[0][0], "melody devrait être à droite du vocal (tiers droit vs tiers gauche)"
 assert abs(five[0][1] - a[0][1]) < 3, "melody centré en vertical sur la syllabe ::vocal"
-print(f"OK 4 nomura : 五 en 3e tiers du marker (x={five[0][0]:.1f} < vocal x={a[0][0]:.1f}), "
+print(f"OK 4 nomura : 五 en tiers droit du marker (x={five[0][0]:.1f} > vocal x={a[0][0]:.1f}), "
       f"aligné en y sur あ")
 
 # 5. autres layouts : ::melody non rendu

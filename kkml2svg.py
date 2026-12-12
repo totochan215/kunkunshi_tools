@@ -2632,7 +2632,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
                     if not syllable or syllable == "-":
                         continue
                     cy = grid_y0 + ri * cell_h
-                    sx = gx + cell_w + marker_w / 2
+                    sx = gx + cell_w + marker_w / 6   # tiers gauche du marker (centre = codage technique de chant, ultérieur)
                     elems = _vocal_elements(syllable)
                     n = max(len(elems), 1)
                     # Bornes de chant ( ) : ○/□ DANS la case (bord droit), alignés
@@ -2668,10 +2668,10 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
                                     out.append(f'<text x="{sx}" y="{yy}" text-anchor="middle" '
                                                f'font-family="serif" font-size="{syl_fs}" '
                                                f'fill="#333">{escape(ch)}</text>')
-            # mélodie dans le marker : 3e tiers de la colonne (compté depuis la
-            # droite en vertical), centré horizontalement sur mx + marker_w/6 ;
-            # mêmes règles d'alignement que ::vocal (sous-parties j/n de la case,
-            # donc centré verticalement sur la syllabe correspondante).
+            # mélodie dans le marker : 3e tiers de la colonne = tiers DROIT,
+            # centré horizontalement sur mx + 5*marker_w/6 ; mêmes règles
+            # d'alignement que ::vocal (sous-parties j/n de la case, donc centré
+            # verticalement sur la syllabe correspondante).
             if melody_col and marker_w > 0:
                 mel_fs = min(fs * 0.45, marker_w * 0.7)
                 for ri, mtok in enumerate(melody_col):
@@ -2680,7 +2680,7 @@ def _render_nomura(song, sections, fs, marker=False, opts=None, spec=None):
                     if not mtok or mtok == "-":
                         continue
                     cy = grid_y0 + ri * cell_h
-                    mxk = gx + cell_w + marker_w / 6
+                    mxk = gx + cell_w + 5 * marker_w / 6   # tiers droit du marker
                     elems = _vocal_elements(mtok)
                     n = max(len(elems), 1)
                     for j, el in enumerate(elems):
