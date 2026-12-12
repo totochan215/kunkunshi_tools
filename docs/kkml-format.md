@@ -56,7 +56,6 @@ début et de fin du chant.>
 ::melody
 <mélodie de du chant alignée sur vocal::, en utilisant le même système de notation
 musicale que la tablature. Système inspiré des ouvrages Nomura-ryu.>
-TODO:
 ::
 
 ::lyrics
