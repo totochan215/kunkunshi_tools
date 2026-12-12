@@ -28,14 +28,14 @@ def meta_lines(out):
 
 
 # 1. format/version/title en premier (si présents), puis ordre du fichier
-src = "@tuning 本調子\n@title t\n@source S\n@version 0.1\n@format KKML\n::tab\n合 工\n::\n"
+src = "@choshi 本調子\n@title t\n@source S\n@version 0.1\n@format KKML\n::tab\n合 工\n::\n"
 out = c.clean(src)
 assert meta_lines(out) == ["@format KKML", "@version 0.1", "@title t",
                            "@choshi 本調子", "@source S"], meta_lines(out)
 print("OK @format/@version/@title en premier, puis ordre du fichier")
 
 # 2. métadonnées éparpillées (y compris après les sections) -> toutes en haut
-src = "::tab\n合 工\n::\n@tuning 本調子\n@title t\n::lyrics\n一、x\n::\n"
+src = "::tab\n合 工\n::\n@choshi 本調子\n@title t\n::lyrics\n一、x\n::\n"
 out = c.clean(src)
 ml = meta_lines(out)
 assert ml == ["@format KKML", "@title t", "@choshi 本調子"], ml
@@ -43,7 +43,7 @@ assert all(out.index(ln) < out.index("::tab") for ln in ml), out
 print("OK métadonnées regroupées en haut, @title en tête, puis ordre du fichier")
 
 # 3. sans format/version/title -> ordre du fichier pur
-src = "@source S\n@tuning 本調子\n@author A\n::tab\n合\n::\n"
+src = "@source S\n@choshi 本調子\n@author A\n::tab\n合\n::\n"
 out = c.clean(src)
 assert meta_lines(out) == ["@format KKML", "@source S", "@choshi 本調子", "@author A"], meta_lines(out)
 print("OK sans @format/@version/@title : ordre du fichier conservé")
@@ -57,7 +57,7 @@ assert "合 工\n工 工" in out  # repli à 2 cellules/ligne appliqué
 print("OK @layout/@cells_per_dan/@dans_per_page préservés, ordre du fichier")
 
 # 5. dédup : une seule ligne par clé, position de la première occurrence
-src = "@tuning A\n@title t\n@tuning B\n::tab\n合\n::\n"
+src = "@choshi A\n@title t\n@choshi B\n::tab\n合\n::\n"
 out = c.clean(src)
 ml = meta_lines(out)
 assert ml[0] == "@format KKML" and ml[1] == "@title t" and sum(ln.startswith("@choshi") for ln in ml) == 1, ml
@@ -69,9 +69,9 @@ assert meta_lines(out) == ["@format KKML", "@cells_per_dan 2"], meta_lines(out)
 print("OK @cols renommé en @cells_per_dan")
 
 # 7. idempotence
-for src in ("@tuning 本調子\n@title t\n@source S\n@version 0.1\n@format KKML\n::tab\n合 工\n::\n",
+for src in ("@choshi 本調子\n@title t\n@source S\n@version 0.1\n@format KKML\n::tab\n合 工\n::\n",
             "@cells_per_dan 2\n@layout tuto\n@title t\n::tab\n合 工 工 工\n::\n",
-            "@source S\n@tuning 本調子\n::tab\n合\n::\n"):
+            "@source S\n@choshi 本調子\n::tab\n合\n::\n"):
     o1 = c.clean(src)
     assert c.clean(o1) == o1, f"non idempotent:\n{o1}\n---\n{c.clean(o1)}"
 print("OK idempotence cleaner(cleaner(x)) == cleaner(x)")
@@ -102,28 +102,43 @@ assert meta_lines(out)[:2] == ["@format KKML", "@title t"], meta_lines(out)
 assert c.clean(c.clean("@title t\n::tab\n合 工\n::\n")) == c.clean("@title t\n::tab\n合 工\n::\n")
 print("OK @format KKML ajouté si absent, en première ligne, idempotent")
 
-# 10. alias @tuning -> @choshi rectifié par le cleaner (info stderr), y compris collé
+# 10. alias @tuning SUPPRIMÉ (2026-12-11) : plus rectifié, ignoré au parsing
 err = io.StringIO()
 with contextlib.redirect_stderr(err):
     out = c.clean("@tuning 本調子\n::tab\n合\n::\n")
-assert meta_lines(out) == ["@format KKML", "@choshi 本調子"], meta_lines(out)
-assert "renommé en @choshi" in err.getvalue(), err.getvalue()
-out = c.clean("@tuning二揚げ\n::tab\n合\n::\n")
-assert "@choshi 二揚げ" in meta_lines(out), meta_lines(out)
-assert c.clean(out) == out
-print("OK alias @tuning rectifié en @choshi (info stderr), forme collée comprise, idempotent")
+assert any(l.startswith("@tuning ") for l in meta_lines(out)), meta_lines(out)
+assert "renommé" not in err.getvalue(), err.getvalue()
+with contextlib.redirect_stderr(io.StringIO()):
+    s = k.parse_kkml("@tuning 本調子\n::tab\n合\n::\n")
+assert "choshi" not in s.meta and s.meta.get("tuning") == "本調子", s.meta
+print("OK alias @tuning supprimé : non rectifié, clé ignorée (conservée telle quelle)")
 
-# 11. alias @tuto_block -> @tuto_page_size : accepté au parsing (info), rectifié par le cleaner
+# 11. alias @tuto_block SUPPRIMÉ (2026-12-11) : plus rectifié, ignoré au parsing
+with contextlib.redirect_stderr(io.StringIO()):
+    song = k.parse_kkml("@tuto_block 800x600\n::tab\n合\n::\n")
+assert "tuto_page_size" not in song.meta and song.meta.get("tuto_block") == "800x600", song.meta
 err = io.StringIO()
 with contextlib.redirect_stderr(err):
-    song = k.parse_kkml("@tuto_block 800x600\n::tab\n\u5408\n::\n")
-assert song.meta.get("tuto_page_size") == "800x600" and "tuto_block" not in song.meta
-assert "@tuto_block" in err.getvalue() and "@tuto_page_size" in err.getvalue()
-err = io.StringIO()
-with contextlib.redirect_stderr(err):
-    out = c.clean("@tuto_block 800x600\n@title t\n::tab\n\u5408\n::\n")
-assert "@tuto_page_size 800x600" in meta_lines(out) and not any("tuto_block" in l for l in meta_lines(out))
-assert "renommé en @tuto_page_size" in err.getvalue(), err.getvalue()
-print("OK alias @tuto_block rectifié en @tuto_page_size (info stderr, parsing + cleaner)")
+    out = c.clean("@tuto_block 800x600\n@title t\n::tab\n合\n::\n")
+assert any("tuto_block" in l for l in meta_lines(out)) and "renommé" not in err.getvalue()
+print("OK alias @tuto_block supprimé : non rectifié, ignoré")
+
+# 11b. le MÉCANISME d'alias est conservé (META_ALIASES = {}, vide) : un alias
+# déclaré là est rectifié au parsing (info stderr) et par le cleaner
+k.META_ALIASES["titre"] = "title"
+k.META_KEYS.add("titre")
+try:
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        s = k.parse_kkml("@titre x\n::tab\n\u5408\n::\n")
+    assert s.meta.get("title") == "x" and "titl" not in s.meta, s.meta
+    assert "@titre" in err.getvalue()
+    out = c.clean("@titre x\n::tab\n\u5408\n::\n")
+    assert "@title x" in meta_lines(out) and not any(l.startswith("@titre") for l in meta_lines(out))
+finally:
+    del k.META_ALIASES["titre"]
+    k.META_KEYS.discard("titre")
+assert k.META_ALIASES == {}
+print("OK mécanisme d'alias conservé (META_ALIASES vide, fonctionnel si rempli)")
 
 print("\nTous les tests d'ordre des métadonnées passent.")
