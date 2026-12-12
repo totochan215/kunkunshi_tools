@@ -161,7 +161,7 @@ print("OK portama2kkml : yubii=4 -> 合㊃, PUA E043 -> ㊂ sans note")
 import json as _json
 JSON_PATHS = [f"samples/portama-json/{n}" for n in sorted(os.listdir("samples/portama-json"))] + \
              [f"tests/fixtures/portama/{n}" for n in sorted(os.listdir("tests/fixtures/portama"))
-              if n != "puaAudioMap.json"]   # テスト節* déplacés en fixtures (2026-12-03)
+              if n.endswith(".json") and n != "puaAudioMap.json"]   # テスト節* déplacés en fixtures (2026-12-03, + .pdf 2026-12-12)
 target = None
 for path in JSON_PATHS:
     j = _json.load(open(path, encoding="utf-8"))

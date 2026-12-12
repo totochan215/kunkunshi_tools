@@ -27,7 +27,7 @@ FIELDS = ("musicno", "chogen", "speed", "rhythm", "rhythmMode")
 # 1. Round-trip des 5 champs sur tous les échantillons Portama
 JSON_PATHS = [f"samples/portama-json/{n}" for n in sorted(os.listdir("samples/portama-json"))] + \
              [f"tests/fixtures/portama/{n}" for n in sorted(os.listdir("tests/fixtures/portama"))
-              if n != "puaAudioMap.json"]   # テスト節* en fixtures depuis 2026-12-03
+              if n.endswith(".json") and n != "puaAudioMap.json"]   # テスト節* en fixtures depuis 2026-12-03 (+ .pdf depuis 2026-12-12)
 for path in JSON_PATHS:
     fn = path
     j = json.load(open(path, encoding="utf-8"))
