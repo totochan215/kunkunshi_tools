@@ -3294,8 +3294,9 @@ Straddle de tête '/B' : note à cheval sur le bord PRÉCÉDENT de la
     if note == "尺" and opts and opts.get('shaku_circled'):
         r = ss * 0.713
         ccy = y - ss * 0.35 if orient == "v" else cy_edge + cell_h / 2 + 2
+        cw = opts.get('circle_width', 1) if opts else 1   # même épaisseur que le cercle de 尺 normale (2026-12-12)
         out.append(f'<circle cx="{x}" cy="{ccy}" r="{r}" '
-                   f'fill="none" stroke="black" stroke-width="0.8"/>')
+                   f'fill="none" stroke="black" stroke-width="{cw:g}"/>')
     out.append(f'<text x="{x}" y="{y}" text-anchor="middle" font-family="serif" '
                f'font-size="{ss}" fill="black">{_note_svg(note, ss, opts)}</text>')
 
@@ -5911,7 +5912,7 @@ def render_cell(out, tok, cx, cy, fs, cell_w=52, cell_h=58, opts=None, orient="v
                 r = ss * 0.713
                 ccx, ccy = (straddle_x, cy + 2) if orient == "h" else (cx, straddle_y - ss * 0.35)
                 out.append(f'<circle cx="{ccx}" cy="{ccy}" r="{r}" '
-                           f'fill="none" stroke="black" stroke-width="0.8"/>')
+                           f'fill="none" stroke="black" stroke-width="{circle_w:g}"/>')   # 2026-12-12 : circle_width comme la note normale (was 0.8 en dur)
             out.append(f'<text x="{straddle_x}" y="{straddle_y}" '
                        f'text-anchor="middle" font-family="serif" '
                        f'font-size="{ss}" fill="black">'
