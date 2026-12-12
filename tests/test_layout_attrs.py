@@ -213,6 +213,13 @@ svg, _ = render("@title t\n" + SHAKU, "chindami")
 assert 'stroke-width="0.5"' in svg                             # chindami : 0,5 pt (recueil)
 svg, _ = render("@title t\n@circle_width 2\n" + SHAKU, "vertical")
 assert 'stroke-width="2"' in svg                               # surcharge méta
+# 11b. même épaisseur pour le cercle de 尺 en straddle (gobu A/尺 et tête /尺) — 2026-12-12
+SHAKU_STR = "@shaku_circled on\n::tab\n\u5408/\u5c3a /\u5c3a \u5c3a\n::\n"
+svg, _ = render("@title t\n" + SHAKU_STR, "chindami")
+import re as _re
+ws = set(_re.findall(r'<circle[^>]*stroke-width="([^"]+)"', svg))
+assert ws == {"0.5"}, ws   # plus de 0.8 en dur sur les straddles
+print("OK circle_width : cercle de 尺 straddle (A/尺, /尺) = même épaisseur que la note")
 print("OK circle_width : cercle de 尺, défaut 1 / chindami 0,5 pt / @circle_width surcharge")
 
 print("Tous les tests passent.")
