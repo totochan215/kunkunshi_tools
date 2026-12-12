@@ -516,7 +516,7 @@ SECTION_ALIASES = {"tabs": "tab", "vocals": "vocal", "lyric": "lyrics",
 # Alias de clés de métadonnées acceptés au parsing (rectifiés par kkml_clean) :
 # @tuning = ancien nom de @choshi (le champ JSON Portama s'appelle `choshi`)
 META_ALIASES = {"tuning": "choshi", "arrow_fill": "rep_fill",
-                "tuto_block": "tuto_page_size", "trackCount": "track_count"}   # @trackCount = nom Portama (champ JSON trackCount), accepté (alias)   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
+                "tuto_block": "tuto_page_size"}   # @tuto_block = ancien nom, accepté (alias)  # @arrow_fill = ancien nom de @rep_fill
 
 # Clés de métadonnées reconnues (pour la tolérance @cléValeur collée) —
 # "tuning" y reste pour la forme collée @tuningValeur (alias, voir META_ALIASES)
@@ -525,7 +525,7 @@ META_KEYS = {"title", "choshi", "tuning", "cols", "cells_per_dan", "layout", "ma
              "origin", "source", "shaku_circled", "shaku_sharp", "alt_pos", "speed", "font_style",
              "dans_per_block",
              "tuto_block", "tuto_page_size", "kinsoku", "page_base",
-             "track_count", "vocal_track_count", "trackCount",
+             "track_count", "vocal_track_count",
              # attributs de design surchargeables par mise en page (défaut = LayoutSpec)
              "text_color", "frame_color", "frame_width", "cell_color", "cell_width",
              "arrow_color", "arrow_width", "rep_fill", "vrep_fill", "circle_width", "arrow_fill",  # arrow_fill = alias de rep_fill (forme collée)
@@ -4092,7 +4092,7 @@ def build_control_map(song, cols=None, page_dans=None):
     couplets de la section (hors hayashi), et 1 seul passage (lecture simple)
     si aucun couplet n'est renseigné. Defaults SURCHARGEABLES par métadonnées
     inspirées de Portama (champ JSON trackCount) : @track_count N (boucle
-    instrumentale), @vocal_track_count N (boucle vocale ; @trackCount = alias).
+    instrumentale), @vocal_track_count N (boucle vocale).
     Portée HIÉRARCHIQUE (comme @rhythm, PR #158) : la valeur effective est celle
     de la méta du bloc ::song concerné (méta globale surchargée par les métas
     locales du bloc), via effective_section_meta()."""
