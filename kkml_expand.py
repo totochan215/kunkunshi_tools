@@ -73,7 +73,7 @@ def _expand_sections(song):
     flat = []          # {si, li, tok, vtok, t|None, case(bool)}
     pseudo = []        # {"n": index dans flat, "t": t} pour chaque case temporisable
     t = 0.0
-    for si, (_title, content, kind, vocal, _lead) in enumerate(sections):
+    for si, (_title, content, kind, vocal, _lead, _mel) in enumerate(sections):
         if kind != "tab":
             continue
         voc = vocal or []

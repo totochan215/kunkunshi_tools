@@ -1527,12 +1527,14 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
         if vocal is not None:
             vocal = vocal[start:end]
         lead = sec[4] if len(sec) > 4 and start == 0 else None
-        return (sec_title, data[start:end], kind, vocal, lead)
+        mel = sec[5] if len(sec) > 5 and start == 0 else None
+        return (sec_title, data[start:end], kind, vocal, lead, mel)
 
     def _page_slice_rest(sec, data):
         vocal = sec[3] if len(sec) > 3 else None
         lead = sec[4] if len(sec) > 4 else None
-        return (sec[0], data, sec[2], vocal, lead)
+        mel = sec[5] if len(sec) > 5 else None
+        return (sec[0], data, sec[2], vocal, lead, mel)
 
     pages = [prepared]
     if page_dans:
@@ -1560,7 +1562,7 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
                             new_remaining.append(_page_slice_rest(sec, data))
                         else:
                             if take > 0:
-                                new_remaining.append((sec[0], [], sec[2], None))
+                                new_remaining.append((sec[0], [], sec[2], None, None, None))
                             else:
                                 new_remaining.append(sec)
                     else:
