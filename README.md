@@ -268,10 +268,11 @@ La roadmap du projet et le contexte technique pour contributeurs/agents IA sont 
 
 ## Echantillons de fichiers
 
-### Matériel disponible
-
+### Matériel de référence et de démonstration
 - [samples/kkml/](samples/kkml/) — fichiers KKML de référence : **chansons/medleys réels uniquement**, en forme canonique.
 - [samples/portama-json/](samples/portama-json/) — fichiers Portama bruts en JSON de **chansons réelles uniquement**.
+
+### Matériel de test
 - [tests/fixtures/dirty/](tests/fixtures/dirty/) — fichiers originaux KKML « salis » pour les besoins des tests.
 - [tests/fixtures/synthetic/](tests/fixtures/synthetic/) — fichiers synthétiques KKML construits pour les besoins des tests.
 - [tests/fixtures/portama/](tests/fixtures/portama/) — fichiers synthétiques Portama construits pour les besoins des tests.
