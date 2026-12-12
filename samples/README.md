@@ -19,7 +19,7 @@ correspond à `国頭ジントヨー.kkml`).
 - Les versions « sales » d'origine sont conservées comme fixtures de test
   dans [tests/fixtures/dirty/](../tests/fixtures/dirty/).
 - `samples/kkml/` ne contient que des **chansons/medleys réels**.
-- De même, `samples/portama-json/` ne contient que des **chansons réelles** (7 fichiers) ; les fixtures synthétiques
+- De même, `samples/portama-json/` ne contient que des **chansons réelles** (8 fichiers, dont `九里山ユンタ.json` ajouté le 2026-12-12 avec son PDF et son KKML) ; les fixtures synthétiques
   `テスト節.json`, `テスト節-2.json`, `テスト節-3.json` sont dans
   [tests/fixtures/portama/](../tests/fixtures/portama/) (avec `danjukari-yushi.json`, `tenyo-bushi.json`, `puaAudioMap.json`).
   Le PDF `テスト節.pdf` est dans [tests/fixtures/portama/](../tests/fixtures/portama/) avec ses homologues JSON (2026-12-12) ; `samples/portama-pdf/` ne contient plus que des chansons réelles (7 PDF). Les fichiers
