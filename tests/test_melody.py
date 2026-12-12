@@ -87,4 +87,28 @@ sv = sv[0] if isinstance(sv, list) else sv
 assert "五" not in sv
 print("OK 5 vertical : ::melody non rendu")
 
+# 6. ::vocal et ::melody sont optionnels : aucune erreur ni WARNING au rendu
+#    nomura, quelles que soient les sections présentes
+base_tab = "@title t\n::tab\n合 四 中\n::\n"
+for name, extra in [("tab seul", ""), ("tab+vocal", "::vocal\nあ い う\n::\n"),
+                    ("tab+melody", "::melody\n五 合 中\n::\n"),
+                    ("tab+vocal+melody", "::vocal\nあ い う\n::\n::melody\n五 合 中\n::\n")]:
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        svgs = k.render_svg(k.parse_kkml(base_tab + extra), layout="nomura")
+    assert len(svgs) >= 1
+    assert "WARNING" not in err.getvalue() and "ERROR" not in err.getvalue(), (name, err.getvalue())
+print("OK 6 nomura : ::vocal/::melody optionnels, aucun WARNING (4 combinaisons)")
+
+# 6b. idem sur l\'échantillon réel amputé d\'une section
+import re as _re
+src_s = SAMPLE.read_text(encoding="utf-8")
+for label, pat in [("sans ::melody", r"::melody\n.*?\n::\n"), ("sans ::vocal", r"::vocal\n.*?\n::\n")]:
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        svgs = k.render_svg(k.parse_kkml(_re.sub(pat, "", src_s, flags=_re.S)), layout="nomura")
+    assert len(svgs) >= 1
+    assert "WARNING" not in err.getvalue() and "ERROR" not in err.getvalue(), (label, err.getvalue())
+print("OK 6b échantillon 十九の春 sans ::melody / sans ::vocal : rendu OK, aucun WARNING")
+
 print("\nTous les tests ::melody passent.")
