@@ -1,0 +1,989 @@
+{
+  "version": "2.2",
+  "musicno": 6496,
+  "userId": 5290,
+  "numDans": 11,
+  "cellsPerDan": 24,
+  "score": [
+    [
+      {
+        "note": "",
+        "repeatStart": true
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": "",
+        "repeatEnd": true
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": "",
+        "vocalRepStart": true
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": "",
+        "vocalRepEnd": true
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      }
+    ],
+    [
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      },
+      {
+        "note": "",
+        "isSmall": true
+      },
+      {
+        "note": ""
+      }
+    ]
+  ],
+  "allRubyData": {},
+  "price": 0,
+  "isPublished": 0,
+  "viewsize": 100,
+  "trackCount": 1,
+  "currentTrack": 1,
+  "title": "安里屋[あさどや]ユンタ",
+  "findname": "あさどやゆんた ",
+  "speed": "120",
+  "chogen": "5",
+  "choshi": "hon",
+  "rhythm": "0",
+  "rhythmMode": "0",
+  "orientation": "landscape",
+  "allLyricsData": {
+    "1": [
+      {
+        "id": "frame-1780172358502",
+        "content": "歌詞を入力",
+        "x": 655.875,
+        "y": 20,
+        "width": 105.125,
+        "height": 267.5,
+        "fontSize": "10pt"
+      }
+    ]
+  },
+  "lyricsPageBreak": "auto",
+  "lyricsDisplayNumber": "yes",
+  "lyricsFontSize": "10pt",
+  "lyricsFontFamily": "mincho",
+  "lyricsWritingMode": "vertical",
+  "rubyPrintMode": "current",
+  "print_duration": "no"
+}
