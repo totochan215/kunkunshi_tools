@@ -99,6 +99,9 @@ def _speed_text(song):
 
 DEFAULT_SPEED = 104   # tempo par défaut en BPM (1 temps = 1 beat), si @speed absent
 
+MADE_WITH = "<!-- made with kunkunshi_tools -->"   # mention discrète en tête de chaque SVG rendu
+                                                   # (commentaire XML : invisible au rendu visuel)
+
 
 def speed_bpm(song):
     """Tempo effectif en BPM : @speed (entier ou décimal positif), défaut
@@ -1782,6 +1785,7 @@ def _render_vertical(song, sections, cells_per_dan, cell_w, cell_h,
 
         out = []
         out.append('<?xml version="1.0" encoding="UTF-8"?>')
+        out.append(MADE_WITH)
         out.append(
             f'<svg xmlns="http://www.w3.org/2000/svg" '
             f'width="{total_w}" height="{total_h}" '
@@ -3636,6 +3640,7 @@ def _render_horizontal(song, sections, cols, cell_w, cell_h,
 
     out = []
     out.append('<?xml version="1.0" encoding="UTF-8"?>')
+    out.append(MADE_WITH)
     out.append(
         f'<svg xmlns="http://www.w3.org/2000/svg" '
         f'width="{total_w}" height="{total_h}" '
@@ -3928,7 +3933,7 @@ def _title_plain(text):
 def _svg_open_print(w_pt, h_pt, w_cm, h_cm, dpi=TARGET_DPI, title=None):
     # Racine SVG : format physique en cm (width/height), viewBox en pt (1 unité = 1 pt
     # à l'impression), et dpi d'export Inkscape -> détection auto du format + résolution.
-    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', MADE_WITH,
            f'<svg xmlns="http://www.w3.org/2000/svg" '
            f'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
            f'width="{w_cm:g}cm" height="{h_cm:g}cm" '
@@ -3950,7 +3955,7 @@ def _svg_open_print(w_pt, h_pt, w_cm, h_cm, dpi=TARGET_DPI, title=None):
 
 
 def _tuto_svg_open(W, H):
-    return ['<?xml version="1.0" encoding="UTF-8"?>',
+    return ['<?xml version="1.0" encoding="UTF-8"?>', MADE_WITH,
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
             f'viewBox="0 0 {W} {H}">',
             '<rect width="100%" height="100%" fill="white"/>']
@@ -6785,6 +6790,7 @@ _PLAYER_HTML = """<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- made with kunkunshi_tools -->
 <title>__TITLE__</title>
 <style>
   html, body { margin: 0; height: 100%; background: #222; color: #eee;
