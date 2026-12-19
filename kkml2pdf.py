@@ -252,6 +252,7 @@ def merge_pdfs(merger, pdf_paths, out_path):
         w = PdfWriter()
         for p in pdf_paths:
             w.append(p)
+        w.add_metadata({"/Producer": "kunkunshi_tools (kkml2pdf)"})   # mention discrète (métadonnée, invisible)
         with open(out_path, "wb") as f:
             w.write(f)
     elif merger == "pdfunite":

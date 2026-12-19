@@ -24,11 +24,17 @@ import kkml2svg as k
 
 KKML = "::tab\n|: 合 工 :| (: 尾 :)\n::\n"  # 1 boucle |: :| + 1 boucle vocale (: :)
 
-for layout in ("vertical", "horizontal"):
+for layout in ("vertical", "horizontal", "nomura", "chindami", "tuto", "mega"):
     err = io.StringIO()
     with contextlib.redirect_stderr(err):
         svg = "".join(k.render_svg(k.parse_kkml(KKML), layout=layout))
     assert "WARNING" not in err.getvalue(), err.getvalue()
+    # mention "made with kunkunshi_tools" en tête de CHAQUE document SVG (tuto = 3 pages)
+    assert svg.count(k.MADE_WITH) == svg.count("<?xml version"), layout
+    if svg.count("<?xml version") == 1:
+        ET.fromstring(svg)  # XML bien formé
+for layout in ("vertical", "horizontal"):   # groupes de flèches/mark vocaux (vertical/horizontal)
+    svg = "".join(k.render_svg(k.parse_kkml(KKML), layout=layout))
     ET.fromstring(svg)  # XML bien formé
     assert svg.count('<g class="repeat-arrow"') == 2, svg.count('<g class="repeat-arrow"')
     assert svg.count('<g class="vocal-rep"') == 2

@@ -137,6 +137,7 @@ for needle in ('id="begin"', 'id="prev"', '|◀', '▶|', 'id="end"', "⏭", 'id
     assert needle in html, needle
 assert '◀|' not in html
 assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
+assert "<!-- made with kunkunshi_tools -->" in html   # mention discrète dans le <head> du player
 # B8 : bouton ♩ on/off (défaut on) ; count-in de 4 temps (t=-4..-1), tous accentués
 # quand il est actif ; puis MÉTRONOME calé sur les temps (beats), PAS sur les onsets :
 # horloge ABSOLUE commune notes/métronome (t0 = nowMs() - startT*beatMs(), nowMs() = horloge
