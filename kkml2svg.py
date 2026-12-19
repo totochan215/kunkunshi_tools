@@ -6928,7 +6928,7 @@ function ksBuffer(stringIdx) {                        // corde pincée : burst d
   KS[stringIdx] = buf;
   return buf;
 }
-let SAMP = null, SAMPT = null;                       // --samples : AudioBuffer C/B/A décodés + trim d'attaque (s) ; null = Karplus-Strong
+let SAMP = null;                                      // --samples : AudioBuffer C/B/A décodés, tronqués au pré-attaque ; null = Karplus-Strong
 function sampleTrim(buf) {                           // offset d'attaque dans le buffer décodé (s) : on saute le
   const d = buf.getChannelData(0), lim = Math.floor(buf.sampleRate * 0.25);   // pré-attaque (silence / delay encodeur MP3),
   for (let i = 0; i < Math.min(d.length, lim); i++) if (Math.abs(d[i]) > 0.02) return i / buf.sampleRate;   // recherché dans les 250 premières ms
@@ -6936,15 +6936,22 @@ function sampleTrim(buf) {                           // offset d'attaque dans le
 }
 function decodeSamples() {                           // base64 embarquée -> atob -> decodeAudioData (file://-safe, AUCUN fetch)
   if (!SAMPLES || SAMP || !AC) return;
-  SAMP = {}; SAMPT = {};
+  SAMP = {};
   GEN.forEach(function (gen) {
     const b64 = SAMPLES[gen];
     if (!b64) return;
     try {
       const bin = atob(b64), n = bin.length, bytes = new Uint8Array(n);
       for (let i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
-      AC.decodeAudioData(bytes.buffer.slice(0)).then(function (buf) { SAMP[gen] = buf; SAMPT[gen] = sampleTrim(buf); },
-                                                      function () { /* illisible : corde en Karplus-Strong */ });
+      AC.decodeAudioData(bytes.buffer.slice(0)).then(function (buf) {
+        const off = Math.floor(sampleTrim(buf) * buf.sampleRate);   // trim du pré-attaque par SLICE du buffer décodé :
+        if (off > 0 && off < buf.length) {                          // attaque au sample 0 -> start(when) SANS offset
+          const nb = AC.createBuffer(buf.numberOfChannels, buf.length - off, buf.sampleRate);   // (Safari : start(when, offset)
+          for (let c = 0; c < buf.numberOfChannels; c++) nb.getChannelData(c).set(buf.getChannelData(c).subarray(off));   // + playbackRate != 1 = lecture hachée)
+          buf = nb;
+        }
+        SAMP[gen] = buf;
+      }, function () { /* illisible : corde en Karplus-Strong */ });
     } catch (e) { /* idem */ }
   });
 }
@@ -6952,12 +6959,10 @@ function pluck(midi, stringIdx, when, orn) {          // B4/B10 : note midi sur 
   const f = 440 * Math.pow(2, (midi - 69) / 12);      // à l'instant AudioContext `when`
   const src = AC.createBufferSource();
   const gen = GEN[stringIdx];
-  const buf = SAMP ? SAMP[gen] : null;                // --samples : vrai échantillon de la corde
-  let offset = 0;                                      // KS : attaque au début du buffer (sample 0)
+  const buf = SAMP ? SAMP[gen] : null;                // --samples : vrai échantillon de la corde (tronqué au pré-attaque)
   if (buf) {
     src.buffer = buf;
     src.playbackRate.value = Math.pow(2, (midi - SAMPLE[stringIdx]) / 12);   // = scaleVal Portama : (NN-5)+(chogen-5)+choshiOffset
-    offset = Math.min(SAMPT[gen] || 0, Math.max(0, buf.duration - 0.05));     // trim du pré-attaque : l'attaque tombe sur l'onset
   } else {
     src.buffer = ksBuffer(stringIdx);                 // Karplus-Strong (défaut)
     src.playbackRate.value = f / 110;
@@ -6978,7 +6983,7 @@ function pluck(midi, stringIdx, when, orn) {          // B4/B10 : note midi sur 
     g.gain.value = vol;
   }
   g.connect(AC.destination);
-  src.start(when, offset);
+  src.start(when);                                     // JAMAIS d'offset : Safari hache avec start(when, offset) + playbackRate != 1
 }
 function pluckAt(ev) {                                // à chaque onset dans tick() : même
   const m = NOTES[String(ev.n)];                      // horloge absolue at(t) que LED/rects
