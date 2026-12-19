@@ -6860,6 +6860,14 @@ let metroOn = true;     // bouton ♩ : métronome SONORE on/off (défaut on)
 let notesOn = true;     // bouton 🔊 : lecture du SANSHIN on/off (défaut on, indépendant du métronome)
 let playing = false, timer = null, countin = null, metroTimer = null, t0 = null, metroBeat = 0;
 let AC = null;          // AudioContext du clic (créé au 1er geste utilisateur, dans click())
+function ensureAC() {   // AudioContext créé/repris DANS un geste utilisateur (resume fiable) ; sinon l'AC peut
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // rester suspendu/interrompu -> player muet
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function wakeAC() { if (AC && AC.state === "suspended") AC.resume(); }   // retour de veille / onglet redevenu visible
+document.addEventListener("visibilitychange", function () { if (!document.hidden) wakeAC(); });
+window.addEventListener("focus", wakeAC);
 function pageIdx(p) {
   if (p <= 0) return 0;                       // page de titre
   if (p > SEQ.length) return P.length - 1;    // page de fin
@@ -6901,8 +6909,7 @@ function ledBlink(countin) { led.classList.add("on"); if (countin) led.classList
   setTimeout(function () { led.classList.remove("on"); led.classList.remove("countin"); }, 140); }
 function click(accent, tGrid) {                       // clic métronome — Web Audio, SANS fichier son ;
   if (!metroOn) return;   // ♩ coupe tous les clics (count-in compris) ; le count-in VISUEL a lieu quand même
-  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();   // EN ABSOLU sur l'horloge AC (acAt),
-  if (AC.state === "suspended") AC.resume();          // comme les notes (Portama : plannedTime sur horloge AC)
+  ensureAC();   // lecture EN ABSOLU sur l'horloge AC (acAt), comme Portama (plannedTime sur horloge AC)
   decodeSamples();   // --samples : pré-décodage pendant le count-in
   const t = (tGrid === undefined) ? AC.currentTime : acAt(tGrid), o = AC.createOscillator(), g = AC.createGain();
   o.type = "triangle"; o.frequency.value = accent ? 2500 : 1800;   // accent (count-in) plus aigu
@@ -6988,8 +6995,7 @@ function pluck(midi, stringIdx, when, orn) {          // B4/B10 : note midi sur 
 function pluckAt(ev) {                                // à chaque onset dans tick() : même
   const m = NOTES[String(ev.n)];                      // horloge absolue at(t) que LED/rects
   if (!m || !notesOn) return;                          // 🔊 = sanshin seul (indépendant du métronome)
-  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume();
+  ensureAC();
   decodeSamples();
   pluck(m[0] + curChogen() - (BASEN - 55), m[1], acAt(agEvT(ev)), m[2]);   // onset agogic agT() si @rhythm_mode   // B11 v2 : transposition = chougen courant - chougen du KKML                  // B10 : m[2] = suffixe d'ornement -> articulation dans pluck()
 }
@@ -7016,8 +7022,9 @@ chogenIn.onchange = function () {                      // sélecteur @chougen à
   tuneUpdate(); render();
 };
 function beatMs() { return 60000 / SPEED; }
-function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune)
-function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }   // grille at(t) -> horloge AC (jamais dans le passé)
+function nowMs() { return AC ? AC.currentTime * 1000 : performance.now(); }   // horloge de lecture = horloge AudioContext
+function at(t) { return t0 + t * beatMs(); }         // instant absolu du temps t (grille commune, en ms de nowMs())
+function acAt(t) { return Math.max(AC.currentTime, at(t) / 1000); }   // grille at(t) -> secondes AC (jamais dans le passé)
 // Agogic @rhythm/@rhythm_mode par morceau (méta locale ::song, DATA.sections) : mode '50' =
 // long/court DANS chaque temps, '100' = sur une paire de 2 temps ; ratio long:court = L:(1-L)
 // avec L = 0,5 + 0,25*rhythm/100 (rhythm=50 -> L=0,625 -> 5:3, calibrage Portama '50').
@@ -7047,22 +7054,28 @@ function agT(t, label) {                             // temps agogic de l'onset 
 function agEvT(ev) { return agT(ev.t, EVSEC[String(ev.n)]); }   // onset agogic d'un événement de la séquence
 function metroStart(startT) {                        // métronome calé sur les TEMPS (beats), même grille absolue
   if (metroTimer) clearTimeout(metroTimer);          // t0/at() que les notes : LED à chaque temps, clic programmé
-  t0 = performance.now() - startT * beatMs();         // EN ABSOLU via acAt(t) sur l'horloge AC — comme les notes,
+  t0 = nowMs() - startT * beatMs();                   // EN ABSOLU sur l'horloge AC (nowMs/acAt) — comme les notes,
   metroBeat = Math.floor(startT) + 1;                 // sans dérive (setTimeout sur at(), pas d'intervalle cumulatif)
   ledBlink(); click(false, startT);                   // LED + clic au départ (fréquence normale)
   metroTimer = setTimeout(function metroStep() {
+    const now = nowMs();
+    const beatNow = Math.floor((now - t0) / beatMs());       // beat dû à cette heure (réel)
+    if (beatNow > metroBeat) metroBeat = beatNow;             // saute les beats manqués (timers throttlés : écran éteint) — pas de rafale au réveil
     ledBlink(); click(false, metroBeat);              // LED + clic à chaque temps entier, même horloge que les notes
     metroBeat++;
     if (fadeBeats > 0 && --fadeBeats === 0) { ledStop(); return; }   // B11 v2 : fin -> 4 clics puis arrêt
-    metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));
-  }, Math.max(0, at(metroBeat) - performance.now()));
+    metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - now));
+  }, Math.max(0, at(metroBeat) - nowMs()));
 }
 function ledStop() {
   if (countin) clearInterval(countin); countin = null;
   if (metroTimer) clearTimeout(metroTimer); metroTimer = null;
   led.classList.remove("on");
 }
-function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶"; }
+function stopPlay() { playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null; ledStop(); playBtn.textContent = "▶";
+  if (AC && AC.state === "running") AC.suspend();   // arrêt utilisateur : l'AC est suspendu proprement (pas interrompu
+                                                     // en arrière-plan par le système -> pas de player muet au reprise)
+}
 function endPlay() {                                   // B11 v2 : page de fin atteinte — lecture arrêtée,
   playing = false; if (timer) clearTimeout(timer); timer = null; forcePage = null;   // métronome encore 4 clics
   playBtn.textContent = "▶";
@@ -7071,19 +7084,22 @@ function endPlay() {                                   // B11 v2 : page de fin a
 }
 function tick() {
   if (!playing) return;
+  const now = nowMs();
   if (pos > SEQ.length) { endPlay(); return; }   // page de fin atteinte : arrêt
-  pos++; render();   // avance en n (onsets) ; la LED = métronome sur les temps (metroStart)
-  if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)
-  pluckAt(SEQ[pos - 1]);   // B4 : corde pincée à l'onset, même grille at(t)
-  const k = pos - 1;
+  let i = pos - 1;                                 // dernière note jouée (0-based dans SEQ)
+  while (i + 1 < SEQ.length && at(agEvT(SEQ[i + 1])) <= now + 2) i++;   // saute les onsets manqués (timers throttlés :
+  if (i > pos - 1) { pos = i + 1; render(); pluckAt(SEQ[i]); }   // écran éteint / onglet caché) — 1 seule note jouée, pas de rafale
+  const k = pos - 1;                                                             // avance en n (onsets) ; la LED = métronome (metroStart)
   const nx = (k + 1 < SEQ.length) ? SEQ[k + 1] : null;
   const tNext = nx ? agEvT(nx) : agT(SEQ[k].t + 1, EVSEC[String(SEQ[k].n)]);
-  timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));   // même grille absolue que le métronome
+  if (!nx && at(tNext) <= now + 2) { pos = SEQ.length + 1; endPlay(); return; }   // t_last + 1 beat atteint : fin (PAS de note à jouer)
+  timer = setTimeout(tick, Math.max(0, at(tNext) - nowMs()));   // même grille absolue que le métronome
 }
 playBtn.onclick = function () {
   if (playing) { stopPlay(); return; }
   if (pos >= SEQ.length + 1) return;   // B11 v2 : pas de lecture depuis la page de fin (\u23ed ram\u00e8ne au d\u00e9but)
   playing = true; playBtn.textContent = "⏸"; render();
+  ensureAC();   // reprise DANS le geste utilisateur : l'AC suspendu par stopPlay est repris fiablement (pas de muet)
   const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;     // note courante : rejouée au départ (reprise)
   const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);   // grille at(t) ancrée sur la note de départ
   if (countinOn) {
@@ -7096,10 +7112,10 @@ playBtn.onclick = function () {
     ledBlink(true); click(true);                          // count-in : 4 clics, tous accentués
     countin = setInterval(function () {
       c++;
-      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - performance.now())); } else tick(); }
+      if (c >= 4) { clearInterval(countin); countin = null; forcePage = null; metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - nowMs())); } else tick(); }
       else { ledBlink(true); click(true); }
     }, 60000 / SPEED);
-  } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - performance.now())); } else tick(); }
+  } else { metroStart(startT); if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null; timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - nowMs())); } else tick(); }
 };
 document.getElementById("begin").onclick = function () { stopPlay(); pos = 0; render(); };          // ⏮ <<
 document.getElementById("prev").onclick = function () { stopPlay(); go(-1); };                     // |◀
@@ -7150,7 +7166,7 @@ dotsBtn.onclick = function () {                          // bouton ・ on/off : 
 karaShow();                                           // pas de ::vocal ou kara off : pas de barre                 // pas de ::vocal : pas de barre
 let karaIdx = -1;
 function curT() {                                     // temps courant (beats) : lecture -> horloge t0/at(t), sinon position n
-  if (playing && t0 !== null) return (performance.now() - t0) / beatMs();
+  if (playing && t0 !== null) return (nowMs() - t0) / beatMs();
   if (pos >= 1 && pos <= SEQ.length) return SEQ[pos - 1].t;
   if (pos > SEQ.length && SEQ.length) return SEQ[SEQ.length - 1].t + 1;
   return 0;

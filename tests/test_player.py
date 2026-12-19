@@ -139,14 +139,20 @@ assert '◀|' not in html
 assert '<div id="metro"><span id="led"></span></div>' in html   # plus de ♩ à droite de la LED
 # B8 : bouton ♩ on/off (défaut on) ; count-in de 4 temps (t=-4..-1), tous accentués
 # quand il est actif ; puis MÉTRONOME calé sur les temps (beats), PAS sur les onsets :
-# horloge ABSOLUE commune notes/métronome (t0 = performance.now() - startT*beatMs(),
-# at(t) = t0 + t*60000/SPEED) -> LED et rectangles sur la même grille, sans décalage
-# ni dérive (plus de setTimeout cumulatif indépendant)
+# horloge ABSOLUE commune notes/métronome (t0 = nowMs() - startT*beatMs(), nowMs() = horloge
+# AudioContext AC.currentTime ; at(t) = t0 + t*60000/SPEED) -> LED et rectangles sur la même
+# grille, sans décalage ni dérive (plus de setTimeout cumulatif indépendant) ; timers
+# throttlés (écran éteint / onglet caché) : tick/metroStep sautent les onsets/beats manqués
+# au réveil, pas de rafale ; stopPlay suspend l'AC, repris dans le geste play (pas de muet)
 for needle in ("countin", "c >= 4", "ledBlink", "metroStart", "metroStep", "metroTimer",
-               "pos++; render();", "function beatMs() { return 60000 / SPEED; }",
+               "function nowMs() { return AC ? AC.currentTime * 1000 : performance.now(); }",
+               "function beatMs() { return 60000 / SPEED; }",
                "function at(t) { return t0 + t * beatMs(); }",
-               "function acAt(t) { return AC.currentTime + Math.max(0, (at(t) - performance.now()) / 1000); }",
-               "t0 = performance.now() - startT * beatMs();",
+               "function acAt(t) { return Math.max(AC.currentTime, at(t) / 1000); }",
+               "t0 = nowMs() - startT * beatMs();",
+               "while (i + 1 < SEQ.length && at(agEvT(SEQ[i + 1])) <= now + 2) i++;",   # saute les onsets manqués (timers throttlés)
+               "if (beatNow > metroBeat) metroBeat = beatNow;",   # saute les beats manqués (timers throttlés)
+               "function ensureAC() {", "wakeAC", "AC.suspend();",
                'id="metroBtn"', "let metroOn = true;", "metroBtn.onclick", "let notesOn = true;",
                'title="métronome sonore on/off">♩ on</button>', '"♩ " + (metroOn ? "on" : "off")',
                "let countinOn = true;", "if (countinOn) {",   # count-in conservé, ON par défaut (bouton ultérieur)
@@ -177,15 +183,15 @@ for needle in ("function pluck(midi, stringIdx, when, orn)",
 # note seule sans suffixe -> orn "" (pas d'articulation)
 assert dO is not None and json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))["notes"] is not None
 assert "pos++; ledBlink()" not in html                                # LED sur les temps, pas les onsets
-assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - performance.now()));" in html
-assert "timer = setTimeout(tick, Math.max(0, at(tNext) - performance.now()));" in html   # notes sur la même grille
+assert "metroTimer = setTimeout(metroStep, Math.max(0, at(metroBeat) - now));" in html
+assert "timer = setTimeout(tick, Math.max(0, at(tNext) - nowMs()));" in html   # notes sur la même grille
 assert "if (metroTimer) clearTimeout(metroTimer); metroTimer = null;" in html
 assert "metroStart(startT);" in html   # count-in (4 clics) puis métronome
 assert "const cur = (pos >= 1 && pos <= SEQ.length) ? SEQ[pos - 1] : null;" in html
 assert "const startT = cur ? cur.t : (SEQ.length ? SEQ[0].t : 0);" in html   # grille ancrée sur la note de départ
 assert html.count("if (cur) { pluckAt(cur); const nx = pos < SEQ.length ? SEQ[pos] : null;") == 2   # reprise : cur plucké, 1er tick à l'onset suivant
-assert "timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - performance.now())); } else tick(); }" in html   # planification agogic
-assert "pos++; render();" in html   # le rect passe à la note suivante à son onset, pas avant
+assert "timer = setTimeout(tick, Math.max(0, at(nx ? agEvT(nx) : agT(cur.t + 1, EVSEC[String(cur.n)])) - nowMs())); } else tick(); }" in html   # planification agogic
+assert "pos = i + 1; render(); pluckAt(SEQ[i]);" in html   # le rect passe à la note courante à son onset, pas avant
                            # count-in (2 clics) puis métronome
 # count-in depuis le titre (pos 0) : affiché sur la 1re page de tablature, PAS sur la
 # page de titre ; en reprise (pos > 0) : page courante conservée, pas de saut de page
@@ -339,7 +345,7 @@ for needle in ('id="chogen"', 'id="tune"', "chogenIn.onchange", "function curCho
                "if (pos >= SEQ.length + 1) return;",   # pas de lecture depuis la page de fin
                "function endPlay()", "fadeBeats = 4", "--fadeBeats === 0",
                "if (pos > SEQ.length) { endPlay(); return; }",   # page de fin : métronome encore 4 clics
-               "if (pos > SEQ.length) { endPlay(); return; }   // page de fin : PAS de note à jouer (sinon pluckAt(undefined) plante)",
+               "if (!nx && at(tNext) <= now + 2) { pos = SEQ.length + 1; endPlay(); return; }",   # fin atteinte : PAS de note à jouer (sinon pluckAt(undefined) plante)",
                "const HON = [0, 5, 12];", "- (60 + HON[i]) >= 3", 'color:#e63946',
                "tuneEl.innerHTML = CHOFF.map", "</span> \u2014 <span id=\"pos\">",   # rouge >= 3 demi-tons vs hon/5 + séparateur
                'id="karaBtn"', ">\U0001F3A4 off</button>", 'karaBtn.textContent = "\U0001F3A4 "', "let karaOn = false;", "function karaShow()",
