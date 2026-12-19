@@ -128,7 +128,7 @@ with contextlib.redirect_stderr(io.StringIO()):
     data_c = json.loads(re.search(r"const DATA = (\{.*?\});\n", k.build_player_html(song_c), re.S).group(1))
 assert data_c["base"] == 64 and data_c["notes"]["1"] == [64, 0, ""], (data_c["base"], data_c["notes"])
 for needle in ("NOTES = DATA.notes", "function ksBuffer(", "function pluck(",
-               "createBuffer", "playbackRate", "pluckAt(SEQ[pos - 1]);"):
+               "createBuffer", "playbackRate", "pluckAt(SEQ[i]);"):   # tick : note courante (onsets manqués sautés)
     assert needle in html, needle
 
 # --- sample réel : AUCUN événement note/repo ignoré (bug 工 et marqueurs |: collés) ---
