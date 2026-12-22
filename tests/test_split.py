@@ -20,7 +20,7 @@ import kkml2svg as k
 import kkml_split as sp
 
 SPLIT = ROOT / "kkml_split.py"
-MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
+MEDLEY = ROOT / "samples" / "kkml" / "園田エイサーメドレー（PSC版）.kkml"
 
 MED = """@format KKML
 @title Medley

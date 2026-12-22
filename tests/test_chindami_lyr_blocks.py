@@ -76,7 +76,7 @@ assert SPEC.lyr_block_spans(hy0, hy1, 1) == [(hy0, hy1)]    # n=1 : hanmen entie
 print("OK 2. lyr_block_spans : n=1..3, hauteurs égales, chaînés haut->bas, gap 0,7 cm, couvrent tout le hanmen")
 
 # 3. rendu chindami : défaut byte-identique à @lyr_blocks 1 ; @lyr_blocks 2 remplit les 2 strips
-SRC = open("samples/kkml/PSC-eisa-medley.kkml", encoding="utf-8").read()
+SRC = open("samples/kkml/園田エイサーメドレー（PSC版）.kkml", encoding="utf-8").read()
 
 
 def render(kkml):

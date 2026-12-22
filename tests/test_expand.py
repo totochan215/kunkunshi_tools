@@ -38,7 +38,7 @@ import kkml_expand as ex
 
 EXPAND = ROOT / "kkml_expand.py"
 ANBA = ROOT / "samples" / "kkml" / "安波節.kkml"
-MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
+MEDLEY = ROOT / "samples" / "kkml" / "園田エイサーメドレー（PSC版）.kkml"
 
 GO = "合"
 SHI = "四"

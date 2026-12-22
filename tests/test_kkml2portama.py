@@ -271,7 +271,7 @@ print(f"OK 5 round-trip kkml->portama->kkml : tokens ::tab identiques sur {len(g
 # --------------------------------------------------------------------------- #
 # 6. Medley -> un JSON par ::song ; CLI
 # --------------------------------------------------------------------------- #
-med = MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
+med = MEDLEY = ROOT / "samples" / "kkml" / "園田エイサーメドレー（PSC版）.kkml"
 with contextlib.redirect_stderr(io.StringIO()):
     datas = c2p.convert_kkml_to_portama(med.read_text(encoding="utf-8"))
 assert len(datas) == 10, len(datas)     # 10 blocs ::tab (11 parts dont 1 sans tab)

@@ -160,7 +160,7 @@ assert r.returncode == 0 and "::tab" in r.stdout, r.stderr
 print("OK 7 fumée : construire_commande_clean + kkml_clean -n -> KKML sur stdout")
 
 # 8. fumées : kkml2mid -> .mid (MThd) ; split -n sur le medley ; merge de deux morceaux
-MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
+MEDLEY = ROOT / "samples" / "kkml" / "園田エイサーメドレー（PSC版）.kkml"
 with tempfile.TemporaryDirectory() as td:
     out = Path(td) / "anba.mid"
     r = subprocess.run(gui.construire_commande_mid(str(ANBA), sortie=str(out)),
