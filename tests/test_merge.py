@@ -24,7 +24,7 @@ import kkml_split as sp
 
 MERGE = ROOT / "kkml_merge.py"
 SPLIT = ROOT / "kkml_split.py"
-MEDLEY = ROOT / "samples" / "kkml" / "PSC-eisa-medley.kkml"
+MEDLEY = ROOT / "samples" / "kkml" / "園田エイサーメドレー（PSC版）.kkml"
 
 SILENT = dict(warn=lambda m: None, info=lambda m: None)
 

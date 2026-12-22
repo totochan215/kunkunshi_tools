@@ -254,7 +254,7 @@ Options CLI : `-o/--output`, `-t/--title`
 
 Round-trip **byte-identique sur fichiers canoniques** (`kkml_clean.py`) : `kkml_merge(kkml_split(c))` == c
 (avec `-t` = `@title` de la compilation) et `kkml_split(kkml_merge(parts))` == parts — vérifié sur
-`samples/kkml/PSC-eisa-medley.kkml` (10 parts), en API et en CLI ; sur fichier non canonique,
+`samples/kkml/園田エイサーメドレー（PSC版）.kkml` (10 parts), en API et en CLI ; sur fichier non canonique,
 égalité à lignes vides près.
 
 ## Documentation
